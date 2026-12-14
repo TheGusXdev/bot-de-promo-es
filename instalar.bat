@@ -36,7 +36,7 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist .env copy .env.example .env >nul
-node scripts\configurar.js
 echo.
-echo Pronto! Para ligar o bot, de dois cliques em iniciar.bat
-pause
+echo Pronto! Abrindo o painel no navegador...
+echo Nas proximas vezes, de dois cliques em iniciar.bat
+call iniciar.bat

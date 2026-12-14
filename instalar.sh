@@ -28,6 +28,7 @@ npm install --no-fund --no-audit
 [ -f .env ] || cp .env.example .env
 chmod +x iniciar.sh 2>/dev/null || true
 
-node scripts/configurar.js
-
-echo "Pronto! Para ligar o bot rode: ./iniciar.sh"
+echo ""
+echo "Pronto! Abrindo o painel no navegador..."
+echo "(Nas próximas vezes, para abrir o bot, rode: ./iniciar.sh)"
+exec ./iniciar.sh

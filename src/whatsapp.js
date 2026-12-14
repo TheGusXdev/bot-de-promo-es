@@ -1,74 +1,165 @@
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
 import makeWASocket, { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } from 'baileys';
-import qrcode from 'qrcode-terminal';
 import pino from 'pino';
 
 /**
- * Conecta no WhatsApp usando o Baileys (biblioteca NÃO oficial que imita o WhatsApp Web).
+ * Conexão com o WhatsApp usando o Baileys (biblioteca NÃO oficial que imita o WhatsApp Web).
  *
- * Na primeira vez aparece um QR Code no terminal: abra o WhatsApp do número do bot >
- * Aparelhos conectados > Conectar um aparelho, e leia o QR. A sessão fica salva na
- * pasta ./auth e nas próximas vezes conecta sozinho.
+ * Para conectar, o painel mostra um QR Code (ou um código de 8 letras, se você informar
+ * o número). No celular do bot: Configurações > Aparelhos conectados > Conectar um aparelho.
+ * A sessão fica salva na pasta ./auth e nas próximas vezes conecta sozinho.
  *
  * ⚠️ Use um número dedicado ao bot. Automação não oficial pode levar a bloqueio do número.
+ *
+ * Estados: "desligado" | "conectando" | "aguardando_leitura" | "conectado"
  */
-export function conectarWhatsApp({ pastaSessao = 'auth' } = {}) {
-  return new Promise(async (resolve, reject) => {
-    let resolvido = false;
-
-    const iniciar = async () => {
-      const { state, saveCreds } = await useMultiFileAuthState(pastaSessao);
-      const { version } = await fetchLatestBaileysVersion();
-
-      const sock = makeWASocket({
-        version,
-        auth: state,
-        logger: pino({ level: 'warn' }),
-        browser: ['Bot de Promoções', 'Chrome', '1.0'],
-        markOnlineOnConnect: false,
-      });
-
-      sock.ev.on('creds.update', saveCreds);
-
-      sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
-        if (qr) {
-          console.log('\n[whatsapp] Leia o QR Code abaixo com o WhatsApp do número do bot:\n');
-          qrcode.generate(qr, { small: true });
-        }
-
-        if (connection === 'open') {
-          console.log('[whatsapp] conectado!');
-          if (!resolvido) {
-            resolvido = true;
-            resolve(sock);
-          }
-        }
-
-        if (connection === 'close') {
-          const codigo = lastDisconnect?.error?.output?.statusCode;
-          if (codigo === DisconnectReason.loggedOut) {
-            const erro = new Error('Sessão desconectada pelo celular. Apague a pasta "auth" e leia o QR de novo.');
-            if (!resolvido) reject(erro);
-            else console.error('[whatsapp]', erro.message);
-            return;
-          }
-          console.warn(`[whatsapp] conexão caiu (código ${codigo}), reconectando...`);
-          iniciar().catch((e) => console.error('[whatsapp] falha ao reconectar:', e.message));
-        }
-      });
-    };
-
-    iniciar().catch(reject);
-  });
-}
-
-/** Envia a oferta para o canal: com imagem quando houver, senão só texto. */
-export async function enviarParaCanal(sock, canalJid, texto, imagem) {
-  if (imagem) {
-    try {
-      return await sock.sendMessage(canalJid, { image: { url: imagem }, caption: texto });
-    } catch (erro) {
-      console.warn('[whatsapp] falhou ao enviar com imagem, mandando só texto:', erro.message);
-    }
+export class ConexaoWhatsApp extends EventEmitter {
+  constructor({ pastaSessao = 'auth' } = {}) {
+    super();
+    this.pastaSessao = pastaSessao;
+    this.sock = null;
+    this.estado = 'desligado';
+    this.qr = null; // texto do QR atual (o painel transforma em imagem)
+    this.codigoPareamento = null;
+    this.numero = null; // número conectado
+    this.erro = null;
+    this.parando = false;
   }
-  return sock.sendMessage(canalJid, { text: texto });
+
+  temSessaoSalva() {
+    return fs.existsSync(`${this.pastaSessao}/creds.json`);
+  }
+
+  async iniciar() {
+    if (this.sock) return;
+    this.parando = false;
+    this.mudarEstado('conectando');
+
+    const { state, saveCreds } = await useMultiFileAuthState(this.pastaSessao);
+    let version;
+    try {
+      ({ version } = await fetchLatestBaileysVersion());
+    } catch {
+      /* sem internet para checar versão: usa a padrão da biblioteca */
+    }
+
+    const sock = makeWASocket({
+      ...(version ? { version } : {}),
+      auth: state,
+      logger: pino({ level: 'silent' }),
+      browser: ['Bot de Promoções', 'Chrome', '1.0'],
+      markOnlineOnConnect: false,
+    });
+    this.sock = sock;
+
+    sock.ev.on('creds.update', saveCreds);
+    sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
+      if (qr) {
+        this.qr = qr;
+        this.mudarEstado('aguardando_leitura');
+      }
+      if (connection === 'open') {
+        this.qr = null;
+        this.codigoPareamento = null;
+        this.erro = null;
+        this.numero = sock.user?.id?.split(':')[0]?.split('@')[0] ?? null;
+        this.mudarEstado('conectado');
+      }
+      if (connection === 'close') {
+        this.sock = null;
+        this.qr = null;
+        const codigo = lastDisconnect?.error?.output?.statusCode;
+        if (this.parando) return this.mudarEstado('desligado');
+        if (codigo === DisconnectReason.loggedOut) {
+          this.apagarSessao();
+          this.erro = 'O WhatsApp foi desconectado pelo celular. Conecte de novo.';
+          return this.mudarEstado('desligado');
+        }
+        this.mudarEstado('conectando');
+        setTimeout(() => this.iniciar().catch((e) => this.falhar(e)), 3000);
+      }
+    });
+  }
+
+  /** Alternativa ao QR: gera um código para digitar no celular ("Conectar com número de telefone"). */
+  async pedirCodigo(numero) {
+    const digitos = String(numero).replace(/\D/g, '');
+    if (digitos.length < 12) throw new Error('Informe o número com DDI e DDD, ex.: 55 11 91234-5678');
+    if (!this.sock) await this.iniciar();
+    if (this.sock.authState.creds.registered) throw new Error('Já existe um número conectado.');
+    // espera o socket ficar pronto para pedir o código
+    await this.esperarEstado('aguardando_leitura', 20000);
+    this.codigoPareamento = await this.sock.requestPairingCode(digitos);
+    this.emit('estado', this.estado);
+    return this.codigoPareamento;
+  }
+
+  /** Desconecta e esquece o número (vai precisar ler o QR de novo). */
+  async sair() {
+    this.parando = true;
+    try {
+      await this.sock?.logout();
+    } catch {
+      /* ignora */
+    }
+    this.sock = null;
+    this.numero = null;
+    this.apagarSessao();
+    this.mudarEstado('desligado');
+  }
+
+  apagarSessao() {
+    fs.rmSync(this.pastaSessao, { recursive: true, force: true });
+  }
+
+  async enviarParaCanal(canalJid, texto, imagem) {
+    if (this.estado !== 'conectado') throw new Error('WhatsApp não está conectado.');
+    if (imagem) {
+      try {
+        return await this.sock.sendMessage(canalJid, { image: { url: imagem }, caption: texto });
+      } catch (erro) {
+        console.warn('[whatsapp] falhou ao enviar com imagem, mandando só texto:', erro.message);
+      }
+    }
+    return this.sock.sendMessage(canalJid, { text: texto });
+  }
+
+  /** Descobre { id, nome } do canal a partir do link de convite. */
+  async descobrirCanal(link) {
+    if (this.estado !== 'conectado') throw new Error('Conecte o WhatsApp primeiro.');
+    const codigo = String(link).trim().replace(/\/+$/, '').split('/').pop().split('?')[0];
+    if (!codigo) throw new Error('Link inválido.');
+    const meta = await this.sock.newsletterMetadata('invite', codigo);
+    if (!meta) throw new Error('Canal não encontrado. Confira o link.');
+    return { id: meta.id, nome: meta.name };
+  }
+
+  esperarEstado(alvo, ms) {
+    if (this.estado === alvo) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.off('estado', ouvir);
+        reject(new Error('O WhatsApp demorou para responder. Tente de novo.'));
+      }, ms);
+      const ouvir = (estado) => {
+        if (estado !== alvo) return;
+        clearTimeout(timer);
+        this.off('estado', ouvir);
+        resolve();
+      };
+      this.on('estado', ouvir);
+    });
+  }
+
+  mudarEstado(estado) {
+    this.estado = estado;
+    console.log(`[whatsapp] ${estado}`);
+    this.emit('estado', estado);
+  }
+
+  falhar(erro) {
+    this.erro = erro.message;
+    console.error('[whatsapp] erro:', erro.message);
+  }
 }

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot de Promoções · Painel</title>
+<style>
+  :root {
+    --bg: #f4f6f5; --card: #fff; --texto: #1d2521; --suave: #66736c; --borda: #e2e7e4;
+    --verde: #128c4b; --verde-claro: #e3f5ea; --amarelo: #a86b00; --amarelo-claro: #fff4dc;
+    --vermelho: #c0392b; --vermelho-claro: #fdeaea; --cinza-claro: #eef1ef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--texto); }
+  header { background: var(--card); border-bottom: 1px solid var(--borda); padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 18px; margin: 0 auto 0 0; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 40px; display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .coluna { display: grid; gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 18px 20px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .passo { background: var(--texto); color: #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; display: inline-grid; place-items: center; }
+  .passo.ok { background: var(--verde); }
+  p.dica { color: var(--suave); font-size: 13px; margin: 6px 0 10px; }
+  .pilula { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--cinza-claro); color: var(--suave); }
+  .pilula::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pilula.verde { background: var(--verde-claro); color: var(--verde); }
+  .pilula.amarelo { background: var(--amarelo-claro); color: var(--amarelo); }
+  .pilula.vermelho { background: var(--vermelho-claro); color: var(--vermelho); }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--borda); background: var(--card); color: var(--texto); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+  button:hover { background: var(--cinza-claro); }
+  button.principal { background: var(--verde); border-color: var(--verde); color: #fff; }
+  button.principal:hover { filter: brightness(1.08); }
+  button.perigo { color: var(--vermelho); }
+  button:disabled { opacity: .5; cursor: default; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input[type=text], input[type=number], input[type=password], input[type=tel] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; }
+  .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .qr { display: block; margin: 8px auto; width: 240px; height: 240px; image-rendering: pixelated; }
+  .codigo { font: 700 26px/1 ui-monospace, monospace; letter-spacing: 4px; text-align: center; padding: 12px; background: var(--cinza-claro); border-radius: 8px; margin: 8px 0; }
+  .toggle { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--amarelo-claro); margin-top: 6px; }
+  .toggle.real { background: var(--verde-claro); }
+  .toggle input { width: 18px; height: 18px; }
+  .toggle label { margin: 0; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--suave); }
+  .resumo { display: flex; gap: 12px; flex-wrap: wrap; }
+  .numero-grande { font-size: 22px; font-weight: 700; }
+  .rotulo { font-size: 12px; color: var(--suave); }
+  .resumo > div { background: var(--cinza-claro); border-radius: 8px; padding: 8px 12px; min-width: 120px; }
+  .mensagem { border-top: 1px solid var(--borda); padding: 10px 0; }
+  .mensagem:first-child { border-top: 0; }
+  .mensagem .topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--suave); }
+  .mensagem .titulo { font-weight: 600; margin: 2px 0; }
+  .mensagem pre { white-space: pre-wrap; font: 13px/1.4 inherit; background: var(--cinza-claro); padding: 10px; border-radius: 8px; margin: 6px 0 0; }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; }
+  .tag.enviada { background: var(--verde-claro); color: var(--verde); }
+  .tag.teste { background: var(--amarelo-claro); color: var(--amarelo); }
+  .tag.erro { background: var(--vermelho-claro); color: var(--vermelho); }
+  .vazio { color: var(--suave); font-size: 14px; padding: 8px 0; }
+  .log { font: 12.5px/1.5 ui-monospace, monospace; max-height: 260px; overflow: auto; }
+  .log .erro { color: var(--vermelho); }
+  .log time { color: var(--suave); margin-right: 8px; }
+  #aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texto); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  #aviso.mostrar { opacity: 1; }
+  #aviso.erro { background: var(--vermelho); }
+  #offline { display: none; background: var(--vermelho); color: #fff; text-align: center; padding: 8px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="offline">O bot está fechado. Abra o <b>iniciar.bat</b> (ou ./iniciar.sh) de novo para usar o painel.</div>
+<header>
+  <h1>🔥 Bot de Promoções</h1>
+  <span id="pilulaWhats" class="pilula">WhatsApp</span>
+  <span id="pilulaBot" class="pilula">Bot</span>
+  <button id="btnRodar" title="Faz uma busca agora, sem esperar o intervalo">Rodar agora</button>
+  <button id="btnLigar" class="principal">Ligar bot</button>
+</header>
+
+<main>
+  <div class="coluna">
+    <section class="card">
+      <h2><span class="passo" id="passo1">1</span> Número do WhatsApp</h2>
+      <div id="whatsConteudo"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="passo" id="passo2">2</span> Canal</h2>
+      <div id="canalAtual" class="vazio">Nenhum canal escolhido.</div>
+      <label for="linkCanal">Link do canal</label>
+      <input type="text" id="linkCanal" placeholder="https://whatsapp.com/channel/0029Va...">
+      <p class="dica">No WhatsApp: abra o canal › nome do canal › Compartilhar › Copiar link. O número conectado precisa ser dono ou admin do canal.</p>
+      <div class="linha">
+        <button id="btnCanal" class="principal">Salvar canal</button>
+        <button id="btnTeste">Enviar mensagem de teste</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="passo">3</span> Configurações</h2>
+      <form id="formConfig">
+        <div class="toggle" id="caixaModo">
+          <input type="checkbox" id="cfgReal">
+          <label for="cfgReal" id="textoModo">Enviar de verdade para o canal</label>
+        </div>
+        <p class="dica">Desmarcado = modo teste: as mensagens aparecem aqui no painel, mas não vão para o WhatsApp.</p>
+
+        <label for="cfgPalavras">O que buscar (separe por vírgula)</label>
+        <input type="text" id="cfgPalavras" placeholder="fone bluetooth, air fryer">
+
+        <div class="grade2">
+          <div><label for="cfgDesconto">Desconto mínimo (%)</label><input type="number" id="cfgDesconto" min="0" max="100"></div>
+          <div><label for="cfgPreco">Preço máximo (0 = sem)</label><input type="number" id="cfgPreco" min="0"></div>
+          <div><label for="cfgIntervalo">Buscar a cada (min)</label><input type="number" id="cfgIntervalo" min="5"></div>
+          <div><label for="cfgMax">Máx. por rodada</label><input type="number" id="cfgMax" min="1" max="20"></div>
+        </div>
+
+        <label>Lojas</label>
+        <div class="linha">
+          <label class="linha" style="margin:0;font-weight:400"><input type="checkbox" name="fonte" value="exemplo"> Exemplo (teste)</label>
+          <label class="linha" style="margin:0;font-weight:400"><input type="checkbox" name="fonte" value="shopee"> Shopee</label>
+          <label class="linha" style="margin:0;font-weight:400"><input type="checkbox" name="fonte" value="mercadolivre"> Mercado Livre</label>
+        </div>
+
+        <details>
+          <summary>Chaves de afiliado (Shopee / Mercado Livre)</summary>
+          <label for="cfgShopeeId">Shopee App ID</label>
+          <input type="text" id="cfgShopeeId" autocomplete="off">
+          <label for="cfgShopeeSecret">Shopee Secret</label>
+          <input type="password" id="cfgShopeeSecret" autocomplete="new-password" placeholder="deixe vazio para manter">
+          <label for="cfgMlToken">Mercado Livre access token</label>
+          <input type="password" id="cfgMlToken" autocomplete="new-password" placeholder="deixe vazio para manter">
+          <label for="cfgMlTag">Mercado Livre etiqueta de afiliado</label>
+          <input type="text" id="cfgMlTag" autocomplete="off">
+        </details>
+
+        <details>
+          <summary>Avançado</summary>
+          <div class="grade2">
+            <div><label for="cfgEspera">Pausa entre posts (s)</label><input type="number" id="cfgEspera" min="5"></div>
+            <div><label for="cfgRepetir">Não repetir por (horas)</label><input type="number" id="cfgRepetir" min="1"></div>
+          </div>
+        </details>
+
+        <div class="linha" style="margin-top:14px"><button type="submit" class="principal">Salvar configurações</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="coluna">
+    <section class="card">
+      <div class="resumo">
+        <div><div class="rotulo">Mensagens enviadas</div><div class="numero-grande" id="totEnviadas">0</div></div>
+        <div><div class="rotulo">Erros</div><div class="numero-grande" id="totErros">0</div></div>
+        <div><div class="rotulo">Última busca</div><div class="numero-grande" id="ultima" style="font-size:16px">—</div></div>
+        <div><div class="rotulo">Próxima busca</div><div class="numero-grande" id="proxima" style="font-size:16px">—</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Mensagens</h2>
+      <div id="mensagens"></div>
+    </section>
+
+    <section class="card">
+      <h2>Atividade</h2>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+</main>
+<div id="aviso"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hora = (t) => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const reais = (v) => typeof v === 'number' ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '';
+
+let estado = null;
+let configCarregada = false;
+let whatsRenderizado = '';
+
+function aviso(texto, erro = false) {
+  const el = $('aviso');
+  el.textContent = texto;
+  el.className = 'mostrar' + (erro ? ' erro' : '');
+  clearTimeout(aviso.t);
+  aviso.t = setTimeout(() => (el.className = ''), 3500);
+}
+
+async function api(caminho, corpo) {
+  const resp = await fetch(caminho, {
+    method: corpo === undefined ? 'GET' : 'POST',
+    headers: corpo === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  });
+  const json = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(json.erro || 'Algo deu errado.');
+  return json;
+}
+
+async function acao(botao, fn, sucesso) {
+  if (botao) botao.disabled = true;
+  try {
+    await fn();
+    if (sucesso) aviso(sucesso);
+    await atualizar();
+  } catch (e) {
+    aviso(e.message, true);
+  } finally {
+    if (botao) botao.disabled = false;
+  }
+}
+
+function renderWhats(w) {
+  // Só redesenha quando algo mudou, para não apagar o que a pessoa está digitando.
+  const chave = JSON.stringify([w.estado, w.numero, w.qrImagem, w.codigoPareamento, w.erro]);
+  if (chave === whatsRenderizado) return;
+  whatsRenderizado = chave;
+  const numeroDigitado = $('numeroBot')?.value || '';
+  let html = w.erro ? `<p class="dica" style="color:var(--vermelho)">${esc(w.erro)}</p>` : '';
+
+  if (w.estado === 'conectado') {
+    html += `<p>Conectado como <b>+${esc(w.numero)}</b>.</p>
+      <button class="perigo" id="btnSair">Desconectar número</button>`;
+  } else if (w.estado === 'aguardando_leitura') {
+    html += w.codigoPareamento
+      ? `<p>No celular do bot: <b>Aparelhos conectados › Conectar um aparelho › Conectar com número de telefone</b> e digite:</p>
+         <div class="codigo">${esc(w.codigoPareamento)}</div>`
+      : `<p>No celular do bot: <b>Configurações › Aparelhos conectados › Conectar um aparelho</b> e leia o QR Code:</p>
+         <img class="qr" src="${w.qrImagem}" alt="QR Code">`;
+    html += `<details ${w.codigoPareamento ? 'open' : ''}><summary>Não consegue ler o QR? Conecte pelo número</summary>
+        <label for="numeroBot">Número do bot (com DDI e DDD)</label>
+        <div class="linha"><input type="tel" id="numeroBot" placeholder="55 11 91234-5678" style="flex:1">
+        <button id="btnCodigo">Gerar código</button></div></details>`;
+  } else if (w.estado === 'conectando') {
+    html += `<p class="vazio">Conectando ao WhatsApp...</p>`;
+  } else {
+    html += `<p class="dica">Use um número só para o bot. Ele vai publicar as promoções no seu canal.</p>
+      <button class="principal" id="btnConectar">Conectar WhatsApp</button>`;
+  }
+  $('whatsConteudo').innerHTML = html;
+  if ($('numeroBot')) $('numeroBot').value = numeroDigitado;
+
+  $('btnConectar')?.addEventListener('click', (e) => acao(e.target, () => api('/api/whatsapp/conectar', {})));
+  $('btnSair')?.addEventListener('click', (e) => {
+    if (confirm('Desconectar este número do bot? Vai precisar ler o QR Code de novo.')) acao(e.target, () => api('/api/whatsapp/sair', {}), 'Número desconectado.');
+  });
+  $('btnCodigo')?.addEventListener('click', (e) => acao(e.target, () => api('/api/whatsapp/codigo', { numero: $('numeroBot').value })));
+}
+
+function preencherConfig(c) {
+  $('cfgReal').checked = !c.dryRun;
+  $('cfgPalavras').value = c.palavrasChave.join(', ');
+  $('cfgDesconto').value = c.descontoMinimo;
+  $('cfgPreco').value = c.precoMaximo;
+  $('cfgIntervalo').value = c.intervaloMinutos;
+  $('cfgMax').value = c.maxPorRodada;
+  $('cfgEspera').value = c.esperaEntreEnviosSegundos;
+  $('cfgRepetir').value = c.naoRepetirHoras;
+  $('cfgShopeeId').value = c.shopeeAppId;
+  $('cfgShopeeSecret').placeholder = c.shopeeConfigurada ? '•••••• (salvo; deixe vazio para manter)' : '';
+  $('cfgMlToken').placeholder = c.mlConfigurado ? '•••••• (salvo; deixe vazio para manter)' : '';
+  $('cfgMlTag').value = c.mlTagAfiliado;
+  document.querySelectorAll('input[name=fonte]').forEach((el) => (el.checked = c.fontes.includes(el.value)));
+  modoVisual();
+}
+
+function modoVisual() {
+  const real = $('cfgReal').checked;
+  $('caixaModo').className = 'toggle' + (real ? ' real' : '');
+  $('textoModo').textContent = real ? 'Enviando de verdade para o canal' : 'Modo teste (não envia para o WhatsApp)';
+}
+
+function render(e) {
+  const w = e.whatsapp, b = e.bot, c = e.config;
+
+  const pw = $('pilulaWhats');
+  pw.textContent = { conectado: 'WhatsApp conectado', aguardando_leitura: 'Aguardando QR Code', conectando: 'Conectando...', desligado: 'WhatsApp desconectado' }[w.estado];
+  pw.className = 'pilula ' + ({ conectado: 'verde', aguardando_leitura: 'amarelo', conectando: 'amarelo' }[w.estado] || 'vermelho');
+
+  const pb = $('pilulaBot');
+  pb.textContent = b.rodando ? 'Buscando agora...' : b.ligado ? (c.dryRun ? 'Bot ligado (modo teste)' : 'Bot ligado') : 'Bot pausado';
+  pb.className = 'pilula ' + (b.ligado ? (c.dryRun ? 'amarelo' : 'verde') : '');
+  $('btnLigar').textContent = b.ligado ? 'Pausar bot' : 'Ligar bot';
+  $('btnLigar').className = b.ligado ? '' : 'principal';
+  $('btnRodar').disabled = b.rodando;
+
+  $('passo1').className = 'passo' + (w.estado === 'conectado' ? ' ok' : '');
+  $('passo1').textContent = w.estado === 'conectado' ? '✓' : '1';
+  $('passo2').className = 'passo' + (c.canalJid ? ' ok' : '');
+  $('passo2').textContent = c.canalJid ? '✓' : '2';
+  $('canalAtual').innerHTML = c.canalJid
+    ? `Publicando em: <b>${esc(c.canalNome || c.canalJid)}</b>`
+    : 'Nenhum canal escolhido.';
+  $('canalAtual').className = c.canalJid ? '' : 'vazio';
+  const podeCanal = w.estado === 'conectado';
+  $('btnCanal').disabled = !podeCanal;
+  $('btnTeste').disabled = !podeCanal || !c.canalJid;
+
+  renderWhats(w);
+  if (!configCarregada) { preencherConfig(c); configCarregada = true; }
+
+  $('totEnviadas').textContent = e.totais.enviadas;
+  $('totErros').textContent = e.totais.erros;
+  $('ultima').textContent = hora(b.ultimaRodada);
+  $('proxima').textContent = b.ligado ? hora(b.proximaRodada) : 'pausado';
+
+  const abertos = new Set([...document.querySelectorAll('#mensagens details[open]')].map((d) => d.dataset.q));
+  $('mensagens').innerHTML = e.mensagens.length
+    ? e.mensagens.map((m) => `
+      <div class="mensagem">
+        <div class="topo"><span class="tag ${m.status}">${{ enviada: 'enviada', teste: 'teste', erro: 'erro' }[m.status]}</span>
+          <span>${hora(m.quando)}</span><span>${esc(m.loja)}</span>
+          ${m.preco ? `<span>${reais(m.preco)}${m.desconto ? ` · ${Math.round(m.desconto)}% OFF` : ''}</span>` : ''}</div>
+        <div class="titulo">${esc(m.titulo)}</div>
+        ${m.erro ? `<div class="dica" style="color:var(--vermelho);margin:0">${esc(m.erro)}</div>` : ''}
+        <details data-q="${m.quando}" ${abertos.has(String(m.quando)) ? 'open' : ''}><summary>Ver mensagem</summary><pre>${esc(m.texto)}</pre></details>
+      </div>`).join('')
+    : '<div class="vazio">Nenhuma mensagem ainda. Clique em "Rodar agora" para fazer uma busca.</div>';
+
+  $('log').innerHTML = e.log.length
+    ? e.log.map((l) => `<div class="${l.nivel === 'erro' ? 'erro' : ''}"><time>${hora(l.quando)}</time>${esc(l.texto)}</div>`).join('')
+    : '<div class="vazio">Sem atividade ainda.</div>';
+}
+
+async function atualizar() {
+  try {
+    estado = await api('/api/estado');
+    $('offline').style.display = 'none';
+    render(estado);
+  } catch {
+    $('offline').style.display = 'block';
+  }
+}
+
+$('btnLigar').addEventListener('click', (e) => {
+  const ligado = estado?.bot.ligado;
+  acao(e.target, () => api(ligado ? '/api/bot/pausar' : '/api/bot/ligar', {}), ligado ? 'Bot pausado.' : 'Bot ligado!');
+});
+$('btnRodar').addEventListener('click', (e) => acao(e.target, () => api('/api/bot/rodar', {}), 'Buscando promoções...'));
+$('btnCanal').addEventListener('click', (e) => acao(e.target, async () => {
+  const canal = await api('/api/canal', { link: $('linkCanal').value });
+  $('linkCanal').value = '';
+  aviso(`Canal "${canal.nome}" salvo!`);
+}));
+$('btnTeste').addEventListener('click', (e) => acao(e.target, () => api('/api/canal/teste', {}), 'Mensagem de teste enviada. Confira o canal!'));
+$('cfgReal').addEventListener('change', modoVisual);
+
+$('formConfig').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const campos = {
+    dryRun: !$('cfgReal').checked,
+    palavrasChave: $('cfgPalavras').value,
+    descontoMinimo: $('cfgDesconto').value,
+    precoMaximo: $('cfgPreco').value,
+    intervaloMinutos: $('cfgIntervalo').value,
+    maxPorRodada: $('cfgMax').value,
+    esperaEntreEnviosSegundos: $('cfgEspera').value,
+    naoRepetirHoras: $('cfgRepetir').value,
+    fontes: [...document.querySelectorAll('input[name=fonte]:checked')].map((el) => el.value),
+    shopeeAppId: $('cfgShopeeId').value,
+    mlTagAfiliado: $('cfgMlTag').value,
+  };
+  if ($('cfgShopeeSecret').value) campos.shopeeSecret = $('cfgShopeeSecret').value;
+  if ($('cfgMlToken').value) campos.mlAccessToken = $('cfgMlToken').value;
+  if (!campos.fontes.length) return aviso('Escolha pelo menos uma loja.', true);
+  acao(ev.submitter, async () => {
+    await api('/api/config', campos);
+    $('cfgShopeeSecret').value = '';
+    $('cfgMlToken').value = '';
+    configCarregada = false;
+  }, 'Configurações salvas!');
+});
+
+atualizar();
+setInterval(atualizar, 2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from './config.js';
+import { buscarTodasAsOfertas } from './sources/index.js';
+import { filtrarOfertas } from './filter.js';
+import { formatarMensagem } from './format.js';
+import { HistoricoEnvios } from './store.js';
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+const MAX_MENSAGENS = 300;
+const MAX_LOG = 200;
+
+/**
+ * O "motor" do bot: faz as rodadas (buscar → filtrar → escrever → publicar),
+ * guarda o histórico de mensagens e pode ser ligado/pausado pelo painel.
+ */
+export class Bot {
+  constructor({ whatsapp, pastaDados = 'data' } = {}) {
+    this.whatsapp = whatsapp; // pode ser null no teste seco
+    this.historico = new HistoricoEnvios(path.join(pastaDados, 'enviados.json'));
+    this.arquivoMensagens = path.join(pastaDados, 'mensagens.json');
+    this.mensagens = this.lerMensagens();
+    this.log = [];
+    this.timer = null;
+    this.rodando = false; // true enquanto uma rodada está em andamento
+    this.ultimaRodada = null;
+    this.proximaRodada = null;
+  }
+
+  get ligado() {
+    return this.timer !== null;
+  }
+
+  registrarLog(texto, nivel = 'info') {
+    const linha = { quando: Date.now(), nivel, texto };
+    this.log.unshift(linha);
+    this.log.length = Math.min(this.log.length, MAX_LOG);
+    (nivel === 'erro' ? console.error : console.log)(`[bot] ${texto}`);
+  }
+
+  ligar() {
+    if (this.timer) return;
+    this.registrarLog(`Bot ligado. Buscando promoções a cada ${config.intervaloMinutos} min.`);
+    this.agendar(0);
+  }
+
+  pausar() {
+    if (!this.timer) return;
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.proximaRodada = null;
+    this.registrarLog('Bot pausado.');
+  }
+
+  agendar(ms) {
+    clearTimeout(this.timer);
+    this.proximaRodada = Date.now() + ms;
+    this.timer = setTimeout(async () => {
+      await this.rodada().catch((e) => this.registrarLog(`Erro na rodada: ${e.message}`, 'erro'));
+      if (this.timer) this.agendar(config.intervaloMinutos * 60 * 1000);
+    }, ms);
+  }
+
+  /** Uma rodada completa. Pode ser chamada pelo timer ou pelo botão "Rodar agora". */
+  async rodada() {
+    if (this.rodando) return this.registrarLog('Já existe uma rodada em andamento.');
+    this.rodando = true;
+    try {
+      const modoTeste = config.dryRun;
+      if (!modoTeste) {
+        if (this.whatsapp?.estado !== 'conectado') {
+          return this.registrarLog('WhatsApp não está conectado: rodada pulada.', 'erro');
+        }
+        if (!config.canalJid) return this.registrarLog('Nenhum canal escolhido: rodada pulada.', 'erro');
+      }
+
+      // Ofertas de exemplo são falsas: nunca vão para o canal de verdade.
+      const fontes = modoTeste ? config.fontes : config.fontes.filter((f) => f !== 'exemplo');
+      if (!fontes.length) {
+        return this.registrarLog('Só a loja "Exemplo" está marcada, e ela só funciona no modo teste. Marque Shopee ou Mercado Livre.', 'erro');
+      }
+
+      this.registrarLog('Buscando promoções...');
+      const ofertas = await buscarTodasAsOfertas(fontes);
+      const escolhidas = filtrarOfertas(ofertas, config, this.historico);
+      this.registrarLog(`${ofertas.length} ofertas encontradas, ${escolhidas.length} passaram no filtro.`);
+
+      for (const [i, oferta] of escolhidas.entries()) {
+        const texto = formatarMensagem(oferta);
+        if (modoTeste) {
+          console.log(`\n----- [MODO TESTE, não enviado] -----\n${texto}\n`);
+          this.salvarMensagem(oferta, texto, 'teste');
+          continue;
+        }
+        try {
+          await this.whatsapp.enviarParaCanal(config.canalJid, texto, oferta.imagem);
+          this.historico.registrar(oferta.id);
+          this.salvarMensagem(oferta, texto, 'enviada');
+          this.registrarLog(`Enviada: ${oferta.titulo}`);
+        } catch (erro) {
+          this.salvarMensagem(oferta, texto, 'erro', erro.message);
+          this.registrarLog(`Erro ao enviar "${oferta.titulo}": ${erro.message}`, 'erro');
+        }
+        if (i < escolhidas.length - 1) await esperar(config.esperaEntreEnviosSegundos * 1000);
+      }
+      this.historico.limpar(Math.max(config.naoRepetirHoras, 24) * 2);
+    } finally {
+      this.rodando = false;
+      this.ultimaRodada = Date.now();
+    }
+  }
+
+  /** Mensagem de teste para conferir se o canal está certo. */
+  async enviarTeste() {
+    if (!config.canalJid) throw new Error('Escolha um canal primeiro.');
+    const texto = '✅ Teste do Bot de Promoções: se você está vendo isto, o bot consegue publicar neste canal.';
+    await this.whatsapp.enviarParaCanal(config.canalJid, texto);
+    this.salvarMensagem({ titulo: 'Mensagem de teste', loja: '-', link: '' }, texto, 'enviada');
+    this.registrarLog('Mensagem de teste enviada ao canal.');
+  }
+
+  salvarMensagem(oferta, texto, status, erro) {
+    this.mensagens.unshift({
+      quando: Date.now(),
+      status, // enviada | teste | erro
+      titulo: oferta.titulo,
+      loja: oferta.loja,
+      preco: oferta.preco,
+      desconto: oferta.desconto,
+      link: oferta.link,
+      texto,
+      erro,
+    });
+    this.mensagens.length = Math.min(this.mensagens.length, MAX_MENSAGENS);
+    fs.mkdirSync(path.dirname(this.arquivoMensagens), { recursive: true });
+    fs.writeFileSync(this.arquivoMensagens, JSON.stringify(this.mensagens, null, 2));
+  }
+
+  lerMensagens() {
+    try {
+      return JSON.parse(fs.readFileSync(this.arquivoMensagens, 'utf8'));
+    } catch {
+      return [];
+    }
+  }
+}

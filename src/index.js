@@ -1,61 +1,41 @@
+import { exec } from 'node:child_process';
 import { config } from './config.js';
-import { buscarTodasAsOfertas } from './sources/index.js';
-import { filtrarOfertas } from './filter.js';
-import { formatarMensagem } from './format.js';
-import { HistoricoEnvios } from './store.js';
+import { Bot } from './bot.js';
 
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function rodada({ enviar, historico }) {
-  console.log(`\n[bot] ${new Date().toLocaleString('pt-BR')} buscando promoções...`);
-  const ofertas = await buscarTodasAsOfertas(config.fontes);
-  const escolhidas = filtrarOfertas(ofertas, config, historico);
-  console.log(`[bot] ${escolhidas.length} de ${ofertas.length} ofertas passaram no filtro`);
-
-  for (const [i, oferta] of escolhidas.entries()) {
-    const texto = formatarMensagem(oferta);
-
-    if (config.dryRun) {
-      console.log(`\n----- [TESTE SECO, não enviado] -----\n${texto}\n`);
-    } else {
-      try {
-        await enviar(texto, oferta.imagem);
-        console.log(`[bot] enviada: ${oferta.titulo}`);
-      } catch (erro) {
-        console.error(`[bot] erro ao enviar "${oferta.titulo}":`, erro.message);
-        continue;
-      }
-      historico.registrar(oferta.id);
-      if (i < escolhidas.length - 1) await esperar(config.esperaEntreEnviosSegundos * 1000);
-    }
+/**
+ * Ponto de partida.
+ * - Normal: abre o painel no navegador (http://localhost:3000) e conecta o WhatsApp.
+ * - RUN_ONCE=true (npm run teste-seco): só faz uma rodada em modo teste, sem painel.
+ */
+async function main() {
+  if (config.rodarUmaVez) {
+    config.dryRun = true;
+    const bot = new Bot({ whatsapp: null });
+    await bot.rodada();
+    process.exit(0);
   }
 
-  historico.limpar(Math.max(config.naoRepetirHoras, 24) * 2);
+  const { ConexaoWhatsApp } = await import('./whatsapp.js');
+  const { iniciarPainel } = await import('./painel/servidor.js');
+
+  const whatsapp = new ConexaoWhatsApp();
+  const bot = new Bot({ whatsapp });
+
+  await iniciarPainel({ bot, whatsapp, porta: config.painelPorta });
+  const url = `http://localhost:${config.painelPorta}`;
+  console.log(`\n✅ Painel aberto em ${url}  (deixe esta janela aberta; fechar = desligar o bot)\n`);
+  if (process.env.ABRIR_NAVEGADOR !== 'false') abrirNavegador(url);
+
+  // Já tinha conectado antes? Reconecta sozinho.
+  if (whatsapp.temSessaoSalva()) await whatsapp.iniciar();
+  // Estava ligado quando fechou? Volta a rodar.
+  if (config.botLigado) bot.ligar();
 }
 
-async function main() {
-  const historico = new HistoricoEnvios();
-  let enviar = null;
-
-  if (config.dryRun) {
-    console.log('[bot] DRY_RUN ligado: nada será enviado ao WhatsApp.');
-  } else {
-    if (!config.canalJid.endsWith('@newsletter')) {
-      throw new Error('Configure WHATSAPP_CHANNEL_JID no .env (termina em @newsletter). Veja o README.');
-    }
-    // Só carrega o WhatsApp quando for enviar de verdade.
-    const { conectarWhatsApp, enviarParaCanal } = await import('./whatsapp.js');
-    const sock = await conectarWhatsApp();
-    enviar = (texto, imagem) => enviarParaCanal(sock, config.canalJid, texto, imagem);
-  }
-
-  await rodada({ enviar, historico });
-  if (config.rodarUmaVez) process.exit(0);
-
-  console.log(`[bot] próxima busca em ${config.intervaloMinutos} min.`);
-  setInterval(() => {
-    rodada({ enviar, historico }).catch((e) => console.error('[bot] erro na rodada:', e));
-  }, config.intervaloMinutos * 60 * 1000);
+function abrirNavegador(url) {
+  const comando =
+    process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(comando, () => {});
 }
 
 main().catch((erro) => {

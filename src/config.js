@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import fs from 'node:fs';
+import { definirVariavel } from './env-arquivo.js';
 
 const lista = (valor, padrao = '') =>
   (valor ?? padrao)
@@ -8,16 +10,19 @@ const lista = (valor, padrao = '') =>
 
 const numero = (valor, padrao) => {
   const n = Number(valor);
-  return Number.isFinite(n) && valor !== '' && valor !== undefined ? n : padrao;
+  return valor !== '' && valor !== undefined && Number.isFinite(n) ? n : padrao;
 };
 
 const booleano = (valor, padrao) =>
-  valor === undefined || valor === '' ? padrao : ['1', 'true', 'sim', 'yes'].includes(valor.toLowerCase());
+  valor === undefined || valor === '' ? padrao : ['1', 'true', 'sim', 'yes'].includes(String(valor).toLowerCase());
 
 export const config = {
   canalJid: process.env.WHATSAPP_CHANNEL_JID?.trim() || '',
+  canalNome: process.env.WHATSAPP_CHANNEL_NOME?.trim() || '',
   dryRun: booleano(process.env.DRY_RUN, true),
+  botLigado: booleano(process.env.BOT_LIGADO, false),
   rodarUmaVez: booleano(process.env.RUN_ONCE, false),
+  painelPorta: numero(process.env.PAINEL_PORTA, 3000),
 
   intervaloMinutos: numero(process.env.INTERVALO_MINUTOS, 30),
   maxPorRodada: numero(process.env.MAX_POR_RODADA, 5),
@@ -39,3 +44,73 @@ export const config = {
     tagAfiliado: process.env.MERCADOLIVRE_TAG_AFILIADO?.trim() || '',
   },
 };
+
+/**
+ * Campos que o painel pode alterar: nome no painel -> [variável do .env, tipo].
+ * Ao salvar, o valor vai para a memória (vale na hora) e para o arquivo .env
+ * (vale quando o bot for reiniciado).
+ */
+const CAMPOS = {
+  canalJid: ['WHATSAPP_CHANNEL_JID', 'texto'],
+  canalNome: ['WHATSAPP_CHANNEL_NOME', 'texto'],
+  dryRun: ['DRY_RUN', 'booleano'],
+  botLigado: ['BOT_LIGADO', 'booleano'],
+  intervaloMinutos: ['INTERVALO_MINUTOS', 'numero'],
+  maxPorRodada: ['MAX_POR_RODADA', 'numero'],
+  esperaEntreEnviosSegundos: ['ESPERA_ENTRE_ENVIOS_SEGUNDOS', 'numero'],
+  descontoMinimo: ['DESCONTO_MINIMO', 'numero'],
+  precoMaximo: ['PRECO_MAXIMO', 'numero'],
+  naoRepetirHoras: ['NAO_REPETIR_HORAS', 'numero'],
+  fontes: ['FONTES', 'lista'],
+  palavrasChave: ['PALAVRAS_CHAVE', 'lista'],
+  shopeeAppId: ['SHOPEE_APP_ID', 'texto', 'shopee', 'appId'],
+  shopeeSecret: ['SHOPEE_SECRET', 'texto', 'shopee', 'secret'],
+  mlAccessToken: ['MERCADOLIVRE_ACCESS_TOKEN', 'texto', 'mercadoLivre', 'accessToken'],
+  mlTagAfiliado: ['MERCADOLIVRE_TAG_AFILIADO', 'texto', 'mercadoLivre', 'tagAfiliado'],
+};
+
+export function atualizarConfig(novos, arquivo = '.env') {
+  let env = fs.existsSync(arquivo)
+    ? fs.readFileSync(arquivo, 'utf8')
+    : fs.existsSync('.env.example') ? fs.readFileSync('.env.example', 'utf8') : '';
+
+  for (const [campo, valorBruto] of Object.entries(novos)) {
+    const def = CAMPOS[campo];
+    if (!def) continue;
+    const [variavel, tipo, grupo, chave] = def;
+    let valor;
+    if (tipo === 'numero') {
+      valor = numero(String(valorBruto), undefined);
+      if (valor === undefined || valor < 0) throw new Error(`Valor inválido para ${campo}`);
+    } else if (tipo === 'booleano') valor = booleano(String(valorBruto), false);
+    else if (tipo === 'lista') valor = Array.isArray(valorBruto) ? valorBruto.map(String).map((s) => s.trim()).filter(Boolean) : lista(String(valorBruto));
+    else valor = String(valorBruto).replace(/[\r\n]/g, '').trim();
+
+    if (grupo) config[grupo][chave] = valor;
+    else config[campo] = valor;
+    env = definirVariavel(env, variavel, Array.isArray(valor) ? valor.join(',') : String(valor));
+  }
+  fs.writeFileSync(arquivo, env);
+}
+
+/** Configuração sem segredos, para mostrar no painel. */
+export function configPublica() {
+  return {
+    canalJid: config.canalJid,
+    canalNome: config.canalNome,
+    dryRun: config.dryRun,
+    botLigado: config.botLigado,
+    intervaloMinutos: config.intervaloMinutos,
+    maxPorRodada: config.maxPorRodada,
+    esperaEntreEnviosSegundos: config.esperaEntreEnviosSegundos,
+    descontoMinimo: config.descontoMinimo,
+    precoMaximo: config.precoMaximo,
+    naoRepetirHoras: config.naoRepetirHoras,
+    fontes: config.fontes,
+    palavrasChave: config.palavrasChave,
+    shopeeConfigurada: Boolean(config.shopee.appId && config.shopee.secret),
+    shopeeAppId: config.shopee.appId,
+    mlConfigurado: Boolean(config.mercadoLivre.accessToken),
+    mlTagAfiliado: config.mercadoLivre.tagAfiliado,
+  };
+}

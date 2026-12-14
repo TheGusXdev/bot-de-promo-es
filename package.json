@@ -6,9 +6,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "configurar": "node scripts/configurar.js",
     "teste-seco": "node scripts/teste-seco.js",
-    "descobrir-canal": "node scripts/descobrir-canal.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {
@@ -19,6 +17,6 @@
     "baileys": "^7.2.2",
     "dotenv": "^16.4.5",
     "pino": "^9.5.0",
-    "qrcode-terminal": "^0.12.0"
+    "qrcode": "^1.5.4"
   }
 }
