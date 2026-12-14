@@ -31,16 +31,22 @@ async function buscarPorPalavra(palavra) {
 
   return (json.results ?? [])
     .filter((p) => p.original_price && p.original_price > p.price)
-    .map((p) => ({
-      id: `ml:${p.id}`,
-      loja: 'Mercado Livre',
-      titulo: p.title,
-      preco: p.price,
-      precoOriginal: p.original_price,
-      desconto: Math.round((1 - p.price / p.original_price) * 100),
-      link: linkComTag(p.permalink),
-      imagem: p.thumbnail,
-    }));
+    .map((p) => {
+      const i = p.installments;
+      return {
+        id: `ml:${p.id}`,
+        loja: p.official_store_id ? 'Loja Oficial do ML' : 'Mercado Livre',
+        titulo: p.title,
+        marca: p.attributes?.find((a) => a.id === 'BRAND')?.value_name,
+        preco: p.price,
+        precoOriginal: p.original_price,
+        desconto: Math.round((1 - p.price / p.original_price) * 100),
+        parcelas: i?.quantity > 1 ? { quantidade: i.quantity, valor: i.amount, semJuros: i.rate === 0 } : undefined,
+        avisos: p.shipping?.free_shipping ? ['🚚 Frete grátis'] : [],
+        link: linkComTag(p.permalink),
+        imagem: p.thumbnail,
+      };
+    });
 }
 
 export async function buscarOfertas() {

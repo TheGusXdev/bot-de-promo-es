@@ -1,10 +1,17 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import { definirVariavel } from './env-arquivo.js';
+import { CHAMADAS_PADRAO } from './format.js';
 
 const lista = (valor, padrao = '') =>
   (valor ?? padrao)
     .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const linhas = (valor) =>
+  (valor ?? '')
+    .split(/[|\n]/)
     .map((s) => s.trim())
     .filter(Boolean);
 
@@ -33,6 +40,10 @@ export const config = {
   naoRepetirHoras: numero(process.env.NAO_REPETIR_HORAS, 72),
 
   fontes: lista(process.env.FONTES, 'exemplo'),
+  // Chamadas das mensagens, separadas por | (vazio = usa as padrão de src/format.js)
+  chamadas: linhas(process.env.CHAMADAS),
+  // Linha extra no fim de toda mensagem (opcional), ex.: ⚠ Preço pode mudar a qualquer momento
+  rodape: process.env.RODAPE?.trim() || '',
   palavrasChave: lista(process.env.PALAVRAS_CHAVE, 'fone bluetooth'),
 
   shopee: {
@@ -63,6 +74,8 @@ const CAMPOS = {
   naoRepetirHoras: ['NAO_REPETIR_HORAS', 'numero'],
   fontes: ['FONTES', 'lista'],
   palavrasChave: ['PALAVRAS_CHAVE', 'lista'],
+  chamadas: ['CHAMADAS', 'linhas'],
+  rodape: ['RODAPE', 'texto'],
   shopeeAppId: ['SHOPEE_APP_ID', 'texto', 'shopee', 'appId'],
   shopeeSecret: ['SHOPEE_SECRET', 'texto', 'shopee', 'secret'],
   mlAccessToken: ['MERCADOLIVRE_ACCESS_TOKEN', 'texto', 'mercadoLivre', 'accessToken'],
@@ -83,12 +96,14 @@ export function atualizarConfig(novos, arquivo = '.env') {
       valor = numero(String(valorBruto), undefined);
       if (valor === undefined || valor < 0) throw new Error(`Valor inválido para ${campo}`);
     } else if (tipo === 'booleano') valor = booleano(String(valorBruto), false);
+    else if (tipo === 'linhas') valor = Array.isArray(valorBruto) ? valorBruto.map((l) => String(l).replace(/\|/g, '/').trim()).filter(Boolean) : linhas(String(valorBruto));
     else if (tipo === 'lista') valor = Array.isArray(valorBruto) ? valorBruto.map(String).map((s) => s.trim()).filter(Boolean) : lista(String(valorBruto));
     else valor = String(valorBruto).replace(/[\r\n]/g, '').trim();
 
     if (grupo) config[grupo][chave] = valor;
     else config[campo] = valor;
-    env = definirVariavel(env, variavel, Array.isArray(valor) ? valor.join(',') : String(valor));
+    const texto = Array.isArray(valor) ? valor.join(tipo === 'linhas' ? '|' : ',') : String(valor);
+    env = definirVariavel(env, variavel, texto);
   }
   fs.writeFileSync(arquivo, env);
 }
@@ -108,6 +123,9 @@ export function configPublica() {
     naoRepetirHoras: config.naoRepetirHoras,
     fontes: config.fontes,
     palavrasChave: config.palavrasChave,
+    chamadas: config.chamadas,
+    chamadasPadrao: CHAMADAS_PADRAO,
+    rodape: config.rodape,
     shopeeConfigurada: Boolean(config.shopee.appId && config.shopee.secret),
     shopeeAppId: config.shopee.appId,
     mlConfigurado: Boolean(config.mercadoLivre.accessToken),

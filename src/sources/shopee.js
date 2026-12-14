@@ -55,7 +55,7 @@ async function buscarPorPalavra(palavra) {
     const desconto = Number(p.priceDiscountRate) || 0;
     return {
       id: `shopee:${p.itemId}`,
-      loja: 'Shopee',
+      loja: p.shopName ? `Shopee · ${p.shopName}` : 'Shopee',
       titulo: p.productName,
       preco,
       // A API não devolve o preço "de"; calculamos a partir do desconto.

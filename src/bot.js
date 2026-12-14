@@ -86,7 +86,7 @@ export class Bot {
       this.registrarLog(`${ofertas.length} ofertas encontradas, ${escolhidas.length} passaram no filtro.`);
 
       for (const [i, oferta] of escolhidas.entries()) {
-        const texto = formatarMensagem(oferta);
+        const texto = formatarMensagem(oferta, { chamadas: config.chamadas, rodape: config.rodape });
         if (modoTeste) {
           console.log(`\n----- [MODO TESTE, não enviado] -----\n${texto}\n`);
           this.salvarMensagem(oferta, texto, 'teste');
