@@ -70,7 +70,7 @@ async function main() {
 
   limparAntigos();
 
-  const repo = env.BOT_REPOSITORIO || 'TheGusXdev/bot-de-promo-es';
+  const repo = env.BOT_REPOSITORIO || 'TheGusXdev/promozap';
   const cabecalhos = { 'User-Agent': 'promozap', Accept: 'application/vnd.github+json' };
   if (env.GITHUB_TOKEN) cabecalhos.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
 
