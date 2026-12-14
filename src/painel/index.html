@@ -163,6 +163,15 @@
 
   <div class="coluna">
     <section class="card">
+      <h2>⚙️ Automático</h2>
+      <div class="linha" style="justify-content:space-between">
+        <div><b>Abrir junto com o Windows</b><div class="dica" style="margin:2px 0 0" id="textoInicializacao">O bot liga sozinho (minimizado) quando o computador ligar.</div></div>
+        <button id="btnInicializacao">Ativar</button>
+      </div>
+      <p class="dica" style="margin:12px 0 0">✔ Busca e publica sozinho no intervalo escolhido &nbsp;·&nbsp; ✔ Reconecta o WhatsApp se cair &nbsp;·&nbsp; ✔ Selos automáticos (frete grátis, FULL, menor preço...) &nbsp;·&nbsp; ✔ Atualiza sozinho ao abrir <span id="versao"></span></p>
+    </section>
+
+    <section class="card">
       <div class="resumo">
         <div><div class="rotulo">Mensagens enviadas</div><div class="numero-grande" id="totEnviadas">0</div></div>
         <div><div class="rotulo">Erros</div><div class="numero-grande" id="totErros">0</div></div>
@@ -320,6 +329,15 @@ function render(e) {
   $('btnTeste').disabled = !podeCanal || !c.canalJid;
 
   renderWhats(w);
+
+  const ini = e.automacao.inicializacao;
+  $('btnInicializacao').textContent = ini.ligado ? 'Desativar' : 'Ativar';
+  $('btnInicializacao').className = ini.ligado ? '' : 'principal';
+  $('btnInicializacao').disabled = !ini.disponivel;
+  $('textoInicializacao').textContent = !ini.disponivel
+    ? 'Disponível só no Windows.'
+    : ini.ligado ? 'Ativado: o bot liga sozinho quando o computador ligar.' : 'O bot liga sozinho (minimizado) quando o computador ligar.';
+  $('versao').textContent = e.automacao.versao ? `(versão ${e.automacao.versao.sha})` : '';
   if (!configCarregada) { preencherConfig(c); configCarregada = true; }
 
   $('totEnviadas').textContent = e.totais.enviadas;
@@ -367,6 +385,10 @@ $('btnCanal').addEventListener('click', (e) => acao(e.target, async () => {
 }));
 $('btnTeste').addEventListener('click', (e) => acao(e.target, () => api('/api/canal/teste', {}), 'Mensagem de teste enviada. Confira o canal!'));
 $('cfgReal').addEventListener('change', modoVisual);
+$('btnInicializacao').addEventListener('click', (e) => {
+  const ligar = !estado?.automacao.inicializacao.ligado;
+  acao(e.target, () => api('/api/inicializacao', { ligar }), ligar ? 'Pronto: o bot vai abrir junto com o Windows.' : 'Desativado.');
+});
 
 $('formConfig').addEventListener('submit', (ev) => {
   ev.preventDefault();

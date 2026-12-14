@@ -4,3 +4,4 @@ node_modules/
 auth/
 # Histórico de promoções já enviadas
 data/*.json
+*.novo

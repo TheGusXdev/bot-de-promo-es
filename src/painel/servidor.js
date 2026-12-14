@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { atualizarConfig, configPublica, config } from '../config.js';
 import { formatarMensagem } from '../format.js';
+import { estadoInicializacao, definirInicializacao } from '../inicializacao.js';
+import { lerVersao } from '../versao.js';
 import { buscarOfertas as ofertasDeExemplo } from '../sources/exemplo.js';
 
 const PAGINA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.html');
@@ -30,6 +32,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         proximaRodada: bot.proximaRodada,
       },
       config: configPublica(),
+      automacao: { inicializacao: estadoInicializacao(), versao: lerVersao() },
       totais: {
         enviadas: bot.mensagens.filter((m) => m.status === 'enviada').length,
         erros: bot.mensagens.filter((m) => m.status === 'erro').length,
@@ -77,6 +80,8 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         textos: ofertas.map((o) => formatarMensagem(o, { chamadas: lista, rodape: rodape ?? config.rodape })),
       };
     },
+
+    'POST /api/inicializacao': async ({ ligar }) => definirInicializacao(Boolean(ligar)),
 
     'POST /api/config': async (campos) => {
       const intervaloAntes = config.intervaloMinutos;

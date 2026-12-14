@@ -42,7 +42,9 @@ async function buscarPorPalavra(palavra) {
         precoOriginal: p.original_price,
         desconto: Math.round((1 - p.price / p.original_price) * 100),
         parcelas: i?.quantity > 1 ? { quantidade: i.quantity, valor: i.amount, semJuros: i.rate === 0 } : undefined,
-        avisos: p.shipping?.free_shipping ? ['🚚 Frete grátis'] : [],
+        freteGratis: Boolean(p.shipping?.free_shipping),
+        full: p.shipping?.logistic_type === 'fulfillment',
+        lojaOficial: Boolean(p.official_store_id),
         link: linkComTag(p.permalink),
         imagem: p.thumbnail,
       };

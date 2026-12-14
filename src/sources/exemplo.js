@@ -15,7 +15,9 @@
  *   imagem:        string  URL da imagem, opcional
  *   marca:         string  marca do produto, opcional (usada nas chamadas, ex.: "PREÇÃO NESSA WAP")
  *   parcelas:      { quantidade, valor, semJuros }, opcional
- *   avisos:        string[] linhas extras, opcional (ex.: "⚠ Use o cupom BEMVINDO")
+ *   avisos:        string[] linhas extras, opcional (ex.: "⚠ Oferta exclusiva Meli+")
+ *   freteGratis, full, lojaOficial, mall, vendidos, nota, cupom: viram selos
+ *                  automáticos na mensagem (veja src/selos.js)
  * }
  */
 export const nome = 'exemplo';
@@ -31,7 +33,9 @@ export async function buscarOfertas() {
       precoOriginal: 399.9,
       desconto: 50,
       parcelas: { quantidade: 5, valor: 39.98, semJuros: true },
-      avisos: ['🚚 Frete grátis'],
+      freteGratis: true,
+      vendidos: 2300,
+      nota: 4.8,
       link: 'https://example.com/fone',
       imagem: '',
     },
@@ -55,6 +59,8 @@ export async function buscarOfertas() {
       desconto: 48,
       parcelas: { quantidade: 8, valor: 63.63, semJuros: true },
       avisos: ['⚠ Oferta exclusiva Meli+'],
+      lojaOficial: true,
+      full: true,
       link: 'https://example.com/lavadora',
       imagem: '',
     },

@@ -4,6 +4,8 @@
 # Deixe esta janela aberta: fechar = desligar o bot.
 set -e
 cd "$(dirname "$0")"
+# Se a atualização automática trouxe um iniciar.sh novo, troca e reabre.
+if [ -f iniciar.sh.novo ]; then mv iniciar.sh.novo iniciar.sh; chmod +x iniciar.sh; exec bash iniciar.sh; fi
 
 if [ ! -f package.json ] || [ ! -f src/index.js ]; then
   echo "Este arquivo precisa ficar DENTRO da pasta do bot."
@@ -24,6 +26,10 @@ if [ -z "$(versao_node)" ] || [ "$(versao_node)" -lt 20 ]; then
     exit 1
   fi
 fi
+
+# Atualização automática (mantém .env, auth e data)
+node scripts/atualizar.js
+if [ -f iniciar.sh.novo ]; then mv iniciar.sh.novo iniciar.sh; chmod +x iniciar.sh; exec bash iniciar.sh; fi
 
 echo "Verificando dependências..."
 npm install --no-fund --no-audit --loglevel=error || [ -d node_modules/baileys ]
