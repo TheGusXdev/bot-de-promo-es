@@ -18,5 +18,9 @@
     "dotenv": "^16.4.5",
     "pino": "^9.5.0",
     "qrcode": "^1.5.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TheGusXdev/promozap.git"
   }
 }
