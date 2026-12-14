@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from './config.js';
-import { buscarTodasAsOfertas } from './sources/index.js';
-import { filtrarOfertas } from './filter.js';
-import { formatarMensagem } from './format.js';
-import { HistoricoEnvios } from './store.js';
+import { config } from '../config.js';
+import { buscarTodasAsOfertas } from '../lojas/index.js';
+import { filtrarOfertas } from './filtro.js';
+import { formatarMensagem } from './mensagem.js';
+import { HistoricoEnvios } from './historico.js';
 import { gerarSelos } from './selos.js';
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -82,7 +82,7 @@ export class Bot {
       }
 
       this.registrarLog('Buscando promoções...');
-      const ofertas = await buscarTodasAsOfertas(fontes);
+      const ofertas = await buscarTodasAsOfertas(fontes, config.palavrasChave, (texto) => this.registrarLog(texto, 'erro'));
       // Guarda o menor preço de tudo o que viu e cria os selos automáticos.
       for (const oferta of ofertas) {
         if (!oferta?.id || !Number.isFinite(oferta.preco)) continue;
@@ -120,7 +120,7 @@ export class Bot {
   /** Mensagem de teste para conferir se o canal está certo. */
   async enviarTeste() {
     if (!config.canalJid) throw new Error('Escolha um canal primeiro.');
-    const texto = '✅ Teste do Bot de Promoções: se você está vendo isto, o bot consegue publicar neste canal.';
+    const texto = '✅ Teste do PromoZap: se você está vendo isto, o bot consegue publicar neste canal.';
     await this.whatsapp.enviarParaCanal(config.canalJid, texto);
     this.salvarMensagem({ titulo: 'Mensagem de teste', loja: '-', link: '' }, texto, 'enviada');
     this.registrarLog('Mensagem de teste enviada ao canal.');

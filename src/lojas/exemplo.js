@@ -21,6 +21,17 @@
  * }
  */
 export const nome = 'exemplo';
+export const titulo = 'Exemplo (ofertas falsas para teste)';
+// As ofertas de exemplo não dependem das palavras-chave e nunca vão para o canal de verdade.
+export const soTeste = true;
+
+export function configurada() {
+  return true;
+}
+
+export async function buscarPorPalavra() {
+  return buscarOfertas();
+}
 
 export async function buscarOfertas() {
   return [

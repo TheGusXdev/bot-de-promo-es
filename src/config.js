@@ -1,7 +1,19 @@
 import 'dotenv/config';
 import fs from 'node:fs';
-import { definirVariavel } from './env-arquivo.js';
-import { CHAMADAS_PADRAO } from './format.js';
+import { CHAMADAS_PADRAO } from './bot/mensagem.js';
+
+// ---------- Ler/alterar uma variável no texto do arquivo .env ----------
+const regex = (chave) => new RegExp(`^${chave}=.*$`, 'm');
+
+export function lerVariavel(texto, chave) {
+  const m = texto.match(new RegExp(`^${chave}=(.*)$`, 'm'));
+  return m ? m[1].trim() : '';
+}
+
+export function definirVariavel(texto, chave, valor) {
+  const linha = `${chave}=${valor}`;
+  return regex(chave).test(texto) ? texto.replace(regex(chave), linha) : `${texto.trimEnd()}\n${linha}\n`;
+}
 
 const lista = (valor, padrao = '') =>
   (valor ?? padrao)
@@ -40,7 +52,9 @@ export const config = {
   naoRepetirHoras: numero(process.env.NAO_REPETIR_HORAS, 72),
 
   fontes: lista(process.env.FONTES, 'exemplo'),
-  // Chamadas das mensagens, separadas por | (vazio = usa as padrão de src/format.js)
+  // Lojas que passaram no teste do painel (só depois disso dá para liberar o envio)
+  lojasTestadas: lista(process.env.LOJAS_TESTADAS),
+  // Chamadas das mensagens, separadas por | (vazio = usa as padrão de src/bot/mensagem.js)
   chamadas: linhas(process.env.CHAMADAS),
   // Linha extra no fim de toda mensagem (opcional), ex.: ⚠ Preço pode mudar a qualquer momento
   rodape: process.env.RODAPE?.trim() || '',
@@ -73,6 +87,7 @@ const CAMPOS = {
   precoMaximo: ['PRECO_MAXIMO', 'numero'],
   naoRepetirHoras: ['NAO_REPETIR_HORAS', 'numero'],
   fontes: ['FONTES', 'lista'],
+  lojasTestadas: ['LOJAS_TESTADAS', 'lista'],
   palavrasChave: ['PALAVRAS_CHAVE', 'lista'],
   chamadas: ['CHAMADAS', 'linhas'],
   rodape: ['RODAPE', 'texto'],
@@ -122,6 +137,7 @@ export function configPublica() {
     precoMaximo: config.precoMaximo,
     naoRepetirHoras: config.naoRepetirHoras,
     fontes: config.fontes,
+    lojasTestadas: config.lojasTestadas,
     palavrasChave: config.palavrasChave,
     chamadas: config.chamadas,
     chamadasPadrao: CHAMADAS_PADRAO,

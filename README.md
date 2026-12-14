@@ -1,39 +1,56 @@
-# Bot de Promoções para Canal do WhatsApp
+# ⚡ PromoZap
 
-Bot que busca promoções (Shopee, Mercado Livre e outras lojas que você quiser adicionar), filtra as melhores e publica automaticamente num **Canal do WhatsApp**. Tudo é controlado por um **painel no navegador**.
+**Encontra promoções na Shopee e no Mercado Livre e publica sozinho no seu Canal do WhatsApp**, com seu link de afiliado, mensagens caprichadas e um painel no navegador para controlar tudo.
 
 ## ⬇️ Baixar e abrir
 
-### [👉 Clique aqui para baixar o bot (ZIP)](https://github.com/TheGusXdev/bot-de-promo-es/archive/refs/heads/main.zip)
-
-(Se o link não funcionar: aqui no topo da página, botão verde **Code > Download ZIP**. Como o repositório é privado, você precisa estar logado no GitHub.)
+### [👉 Clique aqui para baixar o PromoZap (ZIP)](https://github.com/TheGusXdev/bot-de-promo-es/archive/refs/heads/main.zip)
 
 1. Extraia o ZIP (botão direito > **Extrair tudo**).
 2. Abra a pasta e dê dois cliques em **`iniciar.bat`** (no Mac/Linux: `./iniciar.sh`).
-3. Pronto: na primeira vez ele instala tudo sozinho e depois abre o **painel no navegador**.
+3. Na primeira vez ele instala tudo sozinho. Depois abre o **painel no navegador**.
 
-É sempre o mesmo arquivo: para abrir o bot de novo outro dia, dois cliques no `iniciar.bat`.
+É sempre o mesmo arquivo: para abrir outro dia, dois cliques no `iniciar.bat`. Ele também **se atualiza sozinho**.
 
 > Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações > Executar assim mesmo**. Isso aparece para qualquer arquivo baixado da internet que não seja de uma empresa conhecida.
 
-![Painel do bot](docs/painel.png)
+![Painel do PromoZap](docs/painel.png)
 
-> ⚠️ **Leia antes:** a API oficial do WhatsApp **não publica em Canais**. Este bot usa o [Baileys](https://baileys.wiki), uma biblioteca **não oficial** que se conecta como se fosse o WhatsApp Web. Funciona, mas o WhatsApp pode bloquear o número. Por isso:
-> - use um **número dedicado** para o bot (um chip só para isso), nunca o seu pessoal;
-> - não exagere na quantidade de mensagens (o padrão é no máximo 5 por rodada, com 20 s entre elas).
+> ⚠️ A API oficial do WhatsApp **não publica em Canais**. O PromoZap usa o [Baileys](https://baileys.wiki), uma biblioteca **não oficial** que se conecta como o WhatsApp Web. Funciona, mas o WhatsApp pode bloquear o número. Use um **número só para o bot** e não exagere na quantidade de mensagens (o padrão é no máximo 5 por rodada, com 20 s entre elas).
+
+---
+
+## Primeiros passos no painel
+
+O painel guia você em 4 passos (coluna da esquerda):
+
+1. **Número do WhatsApp**: clique em **Conectar WhatsApp** e leia o QR Code no celular do bot (*Configurações > Aparelhos conectados > Conectar um aparelho*). Não consegue ler? Use "Conecte pelo número" e digite o código que aparecer.
+2. **Canal**: cole o link do canal (*abra o canal > nome > Compartilhar > Copiar link*), clique em **Salvar canal** e depois em **Enviar mensagem de teste**.
+3. **Lojas**: na aba **Lojas e afiliados**, cole suas chaves e clique em **Testar busca**. Você vê os produtos que chegaram, o preço, os selos, o link de afiliado e como a mensagem vai ficar. Se veio produto, a loja fica marcada como testada e é ligada nas buscas.
+4. **Liberar envio**: o PromoZap começa em **modo teste** (nada vai para o WhatsApp). Quando os 3 passos acima estiverem ✅, clique em **🚀 Liberar envio**. Dá para voltar ao modo teste quando quiser.
+
+No topo: **Ligar/Pausar bot** e **Rodar agora** (busca na hora). À direita: mensagens enviadas, erros e tudo o que o bot está fazendo.
+
+### Abas
+
+| Aba | Para quê |
+|---|---|
+| **Painel** | Conectar, escolher canal, liberar envio, o que buscar (palavras, desconto mínimo, preço máximo, intervalo) e acompanhar |
+| **Lojas e afiliados** | Colar as chaves da Shopee e do Mercado Livre, testar e ver os produtos antes de liberar |
+| **Texto das mensagens** | Editar as chamadas e uma linha extra no fim, com prévia de como fica no WhatsApp |
 
 ---
 
 ## Como funciona
 
-A cada X minutos (padrão: 30) o bot faz uma **rodada**:
+A cada X minutos (padrão: 30) o PromoZap:
 
-1. **Procura** ofertas nas lojas marcadas (Shopee, Mercado Livre...) usando as suas palavras-chave, por exemplo "fone bluetooth".
-2. **Filtra**: só ficam ofertas com o desconto mínimo que você escolheu, abaixo do preço máximo e que **não foram enviadas** nos últimos dias. As de maior desconto vão primeiro, no máximo 5 por rodada.
-3. **Escreve** a mensagem com título, preço "de/por", % de desconto e o seu **link de afiliado**.
-4. **Publica** no seu Canal do WhatsApp, com uma pausa entre uma mensagem e outra.
+1. **Procura** ofertas nas lojas ligadas, com as suas palavras-chave.
+2. **Filtra**: desconto mínimo, preço máximo, sem repetir o que já foi enviado. Maiores descontos primeiro.
+3. **Escreve** a mensagem com chamada, preço DE/POR, parcelamento, selos e seu link de afiliado.
+4. **Publica** no canal, com uma pausa entre uma mensagem e outra.
 
-Exemplo de mensagem:
+Exemplo:
 
 ```
 *PREÇÃO PARCELADO NESSA WAP*
@@ -43,221 +60,126 @@ Exemplo de mensagem:
 DE ~R$ 978,00~
 🔥*POR R$ 509,00* em até 8x de R$ 63,63 sem juros 🔥
 
-⚠ Oferta exclusiva Meli+
+📉 Menor preço que já vimos
+⚡ Enviado pelo FULL (chega rápido)
 
 🔗 https://mercadolivre.com/sec/seu-link
 Loja Oficial do ML
 ```
 
-No WhatsApp os `*asteriscos*` viram **negrito** e os `~tis~` viram ~~riscado~~.
-
-- A **chamada** do topo muda a cada oferta (ex.: "PREÇÃO PARCELADO NESSA WAP", "50% OFF, CORRE! 🏃", "ACHADINHO DO DIA 👀"). Ela usa a marca, o desconto e o parcelamento quando a loja informa.
-- **Parcelamento**, **frete grátis** e **Loja Oficial** aparecem quando a loja informa (hoje o Mercado Livre informa; a API da Shopee não traz parcelas nem marca).
-- Você troca as chamadas e coloca uma linha extra no fim de toda mensagem no painel, em **Configurações > Texto das mensagens**, com o botão **Ver exemplo** para conferir antes.
-
-Enquanto você não for afiliado, use a loja **Exemplo** (ofertas falsas) com o **modo teste** ligado: as mensagens aparecem no painel e nada vai para o WhatsApp. Ofertas de exemplo nunca são enviadas ao canal de verdade.
-
----
-
-## O que você precisa
-
-- Um computador (Windows, Mac ou Linux) com internet. O instalador baixa o **Node.js** se faltar.
-- Um **número de WhatsApp só para o bot**, com o celular por perto para conectar uma vez.
-- Um **Canal do WhatsApp** em que esse número seja **dono ou admin**.
-- Depois: conta de **afiliado Shopee** (e/ou Mercado Livre) para ofertas reais e comissão.
-
----
-
-## O que o `iniciar.bat` faz
-
-Um arquivo só faz tudo, e é seguro abrir quantas vezes quiser:
-
-1. Se faltar o **Node.js**, instala (no Windows pelo `winget`; se não der, abre o site para você baixar).
-2. Instala ou atualiza as dependências do bot (na primeira vez leva 1 ou 2 minutos; depois é rápido).
-3. Cria o arquivo de configurações `.env` se ainda não existir.
-4. Liga o bot e abre o **painel** no navegador (`http://localhost:3000`).
-
-Se você usa git: `git clone https://github.com/TheGusXdev/bot-de-promo-es.git` e rode o `iniciar` da pasta.
-
----
-
 ## O que é automático
 
-Depois de conectar o número e escolher o canal, você não precisa fazer mais nada:
-
 - **Busca e publica sozinho** no intervalo escolhido, sem repetir ofertas.
-- **Selos automáticos** na mensagem, a partir dos dados da loja: 📉 menor preço que já vimos (o bot guarda o histórico de preços), 🚚 frete grátis, ⚡ FULL, 🏅 loja oficial, 🛍️ Shopee Mall, 🔥 +X mil vendidos, ⭐ nota.
+- **Selos** a partir dos dados da loja: 📉 menor preço que já vimos, 🚚 frete grátis, ⚡ FULL, 🏅 loja oficial, 🛍️ Shopee Mall, 🔥 +X mil vendidos, ⭐ nota.
 - **Chamada diferente** em cada mensagem, usando marca, desconto e parcelamento.
-- **Reconecta o WhatsApp** sozinho se a internet cair.
-- **Volta ligado** quando você abre de novo (se estava ligado quando fechou).
-- **Abre junto com o Windows**: ative no painel, no quadro "Automático".
-- **Atualiza sozinho**: toda vez que você abre o `iniciar.bat`, ele baixa a versão nova do bot (se tiver), sem mexer nas suas configurações (`.env`), no login do WhatsApp (`auth/`) e no histórico (`data/`).
-
-### Atualização automática com repositório privado
-
-Se o repositório do bot for **privado**, o GitHub só deixa baixar com um token:
-
-1. No GitHub: foto do perfil > **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
-2. Em **Repository access**, escolha **Only select repositories** e marque `bot-de-promo-es`.
-3. Em **Permissions > Contents**, escolha **Read-only**. Gere e copie o token.
-4. No arquivo `.env` da pasta do bot, coloque: `GITHUB_TOKEN=o_token_que_você_copiou`
-
-Se o repositório for público, nada disso é necessário. Para desligar a atualização: `ATUALIZACAO_AUTOMATICA=false` no `.env`.
+- **Reconecta o WhatsApp** se a internet cair e **volta ligado** quando você abre de novo.
+- **Abre junto com o Windows** (botão no quadro "Automático").
+- **Atualiza sozinho** a cada abertura, sem mexer nas suas configurações (`.env`), no login do WhatsApp (`auth/`) e no histórico (`data/`). Para desligar: `ATUALIZACAO_AUTOMATICA=false` no `.env`.
 
 ---
 
-## Como usar o painel
-
-Siga os passos numerados na coluna da esquerda:
-
-**1. Número do WhatsApp**
-Clique em **Conectar WhatsApp**. Aparece um QR Code: no celular do bot, vá em **Configurações > Aparelhos conectados > Conectar um aparelho** e leia o QR.
-Não consegue ler o QR? Abra "Conecte pelo número", digite o número do bot com DDI e DDD (ex.: `55 11 91234-5678`) e clique em **Gerar código**. No celular, escolha **Conectar com número de telefone** e digite o código que aparecer.
-Isso só precisa ser feito uma vez: depois o bot reconecta sozinho.
-
-**2. Canal**
-No WhatsApp, abra o canal > toque no nome dele > **Compartilhar** > **Copiar link**. Cole no painel e clique em **Salvar canal**. Depois clique em **Enviar mensagem de teste** e confira se ela chegou no canal.
-
-**3. Configurações**
-- **Enviar de verdade para o canal**: desmarcado = modo teste.
-- **O que buscar**, **desconto mínimo**, **preço máximo**, **de quanto em quanto tempo** e **quantas por rodada**.
-- **Lojas**: marque Shopee e/ou Mercado Livre quando tiver as chaves (em "Chaves de afiliado").
-- **Texto das mensagens**: as chamadas (uma por linha) e uma linha extra opcional para o fim. Clique em **Ver exemplo** para ver como fica.
-- Clique em **Salvar configurações**. Vale na hora, sem reiniciar.
-
-**Controles no topo**
-- **Ligar bot / Pausar bot**: liga ou pausa as buscas automáticas. Se você fechar o programa com o bot ligado, ele volta ligado quando você abrir de novo.
-- **Rodar agora**: faz uma busca na hora, sem esperar o intervalo.
-
-**Coluna da direita**
-- Totais de mensagens enviadas e erros, horário da última e da próxima busca.
-- **Mensagens**: tudo o que foi enviado (ou gerado no modo teste), com o texto completo.
-- **Atividade**: o que o bot está fazendo, passo a passo.
-
-O painel só abre no seu próprio computador: ninguém na internet consegue acessar.
-
----
-
-## Posso deixar rodando no meu computador?
-
-Sim. Funciona bem para começar. Só precisa:
-
-- **Deixar o computador ligado e a janela preta do bot aberta.** Pode fechar o navegador; o bot continua. Fechou a janela ou desligou o PC, o bot para (e quando você abrir de novo ele lembra o que já enviou).
-- **Impedir que o PC durma:** no Windows, *Configurações > Sistema > Energia > Suspensão: Nunca* (quando ligado na tomada). No Mac, *Ajustes > Bateria/Energia > Impedir repouso automático*.
-- **Internet estável.** Se a conexão cair, o bot reconecta sozinho.
-
-Quando quiser que ele rode 24h sem depender do seu PC, veja "Deixar rodando 24h em um servidor" mais abaixo.
-
-> ⚠️ A pasta `auth/` guarda o login do WhatsApp do bot. Não envie para ninguém e não suba para o GitHub (ela já está no `.gitignore`).
-
----
-
-## Ligando as lojas (quando você for afiliado)
+## Chaves de afiliado
 
 ### Shopee
 
 1. Cadastre-se em <https://affiliate.shopee.com.br> e espere a aprovação.
-2. No painel de afiliado da Shopee, procure **Open API** e gere seu **App ID** e **Secret**.
-3. No painel do bot: **Configurações > Chaves de afiliado**, cole os dois, marque a loja **Shopee**, desmarque **Exemplo** e salve.
+2. No painel de afiliado, menu **Open API**: gere o **App ID** e o **Secret**.
+3. No PromoZap, aba **Lojas e afiliados**: cole e clique em **Testar busca**.
 
-A API da Shopee já devolve o link com o **seu código de afiliado**, então toda venda pelo canal conta para você.
+Os links da Shopee já saem com a sua comissão.
 
 ### Mercado Livre (experimental)
 
 1. Cadastre-se no programa de afiliados do Mercado Livre.
-2. Crie um app em <https://developers.mercadolivre.com.br> e gere um **access token**.
-3. No painel do bot: cole o token e sua etiqueta de afiliado em **Chaves de afiliado** e marque a loja **Mercado Livre**.
+2. Crie um app em <https://developers.mercadolivre.com.br> e gere um **access token** (ele vence a cada ~6 h).
+3. No PromoZap, aba **Lojas e afiliados**: cole o token e sua etiqueta de afiliado e clique em **Testar busca**.
 
-O Mercado Livre **não tem API pública para gerar link de afiliado**. O bot adiciona sua etiqueta ao link, mas confirme no painel de afiliados do ML se o formato do link está certo para a sua conta. O token do ML também expira (a cada ~6 h); renovar automaticamente é um próximo passo.
-
-### Adicionar outra loja
-
-Crie um arquivo em `src/sources/` que exporte `nome` e `buscarOfertas()` (veja o formato da oferta em `src/sources/exemplo.js`), registre em `src/sources/index.js` e adicione a caixinha em `src/painel/index.html`.
+O Mercado Livre não tem API pública para gerar link de afiliado: o PromoZap adiciona sua etiqueta ao link. Confira no painel de afiliados do ML se o formato está certo para a sua conta.
 
 ---
 
-## Deixar rodando 24h em um servidor
+## Deixar rodando
 
-Para o bot não depender do seu PC, use uma **VPS** (ex.: Oracle Cloud tem plano gratuito; outras saem por ~R$ 20 a 40/mês).
+**No seu computador:** deixe o PC ligado (sem suspensão) e a janela do PromoZap aberta. Pode fechar o navegador; o bot continua. No Windows: *Configurações > Sistema > Energia > Suspensão: Nunca*.
 
-O jeito mais simples: configure tudo no seu PC pelo painel (número, canal, lojas) e depois copie a pasta do projeto, **incluindo `auth/` e `.env`**, para o servidor. Lá, rode:
+**Num servidor (24h):** configure tudo no seu PC e copie a pasta inteira, **incluindo `auth/` e `.env`**, para uma VPS (ex.: Oracle Cloud tem plano gratuito). Lá:
 
 ```bash
 npm install
 npm install -g pm2
-ABRIR_NAVEGADOR=false pm2 start src/index.js --name bot-promocoes
-pm2 save
-pm2 startup   # faz o bot voltar quando o servidor reiniciar
-pm2 logs bot-promocoes   # ver o que está acontecendo
+ABRIR_NAVEGADOR=false pm2 start src/index.js --name promozap
+pm2 save && pm2 startup
 ```
 
-O painel do servidor só aceita acesso local. Para usá-lo do seu PC, abra um túnel SSH: `ssh -L 3000:localhost:3000 usuario@ip-do-servidor` e acesse `http://localhost:3000`.
+O painel só aceita acesso local. Para usar o do servidor: `ssh -L 3000:localhost:3000 usuario@ip-do-servidor` e abra `http://localhost:3000`.
+
+> ⚠️ A pasta `auth/` é o login do WhatsApp do bot. Não envie para ninguém (ela já fica fora do GitHub pelo `.gitignore`).
 
 ---
 
-## Configurações avançadas (`.env`)
+## Estrutura do projeto
 
-O painel grava tudo no arquivo `.env`. Você não precisa mexer nele, mas pode:
+```
+iniciar.bat / iniciar.sh   abrem o PromoZap (instalam e atualizam o que faltar)
+src/
+  index.js                 ponto de partida
+  config.js                configurações (lê e grava o .env)
+  bot/                     o motor
+    motor.js               rodadas: busca → filtra → escreve → publica
+    filtro.js              desconto mínimo, preço máximo, sem repetidos
+    mensagem.js            texto da mensagem e chamadas
+    selos.js               selos automáticos
+    historico.js           o que já foi enviado e menor preço visto
+  lojas/                   de onde vêm as ofertas
+    shopee.js  mercadolivre.js  exemplo.js
+  whatsapp/conexao.js      conexão com o WhatsApp (QR, código, canal, envio)
+  painel/                  painel no navegador (servidor.js + index.html)
+  sistema/                 abrir com o Windows e versão instalada
+scripts/
+  atualizar.js             atualização automática
+  teste-seco.js            uma rodada no terminal, sem enviar
+test/                      testes (npm test)
+docs/                      imagens do README
+.env.example               modelo de configurações
+```
 
-| Variável | Padrão | O que faz |
-|---|---|---|
-| `PAINEL_PORTA` | `3000` | Porta do painel |
-| `BOT_LIGADO` | `false` | Se o bot começa ligado ao abrir |
-| `WHATSAPP_CHANNEL_JID` | — | ID do canal (termina em `@newsletter`) |
-| `DRY_RUN` | `true` | `true` = modo teste; `false` envia de verdade |
-| `INTERVALO_MINUTOS` | `30` | De quanto em quanto tempo busca ofertas |
-| `MAX_POR_RODADA` | `5` | Máximo de posts por rodada |
-| `ESPERA_ENTRE_ENVIOS_SEGUNDOS` | `20` | Pausa entre um post e outro |
-| `DESCONTO_MINIMO` | `20` | Só publica ofertas com pelo menos X% de desconto |
-| `PRECO_MAXIMO` | `0` | Preço máximo (0 = sem limite) |
-| `NAO_REPETIR_HORAS` | `72` | Não repete o mesmo produto nesse período |
-| `FONTES` | `exemplo` | Lojas: `exemplo`, `shopee`, `mercadolivre` |
-| `PALAVRAS_CHAVE` | — | O que buscar, separado por vírgula |
-| `ATUALIZACAO_AUTOMATICA` | `true` | Baixa a versão nova ao abrir |
-| `GITHUB_TOKEN` | — | Só para atualizar com repositório privado |
-| `CHAMADAS` | (padrão) | Chamadas das mensagens, separadas por `\|`. Marcadores: `{MARCA}` `{DESCONTO}` `{PARCELADO}` `{PARCELAS}` |
-| `RODAPE` | — | Linha extra no fim de toda mensagem |
+Criados ao usar (ficam fora do GitHub): `.env` (configurações), `auth/` (login do WhatsApp), `data/` (histórico).
+
+### Adicionar outra loja
+
+Crie um arquivo em `src/lojas/` que exporte `nome`, `titulo`, `configurada()` e `buscarPorPalavra(palavra)` (veja o formato da oferta em `src/lojas/exemplo.js`) e registre em `src/lojas/index.js`.
 
 ## Comandos
 
 | Comando | O que faz |
 |---|---|
-| `npm start` | Abre o bot e o painel (o mesmo que `iniciar.bat`/`iniciar.sh`) |
-| `npm run teste-seco` | Uma rodada no terminal, sem painel e sem enviar nada |
+| `npm start` | Abre o PromoZap e o painel (o mesmo que o `iniciar`) |
+| `npm run teste-seco` | Uma rodada no terminal, sem painel e sem enviar |
 | `npm test` | Roda os testes |
 
-## Estrutura do projeto
+## Configurações (`.env`)
 
-```
-src/
-  index.js          ponto de partida: abre o painel e conecta o WhatsApp
-  bot.js            motor: rodadas (busca → filtra → escreve → publica), ligar/pausar, histórico
-  config.js         configurações (lê e grava o .env)
-  filter.js         regras de filtro (desconto, preço, repetidos)
-  format.js         texto da mensagem
-  store.js          o que já foi enviado (data/enviados.json)
-  whatsapp.js       conexão com o WhatsApp (Baileys): QR, código, canal, envio
-  selos.js          selos automáticos (frete grátis, FULL, menor preço...)
-  inicializacao.js  "abrir junto com o Windows"
-  painel/
-    servidor.js     servidor local do painel e sua API
-    index.html      a página do painel
-  sources/
-    exemplo.js      ofertas falsas para teste
-    shopee.js       API de afiliados da Shopee
-    mercadolivre.js busca do Mercado Livre (experimental)
-scripts/
-  atualizar.js      atualização automática (roda ao abrir)
-  teste-seco.js     uma rodada no terminal, sem enviar
-data/               histórico de envios, preços e mensagens (criado automaticamente)
-iniciar.bat / iniciar.sh     instalam o que faltar e abrem o bot e o painel (Windows / Mac e Linux)
-```
+O painel grava tudo no `.env`; você não precisa mexer nele. Principais variáveis:
+
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `PAINEL_PORTA` | `3000` | Porta do painel |
+| `DRY_RUN` | `true` | `true` = modo teste; `false` = envio liberado |
+| `BOT_LIGADO` | `false` | Se o bot começa ligado ao abrir |
+| `INTERVALO_MINUTOS` | `30` | De quanto em quanto tempo busca |
+| `MAX_POR_RODADA` | `5` | Máximo de posts por rodada |
+| `DESCONTO_MINIMO` | `20` | Desconto mínimo em % |
+| `PRECO_MAXIMO` | `0` | Preço máximo (0 = sem limite) |
+| `NAO_REPETIR_HORAS` | `72` | Não repete o mesmo produto nesse período |
+| `PALAVRAS_CHAVE` | — | O que buscar, separado por vírgula |
+| `FONTES` | `exemplo` | Lojas ligadas: `shopee`, `mercadolivre`, `exemplo` |
+| `CHAMADAS` / `RODAPE` | — | Texto das mensagens (veja a aba no painel) |
+| `ATUALIZACAO_AUTOMATICA` | `true` | Baixa a versão nova ao abrir |
 
 ## Problemas comuns
 
-- **O painel não abriu sozinho**: abra o navegador e vá em `http://localhost:3000`.
-- **"A porta 3000 já está em uso"**: o bot já está aberto em outra janela. Feche a outra ou use essa.
+- **O painel não abriu sozinho**: abra `http://localhost:3000` no navegador.
+- **"A porta 3000 já está em uso"**: o PromoZap já está aberto em outra janela.
 - **"O WhatsApp foi desconectado pelo celular"**: clique em **Conectar WhatsApp** e leia o QR de novo.
-- **Não posta no canal**: confira se o número do bot é dono/admin do canal, se "Enviar de verdade" está marcado e use **Enviar mensagem de teste**.
-- **"Só a loja Exemplo está marcada"**: as ofertas de exemplo só funcionam no modo teste. Marque Shopee ou Mercado Livre para enviar de verdade.
-- **Shopee retorna erro de assinatura**: confira App ID e Secret e se o relógio do computador está certo.
+- **Teste da loja deu erro**: a mensagem diz o motivo (chave errada, token vencido, sem internet). Corrija na aba **Lojas e afiliados** e teste de novo.
+- **Não posta no canal**: confira se o envio está liberado, se o número é dono/admin do canal e use **Enviar mensagem de teste**.

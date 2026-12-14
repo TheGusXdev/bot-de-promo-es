@@ -4,10 +4,32 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { atualizarConfig, configPublica, config } from '../config.js';
-import { formatarMensagem } from '../format.js';
-import { estadoInicializacao, definirInicializacao } from '../inicializacao.js';
-import { lerVersao } from '../versao.js';
-import { buscarOfertas as ofertasDeExemplo } from '../sources/exemplo.js';
+import { formatarMensagem } from '../bot/mensagem.js';
+import { estadoInicializacao, definirInicializacao } from '../sistema/inicializacao.js';
+import { lerVersao } from '../sistema/versao.js';
+import { buscarOfertas as ofertasDeExemplo } from '../lojas/exemplo.js';
+import { LOJAS, testarLoja } from '../lojas/index.js';
+import { gerarSelos } from '../bot/selos.js';
+import { filtrarOfertas } from '../bot/filtro.js';
+
+// Campos de chave de cada loja (nome no painel -> campo da configuração)
+const CHAVES = {
+  shopee: ['shopeeAppId', 'shopeeSecret'],
+  mercadolivre: ['mlAccessToken', 'mlTagAfiliado'],
+};
+
+/** O que falta para liberar o envio de verdade. */
+function checarLiberacao(whatsapp) {
+  const lojasProntas = config.fontes.filter(
+    (n) => !LOJAS[n]?.soTeste && LOJAS[n]?.configurada() && config.lojasTestadas.includes(n),
+  );
+  return {
+    numero: whatsapp.estado === 'conectado',
+    canal: Boolean(config.canalJid),
+    loja: lojasProntas.length > 0,
+    liberado: !config.dryRun,
+  };
+}
 
 const PAGINA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.html');
 
@@ -32,6 +54,19 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         proximaRodada: bot.proximaRodada,
       },
       config: configPublica(),
+      lojas: Object.fromEntries(
+        Object.entries(LOJAS).map(([nome, loja]) => [
+          nome,
+          {
+            titulo: loja.titulo,
+            soTeste: Boolean(loja.soTeste),
+            configurada: loja.configurada(),
+            usar: config.fontes.includes(nome),
+            testada: config.lojasTestadas.includes(nome),
+          },
+        ]),
+      ),
+      liberacao: checarLiberacao(whatsapp),
       automacao: { inicializacao: estadoInicializacao(), versao: lerVersao() },
       totais: {
         enviadas: bot.mensagens.filter((m) => m.status === 'enviada').length,
@@ -82,6 +117,83 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     },
 
     'POST /api/inicializacao': async ({ ligar }) => definirInicializacao(Boolean(ligar)),
+
+    // ---------- Lojas e afiliados ----------
+    'POST /api/lojas/salvar': async ({ loja, usar, ...campos }) => {
+      if (!LOJAS[loja]) throw new Error('Loja desconhecida.');
+      const novos = {};
+      for (const campo of CHAVES[loja] ?? []) {
+        // Campos secretos vazios = manter o que já estava salvo
+        if (campos[campo] !== undefined && campos[campo] !== '') novos[campo] = campos[campo];
+      }
+      if (Object.keys(novos).length) {
+        // Chave nova: precisa testar de novo
+        novos.lojasTestadas = config.lojasTestadas.filter((n) => n !== loja);
+      }
+      if (usar !== undefined) {
+        const fontes = new Set(config.fontes);
+        if (usar) fontes.add(loja);
+        else fontes.delete(loja);
+        novos.fontes = [...fontes];
+      }
+      atualizarConfig(novos);
+      bot.registrarLog(`${LOJAS[loja].titulo}: configurações salvas.`);
+    },
+
+    'POST /api/lojas/testar': async ({ loja, palavra }) => {
+      if (!LOJAS[loja]) throw new Error('Loja desconhecida.');
+      const termo = String(palavra || config.palavrasChave[0] || 'celular').trim();
+      const inicio = Date.now();
+      const ofertas = await testarLoja(loja, termo);
+      for (const o of ofertas) o.avisos = [...gerarSelos(o), ...(o.avisos ?? [])];
+      const passam = new Set(
+        filtrarOfertas(ofertas, { ...config, maxPorRodada: Infinity }, bot.historico).map((o) => o.id),
+      );
+      // Funcionou: marca a loja como testada e já liga ela nas buscas.
+      if (ofertas.length && !LOJAS[loja].soTeste) {
+        atualizarConfig({
+          lojasTestadas: [...new Set([...config.lojasTestadas, loja])],
+          fontes: [...new Set([...config.fontes, loja])],
+        });
+      }
+      bot.registrarLog(`Teste ${LOJAS[loja].titulo} ("${termo}"): ${ofertas.length} produtos, ${passam.size} passam no filtro.`);
+      return {
+        termo,
+        segundos: ((Date.now() - inicio) / 1000).toFixed(1),
+        total: ofertas.length,
+        passam: passam.size,
+        ofertas: ofertas
+          .sort((a, b) => (passam.has(b.id) - passam.has(a.id)) || b.desconto - a.desconto)
+          .slice(0, 12)
+          .map((o) => ({
+            titulo: o.titulo,
+            loja: o.loja,
+            preco: o.preco,
+            precoOriginal: o.precoOriginal,
+            desconto: o.desconto,
+            imagem: o.imagem,
+            link: o.link,
+            selos: o.avisos,
+            passa: passam.has(o.id),
+            texto: formatarMensagem(o, { chamadas: config.chamadas, rodape: config.rodape }),
+          })),
+      };
+    },
+
+    // ---------- Liberar envio de verdade ----------
+    'POST /api/liberar': async () => {
+      const c = checarLiberacao(whatsapp);
+      if (!c.numero) throw new Error('Conecte o número do WhatsApp primeiro.');
+      if (!c.canal) throw new Error('Escolha o canal primeiro.');
+      if (!c.loja) throw new Error('Teste pelo menos uma loja (Shopee ou Mercado Livre) na aba "Lojas e afiliados".');
+      atualizarConfig({ dryRun: false, botLigado: true });
+      bot.registrarLog('🚀 Envio liberado! O bot vai publicar no canal de verdade.');
+      bot.ligar();
+    },
+    'POST /api/modo-teste': async () => {
+      atualizarConfig({ dryRun: true });
+      bot.registrarLog('Voltou para o modo teste: nada será enviado ao WhatsApp.');
+    },
 
     'POST /api/config': async (campos) => {
       const intervaloAntes = config.intervaloMinutos;

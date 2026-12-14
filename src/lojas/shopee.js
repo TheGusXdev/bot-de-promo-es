@@ -12,6 +12,11 @@ import { config } from '../config.js';
  * Documentação: no painel de afiliado, menu "Open API".
  */
 export const nome = 'shopee';
+export const titulo = 'Shopee';
+
+export function configurada() {
+  return Boolean(config.shopee.appId && config.shopee.secret);
+}
 
 const ENDPOINT = 'https://open-api.affiliate.shopee.com.br/graphql';
 
@@ -43,13 +48,16 @@ function cabecalhoAutorizacao(payload) {
   return `SHA256 Credential=${appId}, Timestamp=${timestamp}, Signature=${assinatura}`;
 }
 
-async function buscarPorPalavra(palavra) {
+export async function buscarPorPalavra(palavra) {
+  if (!configurada()) throw new Error('Preencha o App ID e o Secret da Shopee.');
   const payload = JSON.stringify({ query: QUERY, variables: { keyword: palavra, limit: 20, page: 1 } });
   const resp = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: cabecalhoAutorizacao(payload) },
     body: payload,
+    signal: AbortSignal.timeout(20000),
   });
+  if (!resp.ok) throw new Error(`Shopee respondeu HTTP ${resp.status}`);
   const json = await resp.json();
   if (json.errors?.length) throw new Error(`Shopee: ${json.errors[0].message}`);
 
@@ -72,20 +80,4 @@ async function buscarPorPalavra(palavra) {
       nota: Number(p.ratingStar) || 0,
     };
   });
-}
-
-export async function buscarOfertas() {
-  if (!config.shopee.appId || !config.shopee.secret) {
-    console.warn('[shopee] SHOPEE_APP_ID/SHOPEE_SECRET não configurados, pulando.');
-    return [];
-  }
-  const resultados = [];
-  for (const palavra of config.palavrasChave) {
-    try {
-      resultados.push(...(await buscarPorPalavra(palavra)));
-    } catch (erro) {
-      console.error(`[shopee] erro buscando "${palavra}":`, erro.message);
-    }
-  }
-  return resultados;
 }

@@ -1,7 +1,7 @@
 {
-  "name": "bot-de-promocoes",
+  "name": "promozap",
   "version": "0.1.0",
-  "description": "Bot que encontra promoções (Shopee, Mercado Livre...) e publica num Canal do WhatsApp",
+  "description": "PromoZap: encontra promoções (Shopee, Mercado Livre) e publica no seu Canal do WhatsApp",
   "type": "module",
   "main": "src/index.js",
   "scripts": {
