@@ -22,6 +22,12 @@
   nav { display: flex; gap: 4px; margin-top: 10px; }
   nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--suave); }
   nav button:hover { background: none; color: var(--texto); }
+  .contador { background: var(--vermelho); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; margin-left: 4px; }
+  .modos label { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin: 6px 0; }
+  .modos input { margin-top: 3px; }
+  .item-fila { display: grid; grid-template-columns: 120px 1fr; gap: 16px; border-top: 1px solid var(--borda); padding: 16px 0; }
+  .item-fila:first-child { border-top: 0; }
+  .item-fila img { width: 120px; height: 120px; object-fit: contain; background: #fafafa; border-radius: 8px; }
   nav button.ativa { color: var(--texto); border-bottom-color: var(--verde); }
   main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 40px; }
   .aba { display: none; }
@@ -115,6 +121,7 @@
   <nav>
     <button data-aba="painel" class="ativa">Painel</button>
     <button data-aba="lojas">Lojas e afiliados</button>
+    <button data-aba="fila">Fila do ML <span class="contador" id="badgeFila" hidden></span></button>
     <button data-aba="mensagens">Texto das mensagens</button>
   </nav>
 </header>
@@ -230,11 +237,21 @@
 
       <div class="card">
         <div class="loja-cab"><h2>🤝 Mercado Livre</h2><span class="pilula" id="statusMl"></span></div>
-        <p class="dica">Crie um app em <a href="https://developers.mercadolivre.com.br" target="_blank" rel="noopener">developers.mercadolivre.com.br</a> e gere um access token (ele vence a cada ~6 h). A etiqueta de afiliado vem do painel de afiliados do ML.</p>
+        <p class="dica">Para <b>buscar</b> ofertas: crie um app em <a href="https://developers.mercadolivre.com.br" target="_blank" rel="noopener">developers.mercadolivre.com.br</a> e gere um access token (ele vence a cada ~6 h).</p>
         <label for="mlAccessToken">Access token</label>
         <input type="password" id="mlAccessToken" autocomplete="new-password">
-        <label for="mlTagAfiliado">Etiqueta de afiliado</label>
-        <input type="text" id="mlTagAfiliado" autocomplete="off">
+        <label>Link de afiliado (o ML não tem API para gerar)</label>
+        <div class="modos">
+          <label><input type="radio" name="mlModo" value="fila"> <span><b>Fila de aprovação</b> (recomendado): as ofertas vão para a aba "Fila do ML", você gera o link no Gerador de links do ML, cola e aprova. Comissão garantida.</span></label>
+          <label><input type="radio" name="mlModo" value="automatico"> <span><b>Automático</b>: o bot coloca no link os parâmetros do seu link de afiliado. Não é oficial: confira no painel de afiliados se os cliques aparecem.</span></label>
+        </div>
+        <div id="camposMatt">
+          <p class="dica">Gere um link qualquer no Gerador de links, abra ele no navegador e copie da barra de endereço os valores de <b>matt_word</b> e <b>matt_tool</b>.</p>
+          <div class="grade2">
+            <div><label for="mlMattWord">matt_word (seu usuário)</label><input type="text" id="mlMattWord" autocomplete="off"></div>
+            <div><label for="mlMattTool">matt_tool (número)</label><input type="text" id="mlMattTool" autocomplete="off"></div>
+          </div>
+        </div>
         <label class="usar"><input type="checkbox" id="usarMl"> Usar o Mercado Livre nas buscas</label>
         <div class="linha" style="margin-top:14px">
           <button class="principal" data-salvar="mercadolivre">Salvar</button>
@@ -260,6 +277,15 @@
       </div>
       <p class="dica">Escolha a palavra e clique em "Testar busca" na loja. Nada é enviado: você só vê o que a loja devolveu e como a mensagem ficaria.</p>
       <div id="resultadoTeste"><div class="vazio">Nenhum teste ainda.</div></div>
+    </div>
+  </section>
+
+  <!-- ======================= ABA FILA DO ML ======================= -->
+  <section class="aba larga" id="aba-fila">
+    <div class="card">
+      <h2>🕓 Fila do Mercado Livre</h2>
+      <p class="dica" style="margin-top:0">O bot achou estas ofertas. Para cada uma: <b>1)</b> clique em "Copiar link do produto", <b>2)</b> abra o Gerador de links no seu painel de afiliado do ML (<a href="https://www.mercadolivre.com.br/l/afiliados-gerar-link" target="_blank" rel="noopener">como usar</a>) e gere o seu link, <b>3)</b> cole aqui e clique em "Aprovar e enviar". Ofertas com mais de 24 h saem da fila sozinhas (o preço pode ter mudado).</p>
+      <div id="listaFila"></div>
     </div>
   </section>
 
@@ -310,7 +336,7 @@ function abrirAba(nome) {
 }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.aba)));
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.ir)));
-if (['lojas', 'mensagens'].includes(location.hash.slice(1))) abrirAba(location.hash.slice(1));
+if (['lojas', 'fila', 'mensagens'].includes(location.hash.slice(1))) abrirAba(location.hash.slice(1));
 
 function aviso(texto, erro = false) {
   const el = $('aviso');
@@ -399,7 +425,10 @@ function preencherForms(c) {
   $('shopeeSecret').placeholder = c.shopeeConfigurada ? '•••••• salvo (deixe vazio para manter)' : '';
   $('mlAccessToken').value = '';
   $('mlAccessToken').placeholder = c.mlConfigurado ? '•••••• salvo (deixe vazio para manter)' : '';
-  $('mlTagAfiliado').value = c.mlTagAfiliado;
+  document.querySelectorAll('input[name=mlModo]').forEach((el) => (el.checked = el.value === c.mlModo));
+  $('mlMattWord').value = c.mlMattWord;
+  $('mlMattTool').value = c.mlMattTool;
+  modoMl();
   $('usarShopee').checked = c.fontes.includes('shopee');
   $('usarMl').checked = c.fontes.includes('mercadolivre');
   $('usarExemplo').checked = c.fontes.includes('exemplo');
@@ -475,6 +504,7 @@ function render(e) {
   $('versao').textContent = e.automacao.versao ? `(versão ${e.automacao.versao.sha})` : '';
 
   if (!formsCarregados) { preencherForms(c); formsCarregados = true; }
+  renderFila(e.fila);
 
   // números, mensagens e atividade
   $('totEnviadas').textContent = e.totais.enviadas;
@@ -549,7 +579,13 @@ $('formBusca').addEventListener('submit', (ev) => {
 // ---------- lojas ----------
 const camposLoja = {
   shopee: () => ({ shopeeAppId: $('shopeeAppId').value, shopeeSecret: $('shopeeSecret').value, usar: $('usarShopee').checked }),
-  mercadolivre: () => ({ mlAccessToken: $('mlAccessToken').value, mlTagAfiliado: $('mlTagAfiliado').value, usar: $('usarMl').checked }),
+  mercadolivre: () => ({
+    mlAccessToken: $('mlAccessToken').value,
+    mlModo: document.querySelector('input[name=mlModo]:checked')?.value || 'fila',
+    mlMattWord: $('mlMattWord').value,
+    mlMattTool: $('mlMattTool').value,
+    usar: $('usarMl').checked,
+  }),
   exemplo: () => ({ usar: $('usarExemplo').checked }),
 };
 async function salvarLoja(loja) {
@@ -592,9 +628,61 @@ function mostrarResultado(nome, r) {
         <div class="nome" title="${esc(o.titulo)}">${esc(o.titulo)}</div>
         <div class="preco">${o.precoOriginal ? `<s>${reais(o.precoOriginal)}</s>` : ''}${reais(o.preco)}</div>
         <div class="selos">${esc(o.loja)}${o.selos.length ? ' · ' + o.selos.map(esc).join(' · ') : ''}</div>
-        ${urlSegura(o.link) ? `<a href="${esc(o.link)}" target="_blank" rel="noopener">Abrir link de afiliado ↗</a>` : ''}
+        ${urlSegura(o.link) ? `<a href="${esc(o.link)}" target="_blank" rel="noopener">${o.precisaLinkAfiliado ? 'Abrir produto ↗ (o link de afiliado você cola na fila)' : 'Abrir link de afiliado ↗'}</a>` : ''}
         <details><summary>Ver mensagem</summary><div class="zap">${zap(o.texto)}</div></details>
       </div>`).join('')}</div>`;
+}
+
+// ---------- fila do Mercado Livre ----------
+function modoMl() {
+  const auto = document.querySelector('input[name=mlModo]:checked')?.value === 'automatico';
+  $('camposMatt').hidden = !auto;
+}
+document.querySelectorAll('input[name=mlModo]').forEach((el) => el.addEventListener('change', modoMl));
+
+let filaRenderizada = '';
+function renderFila(fila) {
+  $('badgeFila').hidden = !fila.length;
+  $('badgeFila').textContent = fila.length;
+  // Só redesenha quando a lista muda, para não apagar o link que você está colando.
+  const chave = fila.map((i) => i.id).join(',');
+  if (chave === filaRenderizada) return;
+  filaRenderizada = chave;
+  const colados = Object.fromEntries([...document.querySelectorAll('[data-link-fila]')].map((el) => [el.dataset.linkFila, el.value]));
+  $('listaFila').innerHTML = fila.length
+    ? fila.map((i) => `
+      <div class="item-fila">
+        ${urlSegura(i.imagem) ? `<img src="${esc(i.imagem)}" alt="" loading="lazy">` : '<div></div>'}
+        <div>
+          <div class="linha topo" style="font-size:13px;color:var(--suave)"><span>${hora(i.criadoEm)}</span><span>${esc(i.loja)}</span>${i.desconto ? `<span>${Math.round(i.desconto)}% OFF</span>` : ''}</div>
+          <div style="font-weight:600;margin:2px 0">${esc(i.titulo)}</div>
+          <div class="produto" style="border:0;padding:0"><div class="preco">${i.precoOriginal ? `<s>${reais(i.precoOriginal)}</s>` : ''}${reais(i.preco)}</div></div>
+          ${i.selos.length ? `<div class="dica" style="margin:2px 0">${i.selos.map(esc).join(' · ')}</div>` : ''}
+          <div class="linha" style="margin:8px 0">
+            <button data-copiar="${esc(i.produto)}">📋 Copiar link do produto</button>
+            ${urlSegura(i.produto) ? `<a href="${esc(i.produto)}" target="_blank" rel="noopener">Abrir produto ↗</a>` : ''}
+          </div>
+          <div class="linha">
+            <input type="text" data-link-fila="${esc(i.id)}" placeholder="Cole aqui o link de afiliado (https://mercadolivre.com/sec/...)" style="flex:1;min-width:260px">
+            <button class="principal" data-aprovar="${esc(i.id)}">Aprovar e enviar</button>
+            <button data-descartar="${esc(i.id)}">Descartar</button>
+          </div>
+          <details><summary>Ver mensagem</summary><div class="zap">${zap(i.texto)}</div></details>
+        </div>
+      </div>`).join('')
+    : '<div class="vazio">Fila vazia. Quando o bot achar ofertas do Mercado Livre, elas aparecem aqui.</div>';
+  document.querySelectorAll('[data-link-fila]').forEach((el) => { if (colados[el.dataset.linkFila]) el.value = colados[el.dataset.linkFila]; });
+
+  document.querySelectorAll('[data-copiar]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Link do produto copiado! Cole no Gerador de links do ML.'); }
+    catch { prompt('Copie o link do produto:', b.dataset.copiar); }
+  }));
+  document.querySelectorAll('[data-aprovar]').forEach((b) => b.addEventListener('click', (e) => {
+    const id = b.dataset.aprovar;
+    const link = document.querySelector(`[data-link-fila="${CSS.escape(id)}"]`).value;
+    acao(e.target, () => api('/api/fila/aprovar', { id, link }), estado?.config.dryRun ? 'Aprovada (modo teste: não foi enviada).' : 'Enviada para o canal!');
+  }));
+  document.querySelectorAll('[data-descartar]').forEach((b) => b.addEventListener('click', (e) => acao(e.target, () => api('/api/fila/descartar', { id: b.dataset.descartar }), 'Descartada.')));
 }
 
 // ---------- texto das mensagens ----------

@@ -27,6 +27,8 @@ O painel guia você em 4 passos:
 
 Deixe o computador ligado e a janela do PromoZap aberta. Ele busca e publica sozinho.
 
+**Mercado Livre:** como o ML não tem API para gerar link de afiliado, as ofertas dele vão para a aba **Fila do ML**. Você gera o link no Gerador de links do ML, cola e clica em **Aprovar e enviar**. A Shopee é 100% automática.
+
 > ⚠️ Use um **número de WhatsApp só para o bot**. O PromoZap se conecta como o WhatsApp Web, e o WhatsApp pode bloquear números que enviam mensagens demais.
 
 ## Problemas comuns

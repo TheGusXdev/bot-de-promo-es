@@ -6,6 +6,7 @@ import { filtrarOfertas } from './filtro.js';
 import { formatarMensagem } from './mensagem.js';
 import { HistoricoEnvios } from './historico.js';
 import { gerarSelos } from './selos.js';
+import { FilaAprovacao } from './fila.js';
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const MAX_MENSAGENS = 300;
@@ -20,6 +21,7 @@ export class Bot {
     this.whatsapp = whatsapp; // pode ser null no teste seco
     this.historico = new HistoricoEnvios(path.join(pastaDados, 'enviados.json'));
     this.arquivoMensagens = path.join(pastaDados, 'mensagens.json');
+    this.fila = new FilaAprovacao(path.join(pastaDados, 'fila.json'));
     this.mensagens = this.lerMensagens();
     this.log = [];
     this.timer = null;
@@ -89,10 +91,21 @@ export class Bot {
         const menorPrecoAnterior = this.historico.registrarPreco(oferta.id, oferta.preco);
         oferta.avisos = [...gerarSelos(oferta, { menorPrecoAnterior }), ...(oferta.avisos ?? [])];
       }
-      const escolhidas = filtrarOfertas(ofertas, config, this.historico);
+      this.fila.limparVencidos();
+      const escolhidas = filtrarOfertas(
+        ofertas.filter((o) => !this.fila.tem(o.id)),
+        config,
+        this.historico,
+      );
       this.registrarLog(`${ofertas.length} ofertas encontradas, ${escolhidas.length} passaram no filtro.`);
 
-      for (const [i, oferta] of escolhidas.entries()) {
+      // Ofertas que precisam do seu link de afiliado (Mercado Livre) vão para a fila do painel.
+      const paraFila = escolhidas.filter((o) => o.precisaLinkAfiliado);
+      const novasNaFila = paraFila.filter((o) => this.fila.adicionar(o, formatarMensagem(o, { chamadas: config.chamadas, rodape: config.rodape }))).length;
+      if (novasNaFila) this.registrarLog(`🕓 ${novasNaFila} oferta(s) do Mercado Livre na fila esperando seu link de afiliado.`);
+      const paraEnviar = escolhidas.filter((o) => !o.precisaLinkAfiliado);
+
+      for (const [i, oferta] of paraEnviar.entries()) {
         const texto = formatarMensagem(oferta, { chamadas: config.chamadas, rodape: config.rodape });
         if (modoTeste) {
           console.log(`\n----- [MODO TESTE, não enviado] -----\n${texto}\n`);
@@ -108,13 +121,44 @@ export class Bot {
           this.salvarMensagem(oferta, texto, 'erro', erro.message);
           this.registrarLog(`Erro ao enviar "${oferta.titulo}": ${erro.message}`, 'erro');
         }
-        if (i < escolhidas.length - 1) await esperar(config.esperaEntreEnviosSegundos * 1000);
+        if (i < paraEnviar.length - 1) await esperar(config.esperaEntreEnviosSegundos * 1000);
       }
       this.historico.limpar(Math.max(config.naoRepetirHoras, 24) * 2);
     } finally {
       this.rodando = false;
       this.ultimaRodada = Date.now();
     }
+  }
+
+  /** Aprova uma oferta da fila com o link de afiliado que você colou, e envia. */
+  async aprovarDaFila(id, link) {
+    const item = this.fila.pegar(id);
+    if (!item) throw new Error('Essa oferta não está mais na fila.');
+    const oferta = { ...item.oferta, link, precisaLinkAfiliado: false };
+    const texto = formatarMensagem(oferta, { chamadas: config.chamadas, rodape: config.rodape });
+
+    if (config.dryRun) {
+      this.salvarMensagem(oferta, texto, 'teste');
+      this.registrarLog(`Aprovada (modo teste, não enviada): ${oferta.titulo}`);
+    } else {
+      if (this.whatsapp?.estado !== 'conectado') throw new Error('WhatsApp não está conectado.');
+      if (!config.canalJid) throw new Error('Escolha o canal primeiro.');
+      await this.whatsapp.enviarParaCanal(config.canalJid, texto, oferta.imagem);
+      this.historico.registrar(oferta.id);
+      this.salvarMensagem(oferta, texto, 'enviada');
+      this.registrarLog(`Enviada: ${oferta.titulo}`);
+    }
+    this.fila.remover(id);
+    return { texto };
+  }
+
+  descartarDaFila(id) {
+    const item = this.fila.pegar(id);
+    if (!item) return;
+    // Não oferece de novo tão cedo
+    this.historico.registrar(id);
+    this.fila.remover(id);
+    this.registrarLog(`Descartada da fila: ${item.oferta.titulo}`);
   }
 
   /** Mensagem de teste para conferir se o canal está certo. */

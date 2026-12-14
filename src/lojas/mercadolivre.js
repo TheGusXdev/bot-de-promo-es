@@ -1,14 +1,18 @@
 import { config } from '../config.js';
 
 /**
- * Mercado Livre (EXPERIMENTAL).
+ * Mercado Livre.
  *
- * Usa a API pública de busca com um token de acesso de um app seu
- * (https://developers.mercadolivre.com.br). O ML não tem API oficial para gerar
- * link de afiliado: os links normalmente são criados no painel de afiliados.
- * Aqui, se você definir MERCADOLIVRE_TAG_AFILIADO, ela é adicionada ao link
- * como parâmetro. Confira no painel de afiliados do ML qual é o formato correto
- * para a sua conta antes de confiar nas comissões.
+ * Busca ofertas pela API pública (precisa de um access token de um app seu em
+ * https://developers.mercadolivre.com.br).
+ *
+ * O ML NÃO tem API para gerar link de afiliado. Por isso há dois modos:
+ * - "fila" (padrão): a oferta vai para a "Fila do ML" no painel. Você gera o link no
+ *   Gerador de links do ML (mercadolivre.com/sec/...), cola e aprova. 100% garantido.
+ * - "automatico": o bot coloca no link os mesmos parâmetros que os links do Gerador
+ *   usam (matt_word = seu usuário de afiliado, matt_tool = número da ferramenta).
+ *   Funciona sem você fazer nada, mas não é oficial: confira no painel de afiliados
+ *   se os cliques estão sendo contados antes de confiar só nele.
  */
 export const nome = 'mercadolivre';
 export const titulo = 'Mercado Livre';
@@ -19,10 +23,27 @@ export function configurada() {
 
 const BUSCA = 'https://api.mercadolibre.com/sites/MLB/search';
 
-function linkComTag(link) {
-  if (!config.mercadoLivre.tagAfiliado) return link;
+/** Link com os parâmetros de afiliado (modo automático). */
+export function linkAfiliadoAutomatico(link) {
+  const { mattWord, mattTool } = config.mercadoLivre;
+  if (!mattWord && !mattTool) return link;
   const url = new URL(link);
-  url.searchParams.set('matt_tool', config.mercadoLivre.tagAfiliado);
+  if (mattWord) url.searchParams.set('matt_word', mattWord);
+  if (mattTool) url.searchParams.set('matt_tool', mattTool);
+  return url.toString();
+}
+
+/** Aceita só links do Mercado Livre (ex.: https://mercadolivre.com/sec/abc123). */
+export function validarLinkAfiliado(texto) {
+  let url;
+  try {
+    url = new URL(String(texto).trim());
+  } catch {
+    throw new Error('Cole o link completo, começando com https://');
+  }
+  if (!/^https?:$/.test(url.protocol) || !/(^|\.)mercadoli(vre|bre)\.com(\.br)?$/.test(url.hostname)) {
+    throw new Error('Esse link não é do Mercado Livre. Use o link do Gerador de links (mercadolivre.com/sec/...).');
+  }
   return url.toString();
 }
 
@@ -54,7 +75,10 @@ export async function buscarPorPalavra(palavra) {
         freteGratis: Boolean(p.shipping?.free_shipping),
         full: p.shipping?.logistic_type === 'fulfillment',
         lojaOficial: Boolean(p.official_store_id),
-        link: linkComTag(p.permalink),
+        // Modo fila: o link de afiliado é colado por você no painel antes de enviar.
+        precisaLinkAfiliado: config.mercadoLivre.modo !== 'automatico',
+        produto: p.permalink,
+        link: config.mercadoLivre.modo === 'automatico' ? linkAfiliadoAutomatico(p.permalink) : p.permalink,
         imagem: p.thumbnail,
       };
     });
