@@ -2,6 +2,24 @@
 
 Bot que busca promoções (Shopee, Mercado Livre e outras lojas que você quiser adicionar), filtra as melhores e publica automaticamente num **Canal do WhatsApp**. Tudo é controlado por um **painel no navegador**.
 
+## ⬇️ Baixar e abrir
+
+### [👉 Clique aqui para baixar o bot (ZIP)](https://github.com/TheGusXdev/bot-de-promo-es/archive/refs/heads/main.zip)
+
+1. Extraia o ZIP (botão direito > **Extrair tudo**).
+2. Abra a pasta e dê dois cliques em **`iniciar.bat`** (no Mac/Linux: `./iniciar.sh`).
+3. Pronto: na primeira vez ele instala tudo sozinho e depois abre o **painel no navegador**.
+
+É sempre o mesmo arquivo: para abrir o bot de novo outro dia, dois cliques no `iniciar.bat`.
+
+<details>
+<summary>Prefere baixar só um arquivo?</summary>
+
+Baixe só o [iniciar.bat](https://raw.githubusercontent.com/TheGusXdev/bot-de-promo-es/main/iniciar.bat) (Windows) ou o [iniciar.sh](https://raw.githubusercontent.com/TheGusXdev/bot-de-promo-es/main/iniciar.sh) (Mac/Linux): clique com o botão direito no link > **Salvar link como**. Ao abrir, ele baixa o projeto para a pasta `bot-de-promocoes` dentro da sua pasta de usuário, instala e abre o painel.
+</details>
+
+> Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações > Executar assim mesmo**. Isso aparece para qualquer arquivo baixado da internet que não seja de uma empresa conhecida.
+
 ![Painel do bot](docs/painel.png)
 
 > ⚠️ **Leia antes:** a API oficial do WhatsApp **não publica em Canais**. Este bot usa o [Baileys](https://baileys.wiki), uma biblioteca **não oficial** que se conecta como se fosse o WhatsApp Web. Funciona, mas o WhatsApp pode bloquear o número. Por isso:
@@ -46,17 +64,16 @@ Enquanto você não for afiliado, use a loja **Exemplo** (ofertas falsas) com o 
 
 ---
 
-## Instalação (um clique)
+## O que o `iniciar.bat` faz
 
-1. Baixe o projeto: no GitHub, botão verde **Code > Download ZIP**, e extraia a pasta.
-   (Se você usa git: `git clone https://github.com/TheGusXdev/bot-de-promo-es.git`.)
-2. Rode o instalador:
-   - **Windows:** dê dois cliques em **`instalar.bat`**.
-     Se ele instalar o Node.js, feche a janela e dê dois cliques de novo.
-   - **Mac/Linux:** abra o Terminal na pasta e rode `./instalar.sh`.
-3. No final, o **painel abre sozinho no navegador** (endereço `http://localhost:3000`).
+Um arquivo só faz tudo, e é seguro abrir quantas vezes quiser:
 
-Nas próximas vezes, para abrir o bot e o painel: dois cliques em **`iniciar.bat`** (Windows) ou `./iniciar.sh` (Mac/Linux).
+1. Se faltar o **Node.js**, instala (no Windows pelo `winget`; se não der, abre o site para você baixar).
+2. Instala ou atualiza as dependências do bot (na primeira vez leva 1 ou 2 minutos; depois é rápido).
+3. Cria o arquivo de configurações `.env` se ainda não existir.
+4. Liga o bot e abre o **painel** no navegador (`http://localhost:3000`).
+
+Se você usa git: `git clone https://github.com/TheGusXdev/bot-de-promo-es.git` e rode o `iniciar` da pasta.
 
 ---
 
@@ -194,8 +211,7 @@ src/
     shopee.js       API de afiliados da Shopee
     mercadolivre.js busca do Mercado Livre (experimental)
 data/               histórico de envios e mensagens (criado automaticamente)
-instalar.bat / instalar.sh   instaladores (Windows / Mac e Linux)
-iniciar.bat / iniciar.sh     abrem o bot e o painel
+iniciar.bat / iniciar.sh     instalam o que faltar e abrem o bot e o painel (Windows / Mac e Linux)
 ```
 
 ## Problemas comuns
