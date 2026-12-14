@@ -1,6 +1,6 @@
 import { exec } from 'node:child_process';
 import { config } from './config.js';
-import { Bot } from './bot.js';
+import { Bot } from './bot/motor.js';
 
 /**
  * Ponto de partida.
@@ -15,7 +15,7 @@ async function main() {
     process.exit(0);
   }
 
-  const { ConexaoWhatsApp } = await import('./whatsapp.js');
+  const { ConexaoWhatsApp } = await import('./whatsapp/conexao.js');
   const { iniciarPainel } = await import('./painel/servidor.js');
 
   const whatsapp = new ConexaoWhatsApp();

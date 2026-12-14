@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gerarSelos } from '../src/selos.js';
+import { gerarSelos } from '../src/bot/selos.js';
 
 test('selos automáticos a partir dos dados da oferta', () => {
   const selos = gerarSelos(

@@ -4,9 +4,10 @@
  * Confere se saiu versão nova no GitHub e, se saiu, baixa e substitui os arquivos do bot.
  * NUNCA mexe em: .env (suas configurações), auth/ (login do WhatsApp), data/ (histórico).
  *
+ * Também apaga arquivos de versões antigas que não existem mais.
+ *
  * - Desligar: ATUALIZACAO_AUTOMATICA=false no .env
- * - Repositório privado: coloque GITHUB_TOKEN=... no .env (token só de leitura), senão a
- *   checagem é pulada sem erro.
+ * - (Opcional) GITHUB_TOKEN=... no .env só se um dia o repositório voltar a ser privado.
  *
  * Este script não usa nenhuma dependência (roda antes do npm install).
  */
@@ -20,6 +21,25 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NAO_MEXER = new Set(['.env', 'auth', 'data', 'node_modules', '.git']);
 // Arquivos que estão rodando agora: a versão nova vai para "<nome>.novo" e o iniciar troca na próxima linha.
 const EM_USO = new Set(['iniciar.bat', 'iniciar.sh']);
+// Arquivos de versões antigas que mudaram de lugar (são apagados se existirem).
+const ANTIGOS = [
+  'instalar.bat', 'instalar.sh', 'scripts/configurar.js', 'scripts/descobrir-canal.js',
+  'src/bot.js', 'src/filter.js', 'src/format.js', 'src/selos.js', 'src/store.js', 'src/whatsapp.js',
+  'src/inicializacao.js', 'src/versao.js', 'src/env-arquivo.js', 'src/canal.js', 'src/sources',
+  'test/filter.test.js',
+];
+
+function limparAntigos() {
+  for (const rel of ANTIGOS) fs.rmSync(path.join(RAIZ, rel), { recursive: true, force: true });
+}
+
+/** Lista todos os arquivos de uma pasta (caminhos relativos), para saber o que a versão traz. */
+function listarArquivos(pasta, base = pasta) {
+  return fs.readdirSync(pasta, { withFileTypes: true }).flatMap((e) => {
+    const completo = path.join(pasta, e.name);
+    return e.isDirectory() ? listarArquivos(completo, base) : [path.relative(base, completo).split(path.sep).join('/')];
+  });
+}
 
 function lerEnv() {
   const env = {};
@@ -48,8 +68,10 @@ async function main() {
     return;
   }
 
+  limparAntigos();
+
   const repo = env.BOT_REPOSITORIO || 'TheGusXdev/bot-de-promo-es';
-  const cabecalhos = { 'User-Agent': 'bot-de-promocoes', Accept: 'application/vnd.github+json' };
+  const cabecalhos = { 'User-Agent': 'promozap', Accept: 'application/vnd.github+json' };
   if (env.GITHUB_TOKEN) cabecalhos.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
 
   const resp = await fetch(`https://api.github.com/repos/${repo}/commits/main`, {
@@ -57,23 +79,19 @@ async function main() {
     signal: AbortSignal.timeout(10000),
   });
   if (!resp.ok) {
-    if (resp.status === 404 && !env.GITHUB_TOKEN) {
-      console.log('[atualização] repositório privado: coloque GITHUB_TOKEN no .env para atualizar sozinho (veja o README).');
-    } else {
-      console.log(`[atualização] não deu para verificar agora (HTTP ${resp.status}).`);
-    }
+    console.log(`[atualização] não deu para verificar agora (HTTP ${resp.status}), seguindo com a versão atual.`);
     return;
   }
   const { sha, commit } = await resp.json();
 
   const arquivoVersao = path.join(RAIZ, 'data', 'versao.json');
-  let atual = null;
+  let atual = {};
   try {
-    atual = JSON.parse(fs.readFileSync(arquivoVersao, 'utf8')).sha;
+    atual = JSON.parse(fs.readFileSync(arquivoVersao, 'utf8'));
   } catch {
     /* primeira vez */
   }
-  if (atual === sha) {
+  if (atual.sha === sha) {
     console.log('[atualização] você já está na versão mais nova.');
     return;
   }
@@ -94,6 +112,14 @@ async function main() {
     // "tar" já vem no Windows 10/11, no Mac e no Linux
     execFileSync('tar', ['-xzf', arquivoTar, '-C', pasta]);
     const origem = path.join(pasta, fs.readdirSync(pasta)[0]);
+    const arquivosNovos = listarArquivos(origem).filter((rel) => !NAO_MEXER.has(rel.split('/')[0]));
+
+    // Apaga o que existia na versão anterior e saiu da nova.
+    for (const rel of atual.arquivos ?? []) {
+      if (!arquivosNovos.includes(rel) && !NAO_MEXER.has(rel.split('/')[0]) && !EM_USO.has(rel)) {
+        fs.rmSync(path.join(RAIZ, rel), { force: true });
+      }
+    }
 
     for (const nome of fs.readdirSync(origem)) {
       if (NAO_MEXER.has(nome)) continue;
@@ -107,7 +133,7 @@ async function main() {
       fs.cpSync(de, path.join(RAIZ, nome), { recursive: true, force: true });
     }
     fs.mkdirSync(path.dirname(arquivoVersao), { recursive: true });
-    fs.writeFileSync(arquivoVersao, JSON.stringify({ sha, quando: new Date().toISOString() }));
+    fs.writeFileSync(arquivoVersao, JSON.stringify({ sha, quando: new Date().toISOString(), arquivos: arquivosNovos }));
     console.log('[atualização] pronto, bot atualizado!');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

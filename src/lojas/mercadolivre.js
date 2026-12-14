@@ -11,6 +11,11 @@ import { config } from '../config.js';
  * para a sua conta antes de confiar nas comissões.
  */
 export const nome = 'mercadolivre';
+export const titulo = 'Mercado Livre';
+
+export function configurada() {
+  return Boolean(config.mercadoLivre.accessToken);
+}
 
 const BUSCA = 'https://api.mercadolibre.com/sites/MLB/search';
 
@@ -21,12 +26,16 @@ function linkComTag(link) {
   return url.toString();
 }
 
-async function buscarPorPalavra(palavra) {
+export async function buscarPorPalavra(palavra) {
+  if (!configurada()) throw new Error('Preencha o access token do Mercado Livre.');
   const url = `${BUSCA}?q=${encodeURIComponent(palavra)}&limit=30`;
   const resp = await fetch(url, {
     headers: { Authorization: `Bearer ${config.mercadoLivre.accessToken}` },
+    signal: AbortSignal.timeout(20000),
   });
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  if (resp.status === 401) throw new Error('Token do Mercado Livre inválido ou vencido (ele vence a cada ~6 h). Gere outro.');
+  if (resp.status === 403) throw new Error('O Mercado Livre recusou a busca (HTTP 403). Confira se o seu app tem permissão de leitura.');
+  if (!resp.ok) throw new Error(`Mercado Livre respondeu HTTP ${resp.status}`);
   const json = await resp.json();
 
   return (json.results ?? [])
@@ -49,20 +58,4 @@ async function buscarPorPalavra(palavra) {
         imagem: p.thumbnail,
       };
     });
-}
-
-export async function buscarOfertas() {
-  if (!config.mercadoLivre.accessToken) {
-    console.warn('[mercadolivre] MERCADOLIVRE_ACCESS_TOKEN não configurado, pulando.');
-    return [];
-  }
-  const resultados = [];
-  for (const palavra of config.palavrasChave) {
-    try {
-      resultados.push(...(await buscarPorPalavra(palavra)));
-    } catch (erro) {
-      console.error(`[mercadolivre] erro buscando "${palavra}":`, erro.message);
-    }
-  }
-  return resultados;
 }

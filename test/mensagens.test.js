@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { filtrarOfertas } from '../src/filter.js';
-import { formatarMensagem, escolherChamada } from '../src/format.js';
-import { HistoricoEnvios } from '../src/store.js';
+import { filtrarOfertas } from '../src/bot/filtro.js';
+import { formatarMensagem, escolherChamada } from '../src/bot/mensagem.js';
+import { HistoricoEnvios } from '../src/bot/historico.js';
 
 const opcoes = { descontoMinimo: 20, precoMaximo: 0, naoRepetirHoras: 72, maxPorRodada: 5 };
 const oferta = (id, desconto, preco = 100) => ({ id, titulo: `Produto ${id}`, link: 'https://x', loja: 'L', preco, desconto });
