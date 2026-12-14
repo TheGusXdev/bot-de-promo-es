@@ -1,0 +1,6 @@
+node_modules/
+.env
+# Sessão do WhatsApp (equivale a estar logado no seu número: nunca suba isso pro GitHub)
+auth/
+# Histórico de promoções já enviadas
+data/*.json
