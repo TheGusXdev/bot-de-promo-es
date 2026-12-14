@@ -36,16 +36,24 @@ A cada X minutos (padrão: 30) o bot faz uma **rodada**:
 Exemplo de mensagem:
 
 ```
-🔥 *Fone de Ouvido Bluetooth TWS com Cancelamento de Ruído*
+*PREÇÃO PARCELADO NESSA WAP*
 
-De ~R$ 199,90~
-💰 Por *R$ 79,90* (60% OFF)
-🏬 Shopee
+✅ Lavadora e Desobstruidora De Alta Pressão Wap Ousada Ultra 110V
 
-🛒 https://s.shopee.com.br/seu-link
+DE ~R$ 978,00~
+🔥*POR R$ 509,00* em até 8x de R$ 63,63 sem juros 🔥
 
-_Preço sujeito a alteração a qualquer momento._
+⚠ Oferta exclusiva Meli+
+
+🔗 https://mercadolivre.com/sec/seu-link
+Loja Oficial do ML
 ```
+
+No WhatsApp os `*asteriscos*` viram **negrito** e os `~tis~` viram ~~riscado~~.
+
+- A **chamada** do topo muda a cada oferta (ex.: "PREÇÃO PARCELADO NESSA WAP", "50% OFF, CORRE! 🏃", "ACHADINHO DO DIA 👀"). Ela usa a marca, o desconto e o parcelamento quando a loja informa.
+- **Parcelamento**, **frete grátis** e **Loja Oficial** aparecem quando a loja informa (hoje o Mercado Livre informa; a API da Shopee não traz parcelas nem marca).
+- Você troca as chamadas e coloca uma linha extra no fim de toda mensagem no painel, em **Configurações > Texto das mensagens**, com o botão **Ver exemplo** para conferir antes.
 
 Enquanto você não for afiliado, use a loja **Exemplo** (ofertas falsas) com o **modo teste** ligado: as mensagens aparecem no painel e nada vai para o WhatsApp. Ofertas de exemplo nunca são enviadas ao canal de verdade.
 
@@ -89,6 +97,7 @@ No WhatsApp, abra o canal > toque no nome dele > **Compartilhar** > **Copiar lin
 - **Enviar de verdade para o canal**: desmarcado = modo teste.
 - **O que buscar**, **desconto mínimo**, **preço máximo**, **de quanto em quanto tempo** e **quantas por rodada**.
 - **Lojas**: marque Shopee e/ou Mercado Livre quando tiver as chaves (em "Chaves de afiliado").
+- **Texto das mensagens**: as chamadas (uma por linha) e uma linha extra opcional para o fim. Clique em **Ver exemplo** para ver como fica.
 - Clique em **Salvar configurações**. Vale na hora, sem reiniciar.
 
 **Controles no topo**
@@ -179,6 +188,8 @@ O painel grava tudo no arquivo `.env`. Você não precisa mexer nele, mas pode:
 | `NAO_REPETIR_HORAS` | `72` | Não repete o mesmo produto nesse período |
 | `FONTES` | `exemplo` | Lojas: `exemplo`, `shopee`, `mercadolivre` |
 | `PALAVRAS_CHAVE` | — | O que buscar, separado por vírgula |
+| `CHAMADAS` | (padrão) | Chamadas das mensagens, separadas por `\|`. Marcadores: `{MARCA}` `{DESCONTO}` `{PARCELADO}` `{PARCELAS}` |
+| `RODAPE` | — | Linha extra no fim de toda mensagem |
 
 ## Comandos
 

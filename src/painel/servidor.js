@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { atualizarConfig, configPublica, config } from '../config.js';
+import { formatarMensagem } from '../format.js';
+import { buscarOfertas as ofertasDeExemplo } from '../sources/exemplo.js';
 
 const PAGINA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.html');
 
@@ -65,6 +67,15 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     },
     'POST /api/bot/rodar': async () => {
       bot.rodada().catch((e) => bot.registrarLog(`Erro na rodada: ${e.message}`, 'erro'));
+    },
+
+    // Mostra como ficam as mensagens com as ofertas de exemplo (não envia nada).
+    'POST /api/previa': async ({ chamadas, rodape }) => {
+      const lista = Array.isArray(chamadas) && chamadas.length ? chamadas.map(String) : config.chamadas;
+      const ofertas = await ofertasDeExemplo();
+      return {
+        textos: ofertas.map((o) => formatarMensagem(o, { chamadas: lista, rodape: rodape ?? config.rodape })),
+      };
     },
 
     'POST /api/config': async (campos) => {

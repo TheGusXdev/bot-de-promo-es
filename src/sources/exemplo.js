@@ -13,6 +13,9 @@
  *   desconto:      number  % de desconto (0 a 100)
  *   link:          string  link (de afiliado, de preferência)
  *   imagem:        string  URL da imagem, opcional
+ *   marca:         string  marca do produto, opcional (usada nas chamadas, ex.: "PREÇÃO NESSA WAP")
+ *   parcelas:      { quantidade, valor, semJuros }, opcional
+ *   avisos:        string[] linhas extras, opcional (ex.: "⚠ Use o cupom BEMVINDO")
  * }
  */
 export const nome = 'exemplo';
@@ -22,10 +25,13 @@ export async function buscarOfertas() {
     {
       id: 'exemplo:1',
       loja: 'Loja Exemplo',
-      titulo: 'Fone de Ouvido Bluetooth TWS com Cancelamento de Ruído',
-      preco: 79.9,
-      precoOriginal: 199.9,
-      desconto: 60,
+      titulo: 'Fone de Ouvido Bluetooth JBL Tune 520BT',
+      marca: 'JBL',
+      preco: 199.9,
+      precoOriginal: 399.9,
+      desconto: 50,
+      parcelas: { quantidade: 5, valor: 39.98, semJuros: true },
+      avisos: ['🚚 Frete grátis'],
       link: 'https://example.com/fone',
       imagem: '',
     },
@@ -35,18 +41,21 @@ export async function buscarOfertas() {
       titulo: 'Air Fryer 4L Antiaderente 1500W',
       preco: 299.9,
       precoOriginal: 349.9,
-      desconto: 14,
+      desconto: 14, // fica de fora com o filtro padrão de 20%
       link: 'https://example.com/airfryer',
       imagem: '',
     },
     {
       id: 'exemplo:3',
-      loja: 'Loja Exemplo',
-      titulo: 'Smartwatch Esportivo à Prova d\'Água',
-      preco: 129.9,
-      precoOriginal: 259.9,
-      desconto: 50,
-      link: 'https://example.com/smartwatch',
+      titulo: 'Lavadora e Desobstruidora De Alta Pressão Wap Ousada Ultra 110V',
+      marca: 'Wap',
+      loja: 'Loja Oficial do ML',
+      preco: 509,
+      precoOriginal: 978,
+      desconto: 48,
+      parcelas: { quantidade: 8, valor: 63.63, semJuros: true },
+      avisos: ['⚠ Oferta exclusiva Meli+'],
+      link: 'https://example.com/lavadora',
       imagem: '',
     },
   ];

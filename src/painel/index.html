@@ -34,6 +34,8 @@
   button.perigo { color: var(--vermelho); }
   button:disabled { opacity: .5; cursor: default; }
   label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  textarea { width: 100%; font-family: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; resize: vertical; }
+  .previa { white-space: pre-wrap; font-family: inherit; font-size: 13.5px; line-height: 1.45; background: #e7f6dc; border-radius: 8px; padding: 10px 12px; margin: 10px 0 0; }
   input[type=text], input[type=number], input[type=password], input[type=tel] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; }
   .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
@@ -53,7 +55,7 @@
   .mensagem:first-child { border-top: 0; }
   .mensagem .topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--suave); }
   .mensagem .titulo { font-weight: 600; margin: 2px 0; }
-  .mensagem pre { white-space: pre-wrap; font: 13px/1.4 inherit; background: var(--cinza-claro); padding: 10px; border-radius: 8px; margin: 6px 0 0; }
+  .mensagem pre { white-space: pre-wrap; font-family: inherit; font-size: 13.5px; line-height: 1.45; background: var(--cinza-claro); padding: 10px; border-radius: 8px; margin: 6px 0 0; }
   .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; }
   .tag.enviada { background: var(--verde-claro); color: var(--verde); }
   .tag.teste { background: var(--amarelo-claro); color: var(--amarelo); }
@@ -123,6 +125,17 @@
           <label class="linha" style="margin:0;font-weight:400"><input type="checkbox" name="fonte" value="mercadolivre"> Mercado Livre</label>
         </div>
 
+        <details id="caixaMensagens">
+          <summary>Texto das mensagens</summary>
+          <label for="cfgChamadas">Chamadas (uma por linha; o bot sorteia uma para cada oferta)</label>
+          <textarea id="cfgChamadas" rows="8"></textarea>
+          <p class="dica">Marcadores: <b>{MARCA}</b>, <b>{DESCONTO}</b>, <b>{PARCELADO}</b>, <b>{PARCELAS}</b>. Uma chamada com marcador só é usada quando a oferta tem essa informação. Deixe vazio para usar as chamadas padrão.</p>
+          <label for="cfgRodape">Linha extra no fim de toda mensagem (opcional)</label>
+          <input type="text" id="cfgRodape" placeholder="⚠ Preço pode mudar a qualquer momento">
+          <div class="linha" style="margin-top:10px"><button type="button" id="btnPrevia">Ver exemplo</button></div>
+          <pre id="previa" class="previa" hidden></pre>
+        </details>
+
         <details>
           <summary>Chaves de afiliado (Shopee / Mercado Livre)</summary>
           <label for="cfgShopeeId">Shopee App ID</label>
@@ -175,6 +188,11 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hora = (t) => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+// Mostra *negrito*, _itálico_ e ~riscado~ como no WhatsApp.
+const zap = (s) => esc(s)
+  .replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
+  .replace(/~([^~\n]+)~/g, '<s>$1</s>')
+  .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, '$1<i>$2</i>');
 const reais = (v) => typeof v === 'number' ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '';
 
 let estado = null;
@@ -263,6 +281,8 @@ function preencherConfig(c) {
   $('cfgShopeeSecret').placeholder = c.shopeeConfigurada ? '•••••• (salvo; deixe vazio para manter)' : '';
   $('cfgMlToken').placeholder = c.mlConfigurado ? '•••••• (salvo; deixe vazio para manter)' : '';
   $('cfgMlTag').value = c.mlTagAfiliado;
+  $('cfgChamadas').value = (c.chamadas.length ? c.chamadas : c.chamadasPadrao).join('\n');
+  $('cfgRodape').value = c.rodape;
   document.querySelectorAll('input[name=fonte]').forEach((el) => (el.checked = c.fontes.includes(el.value)));
   modoVisual();
 }
@@ -316,7 +336,7 @@ function render(e) {
           ${m.preco ? `<span>${reais(m.preco)}${m.desconto ? ` · ${Math.round(m.desconto)}% OFF` : ''}</span>` : ''}</div>
         <div class="titulo">${esc(m.titulo)}</div>
         ${m.erro ? `<div class="dica" style="color:var(--vermelho);margin:0">${esc(m.erro)}</div>` : ''}
-        <details data-q="${m.quando}" ${abertos.has(String(m.quando)) ? 'open' : ''}><summary>Ver mensagem</summary><pre>${esc(m.texto)}</pre></details>
+        <details data-q="${m.quando}" ${abertos.has(String(m.quando)) ? 'open' : ''}><summary>Ver mensagem</summary><pre>${zap(m.texto)}</pre></details>
       </div>`).join('')
     : '<div class="vazio">Nenhuma mensagem ainda. Clique em "Rodar agora" para fazer uma busca.</div>';
 
@@ -362,6 +382,8 @@ $('formConfig').addEventListener('submit', (ev) => {
     fontes: [...document.querySelectorAll('input[name=fonte]:checked')].map((el) => el.value),
     shopeeAppId: $('cfgShopeeId').value,
     mlTagAfiliado: $('cfgMlTag').value,
+    chamadas: lerChamadas(),
+    rodape: $('cfgRodape').value,
   };
   if ($('cfgShopeeSecret').value) campos.shopeeSecret = $('cfgShopeeSecret').value;
   if ($('cfgMlToken').value) campos.mlAccessToken = $('cfgMlToken').value;
@@ -373,6 +395,18 @@ $('formConfig').addEventListener('submit', (ev) => {
     configCarregada = false;
   }, 'Configurações salvas!');
 });
+
+function lerChamadas() {
+  const lista = $('cfgChamadas').value.split('\n').map((l) => l.trim()).filter(Boolean);
+  // Se a lista é igual à padrão, guarda vazio (assim melhorias futuras nas padrão chegam até você).
+  return JSON.stringify(lista) === JSON.stringify(estado?.config.chamadasPadrao) ? [] : lista;
+}
+
+$('btnPrevia').addEventListener('click', (e) => acao(e.target, async () => {
+  const { textos } = await api('/api/previa', { chamadas: lerChamadas(), rodape: $('cfgRodape').value });
+  $('previa').innerHTML = textos.map(zap).join('\n\n──────────\n\n');
+  $('previa').hidden = false;
+}));
 
 atualizar();
 setInterval(atualizar, 2000);

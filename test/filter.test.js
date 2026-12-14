@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { filtrarOfertas } from '../src/filter.js';
-import { formatarMensagem } from '../src/format.js';
+import { formatarMensagem, escolherChamada } from '../src/format.js';
 import { HistoricoEnvios } from '../src/store.js';
 
 const opcoes = { descontoMinimo: 20, precoMaximo: 0, naoRepetirHoras: 72, maxPorRodada: 5 };
@@ -26,9 +26,40 @@ test('não repete oferta enviada recentemente', () => {
   assert.deepEqual(r.map((o) => o.id), ['b']);
 });
 
-test('mensagem mostra preço de/por e link', () => {
-  const t = formatarMensagem({ ...oferta('a', 50), precoOriginal: 200 });
-  assert.match(t, /De ~R\$\s?200,00~/);
-  assert.match(t, /Por \*R\$\s?100,00\* \(50% OFF\)/);
-  assert.match(t, /https:\/\/x/);
+test('mensagem no estilo chamada / ✅ / DE / 🔥POR parcelado / avisos / 🔗 / loja', () => {
+  const t = formatarMensagem(
+    {
+      id: 'x', titulo: 'Lavadora Wap Ousada', marca: 'Wap', loja: 'Loja Oficial do ML', link: 'https://x',
+      preco: 509, precoOriginal: 978, desconto: 48,
+      parcelas: { quantidade: 8, valor: 63.63, semJuros: true },
+      avisos: ['⚠ Oferta exclusiva Meli+'],
+    },
+    { chamadas: ['PREÇÃO {PARCELADO} NESSA {MARCA}'] },
+  );
+  assert.equal(
+    t,
+    [
+      '*PREÇÃO PARCELADO NESSA WAP*', '',
+      '✅ Lavadora Wap Ousada', '',
+      'DE ~R$\u00a0978,00~',
+      '🔥*POR R$\u00a0509,00* em até 8x de R$\u00a063,63 sem juros 🔥', '',
+      '⚠ Oferta exclusiva Meli+', '',
+      '🔗 https://x',
+      'Loja Oficial do ML',
+    ].join('\n'),
+  );
+});
+
+test('chamada com marcador sem informação na oferta não é usada', () => {
+  const chamadas = ['PREÇÃO NESSA {MARCA}', 'PARCELA EM {PARCELAS}', 'OFERTA IMPERDÍVEL'];
+  assert.equal(escolherChamada({ id: 'a', desconto: 30 }, chamadas), 'OFERTA IMPERDÍVEL');
+  assert.equal(escolherChamada({ id: 'a', marca: 'jbl' }, ['PREÇÃO NESSA {MARCA}']), 'PREÇÃO NESSA JBL');
+  assert.equal(escolherChamada({ id: 'a' }, ['{DESCONTO}% OFF']), '');
+});
+
+test('sem preço antigo nem parcelas, mostra só o POR', () => {
+  const t = formatarMensagem({ id: 'b', titulo: 'T', link: 'https://y', preco: 10, loja: 'Shopee' }, { chamadas: ['ACHADINHO'], rodape: '⚠ Preço pode mudar' });
+  assert.ok(!t.includes('DE '));
+  assert.match(t, /🔥\*POR R\$\s10,00\* 🔥/);
+  assert.match(t, /⚠ Preço pode mudar\n\n🔗 https:\/\/y\nShopee$/);
 });
