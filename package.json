@@ -1,0 +1,23 @@
+{
+  "name": "bot-de-promocoes",
+  "version": "0.1.0",
+  "description": "Bot que encontra promoções (Shopee, Mercado Livre...) e publica num Canal do WhatsApp",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "teste-seco": "DRY_RUN=true RUN_ONCE=true node src/index.js",
+    "descobrir-canal": "node scripts/descobrir-canal.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "baileys": "^7.2.2",
+    "dotenv": "^16.4.5",
+    "pino": "^9.5.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
