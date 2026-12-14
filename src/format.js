@@ -15,6 +15,10 @@ export const CHAMADAS_PADRAO = [
   'PREÇÃO NESSA {MARCA}',
   '{MARCA} COM DESCONTÃO 😱',
   'BAIXOU DEMAIS ESSA {MARCA}',
+  'OLHA O PREÇO DESSA {MARCA} 👀',
+  '{MARCA} NO PRECINHO',
+  '{MARCA} EM {PARCELAS}',
+  'DESCONTÃO DE {DESCONTO}% 🔥',
   '{DESCONTO}% OFF, CORRE! 🏃',
   'PARCELA EM {PARCELAS} 💳',
   'OFERTA IMPERDÍVEL 🚨',
@@ -23,6 +27,9 @@ export const CHAMADAS_PADRAO = [
   'PROMOÇÃO RELÂMPAGO ⚡',
   'PREÇO DE BLACK FRIDAY',
   'MENOR PREÇO QUE JÁ VI',
+  'ESSE VALE A PENA 💯',
+  'APROVEITA ANTES QUE ACABE ⏳',
+  'BARATO DEMAIS PRA DEIXAR PASSAR',
 ];
 
 function valoresDaOferta(oferta) {
@@ -61,9 +68,13 @@ export function escolherChamada(oferta, chamadas = CHAMADAS_PADRAO) {
 
 // Número "aleatório" mas fixo para cada oferta (assim a mensagem não muda se for gerada de novo).
 function sorteio(texto, n) {
-  let h = 0;
-  for (const c of String(texto)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return h % n;
+  // FNV-1a + mistura final: espalha bem até ids parecidos (ml:MLB1, ml:MLB2...)
+  let h = 0x811c9dc5;
+  for (const c of String(texto)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  return (h >>> 0) % n;
 }
 
 /**
