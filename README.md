@@ -81,6 +81,31 @@ Se você usa git: `git clone https://github.com/TheGusXdev/bot-de-promo-es.git` 
 
 ---
 
+## O que é automático
+
+Depois de conectar o número e escolher o canal, você não precisa fazer mais nada:
+
+- **Busca e publica sozinho** no intervalo escolhido, sem repetir ofertas.
+- **Selos automáticos** na mensagem, a partir dos dados da loja: 📉 menor preço que já vimos (o bot guarda o histórico de preços), 🚚 frete grátis, ⚡ FULL, 🏅 loja oficial, 🛍️ Shopee Mall, 🔥 +X mil vendidos, ⭐ nota.
+- **Chamada diferente** em cada mensagem, usando marca, desconto e parcelamento.
+- **Reconecta o WhatsApp** sozinho se a internet cair.
+- **Volta ligado** quando você abre de novo (se estava ligado quando fechou).
+- **Abre junto com o Windows**: ative no painel, no quadro "Automático".
+- **Atualiza sozinho**: toda vez que você abre o `iniciar.bat`, ele baixa a versão nova do bot (se tiver), sem mexer nas suas configurações (`.env`), no login do WhatsApp (`auth/`) e no histórico (`data/`).
+
+### Atualização automática com repositório privado
+
+Se o repositório do bot for **privado**, o GitHub só deixa baixar com um token:
+
+1. No GitHub: foto do perfil > **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
+2. Em **Repository access**, escolha **Only select repositories** e marque `bot-de-promo-es`.
+3. Em **Permissions > Contents**, escolha **Read-only**. Gere e copie o token.
+4. No arquivo `.env` da pasta do bot, coloque: `GITHUB_TOKEN=o_token_que_você_copiou`
+
+Se o repositório for público, nada disso é necessário. Para desligar a atualização: `ATUALIZACAO_AUTOMATICA=false` no `.env`.
+
+---
+
 ## Como usar o painel
 
 Siga os passos numerados na coluna da esquerda:
@@ -188,6 +213,8 @@ O painel grava tudo no arquivo `.env`. Você não precisa mexer nele, mas pode:
 | `NAO_REPETIR_HORAS` | `72` | Não repete o mesmo produto nesse período |
 | `FONTES` | `exemplo` | Lojas: `exemplo`, `shopee`, `mercadolivre` |
 | `PALAVRAS_CHAVE` | — | O que buscar, separado por vírgula |
+| `ATUALIZACAO_AUTOMATICA` | `true` | Baixa a versão nova ao abrir |
+| `GITHUB_TOKEN` | — | Só para atualizar com repositório privado |
 | `CHAMADAS` | (padrão) | Chamadas das mensagens, separadas por `\|`. Marcadores: `{MARCA}` `{DESCONTO}` `{PARCELADO}` `{PARCELAS}` |
 | `RODAPE` | — | Linha extra no fim de toda mensagem |
 
@@ -210,6 +237,8 @@ src/
   format.js         texto da mensagem
   store.js          o que já foi enviado (data/enviados.json)
   whatsapp.js       conexão com o WhatsApp (Baileys): QR, código, canal, envio
+  selos.js          selos automáticos (frete grátis, FULL, menor preço...)
+  inicializacao.js  "abrir junto com o Windows"
   painel/
     servidor.js     servidor local do painel e sua API
     index.html      a página do painel
@@ -217,7 +246,10 @@ src/
     exemplo.js      ofertas falsas para teste
     shopee.js       API de afiliados da Shopee
     mercadolivre.js busca do Mercado Livre (experimental)
-data/               histórico de envios e mensagens (criado automaticamente)
+scripts/
+  atualizar.js      atualização automática (roda ao abrir)
+  teste-seco.js     uma rodada no terminal, sem enviar
+data/               histórico de envios, preços e mensagens (criado automaticamente)
 iniciar.bat / iniciar.sh     instalam o que faltar e abrem o bot e o painel (Windows / Mac e Linux)
 ```
 

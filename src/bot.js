@@ -5,6 +5,7 @@ import { buscarTodasAsOfertas } from './sources/index.js';
 import { filtrarOfertas } from './filter.js';
 import { formatarMensagem } from './format.js';
 import { HistoricoEnvios } from './store.js';
+import { gerarSelos } from './selos.js';
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const MAX_MENSAGENS = 300;
@@ -82,6 +83,12 @@ export class Bot {
 
       this.registrarLog('Buscando promoções...');
       const ofertas = await buscarTodasAsOfertas(fontes);
+      // Guarda o menor preço de tudo o que viu e cria os selos automáticos.
+      for (const oferta of ofertas) {
+        if (!oferta?.id || !Number.isFinite(oferta.preco)) continue;
+        const menorPrecoAnterior = this.historico.registrarPreco(oferta.id, oferta.preco);
+        oferta.avisos = [...gerarSelos(oferta, { menorPrecoAnterior }), ...(oferta.avisos ?? [])];
+      }
       const escolhidas = filtrarOfertas(ofertas, config, this.historico);
       this.registrarLog(`${ofertas.length} ofertas encontradas, ${escolhidas.length} passaram no filtro.`);
 

@@ -9,6 +9,8 @@ REM  Depois so abre o bot e o painel no navegador.
 REM  Deixe a janela aberta: fechar = desligar o bot.
 REM ==================================================================
 cd /d "%~dp0"
+REM Se a atualizacao automatica trouxe um iniciar.bat novo, troca e reabre (tudo numa linha so).
+if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & start "Bot de Promocoes" "%~f0" & exit /b 0)
 
 REM Este arquivo esta dentro da pasta do projeto? Entao usa ela.
 if exist "package.json" if exist "src\index.js" goto projeto_ok
@@ -38,6 +40,10 @@ pause
 exit /b 1
 
 :node_ok
+REM ---------- Atualizacao automatica (mantem .env, auth e data) ----------
+node scripts\atualizar.js
+if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & start "Bot de Promocoes" "%~f0" & exit /b 0)
+
 REM ---------- Dependencias (rapido quando ja estao instaladas) ----------
 echo Verificando dependencias...
 call npm install --no-fund --no-audit --loglevel=error

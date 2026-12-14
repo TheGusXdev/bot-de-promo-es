@@ -25,6 +25,9 @@ const QUERY = `query Ofertas($keyword: String, $limit: Int, $page: Int) {
       offerLink
       imageUrl
       shopName
+      shopType
+      sales
+      ratingStar
     }
   }
 }`;
@@ -63,6 +66,10 @@ async function buscarPorPalavra(palavra) {
       desconto,
       link: p.offerLink,
       imagem: p.imageUrl,
+      // shopType: 1 = Shopee Mall (loja oficial)
+      mall: Array.isArray(p.shopType) && p.shopType.includes(1),
+      vendidos: Number(p.sales) || 0,
+      nota: Number(p.ratingStar) || 0,
     };
   });
 }
