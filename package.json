@@ -6,7 +6,8 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "teste-seco": "DRY_RUN=true RUN_ONCE=true node src/index.js",
+    "configurar": "node scripts/configurar.js",
+    "teste-seco": "node scripts/teste-seco.js",
     "descobrir-canal": "node scripts/descobrir-canal.js",
     "test": "node --test test/*.test.js"
   },

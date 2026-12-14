@@ -4,23 +4,23 @@
  * Uso:  npm run descobrir-canal -- https://whatsapp.com/channel/0029Va...
  *
  * O número conectado precisa ser ADMIN do canal para conseguir publicar nele.
+ * (O assistente "npm run configurar" já faz isso por você.)
  */
 import { conectarWhatsApp } from '../src/whatsapp.js';
+import { descobrirCanal } from '../src/canal.js';
 
 const link = process.argv[2];
 if (!link) {
   console.error('Uso: npm run descobrir-canal -- <link do canal>');
   process.exit(1);
 }
-const codigo = link.trim().replace(/\/+$/, '').split('/').pop();
 
 const sock = await conectarWhatsApp();
 try {
-  const meta = await sock.newsletterMetadata('invite', codigo);
-  if (!meta) throw new Error('Canal não encontrado. Confira o link.');
-  console.log(`\nCanal: ${meta.name}`);
-  console.log(`JID:   ${meta.id}`);
-  console.log(`\nColoque no .env:\nWHATSAPP_CHANNEL_JID=${meta.id}\n`);
+  const canal = await descobrirCanal(sock, link);
+  console.log(`\nCanal: ${canal.nome}`);
+  console.log(`JID:   ${canal.id}`);
+  console.log(`\nColoque no .env:\nWHATSAPP_CHANNEL_JID=${canal.id}\n`);
 } catch (erro) {
   console.error('Erro:', erro.message);
 }

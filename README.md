@@ -14,70 +14,99 @@ Bot que busca promoções (Shopee, Mercado Livre e outras lojas que você quiser
 
 ---
 
-## O que você precisa
+## Como funciona
 
-| Item | Para quê |
-|---|---|
-| Computador com **Node.js 20 ou mais novo** | Rodar o bot ([baixar Node.js](https://nodejs.org)) |
-| Um **número de WhatsApp só para o bot** | É ele que vai postar no canal |
-| Um **Canal do WhatsApp** | Onde as promoções aparecem. O número do bot precisa ser **dono ou admin** |
-| Conta de **afiliado Shopee** (depois) | Para ganhar comissão e buscar ofertas pela API |
-| Conta de **afiliado Mercado Livre** (opcional) | Idem |
-| Um lugar ligado 24h (depois) | VPS ou um PC que fique ligado (ver "Deixar rodando 24h") |
+A cada X minutos (padrão: 30) o bot faz uma **rodada**:
 
-Dá para começar **sem** ser afiliado: o bot vem com uma fonte de `exemplo` para você testar tudo.
+1. **Procura** ofertas nas lojas ligadas (Shopee, Mercado Livre...) usando as suas palavras-chave, por exemplo "fone bluetooth".
+2. **Filtra**: só ficam ofertas com o desconto mínimo que você escolheu, abaixo do preço máximo e que **não foram enviadas** nos últimos dias. As de maior desconto vão primeiro, no máximo 5 por rodada.
+3. **Escreve** a mensagem com título, preço "de/por", % de desconto e o seu **link de afiliado**.
+4. **Publica** no seu Canal do WhatsApp, com uma pausa entre uma mensagem e outra.
+
+Exemplo de mensagem:
+
+```
+🔥 *Fone de Ouvido Bluetooth TWS com Cancelamento de Ruído*
+
+De ~R$ 199,90~
+💰 Por *R$ 79,90* (60% OFF)
+🏬 Shopee
+
+🛒 https://s.shopee.com.br/seu-link
+
+_Preço sujeito a alteração a qualquer momento._
+```
+
+Enquanto você não for afiliado, o bot usa **ofertas de exemplo** e fica em **modo teste** (mostra as mensagens na tela e não envia nada).
 
 ---
 
-## Passo a passo
+## O que você precisa
 
-### 1. Baixar e instalar
+- Um computador (Windows, Mac ou Linux) com internet. O instalador baixa o **Node.js** se faltar.
+- Um **número de WhatsApp só para o bot** e o celular com esse número (para ler o QR Code uma vez).
+- Um **Canal do WhatsApp** em que esse número seja **dono ou admin**.
+- Depois: conta de **afiliado Shopee** (e/ou Mercado Livre) para ofertas reais e comissão.
+
+---
+
+## Instalação (um clique)
+
+1. Baixe o projeto: no GitHub, botão verde **Code > Download ZIP**, e extraia a pasta.
+   (Se você usa git: `git clone https://github.com/TheGusXdev/bot-de-promo-es.git`.)
+2. Rode o instalador:
+   - **Windows:** dê dois cliques em **`instalar.bat`**.
+     Se ele instalar o Node.js, feche a janela e dê dois cliques de novo.
+   - **Mac/Linux:** abra o Terminal na pasta e rode `./instalar.sh`.
+3. Responda as perguntas do assistente:
+   - o que buscar (palavras-chave), desconto mínimo e de quanto em quanto tempo buscar;
+   - se já tem as chaves da Shopee (pode responder "n" por enquanto);
+   - se quer conectar o WhatsApp agora. Se sim, cole o link do canal
+     (no canal: **Compartilhar > copiar link**) e leia o QR Code que aparece:
+     no celular do bot, **Configurações > Aparelhos conectados > Conectar um aparelho**.
+
+Pronto. Para mudar alguma resposta depois, rode o instalador de novo (ou `npm run configurar`).
+
+---
+
+## Como usar
+
+| Quero... | Windows | Mac/Linux |
+|---|---|---|
+| Ligar o bot | dois cliques em **`iniciar.bat`** | `./iniciar.sh` |
+| Desligar o bot | fechar a janela (ou Ctrl+C) | Ctrl+C |
+| Ver uma rodada sem enviar nada | `npm run teste-seco` | `npm run teste-seco` |
+| Mudar configurações | rodar `instalar.bat` de novo | `npm run configurar` |
+
+Enquanto o bot está ligado, a janela mostra o que ele está fazendo: quantas ofertas achou, quantas passaram no filtro e quais foram enviadas.
+
+Dica: crie o canal e teste primeiro com **poucos seguidores** (só você), para ver se as mensagens estão do jeito que você quer.
+
+---
+
+## Posso deixar rodando no meu computador?
+
+Sim. Funciona bem para começar. Só precisa:
+
+- **Deixar o computador ligado e a janela do bot aberta.** Fechou a janela ou desligou o PC, o bot para (e volta de onde parou quando você ligar de novo; ele lembra o que já enviou).
+- **Impedir que o PC durma:** no Windows, *Configurações > Sistema > Energia > Suspensão: Nunca* (quando ligado na tomada). No Mac, *Ajustes > Bateria/Energia > Impedir repouso automático*.
+- **Internet estável.** Se a conexão cair, o bot reconecta sozinho.
+
+Quando quiser que ele rode 24h sem depender do seu PC, veja "Deixar rodando 24h em um servidor" mais abaixo.
+
+> ⚠️ A pasta `auth/` guarda o login do WhatsApp do bot. Não envie para ninguém e não suba para o GitHub (ela já está no `.gitignore`).
+
+---
+
+## Instalação manual (se preferir)
 
 ```bash
-git clone https://github.com/TheGusXdev/bot-de-promo-es.git
-cd bot-de-promo-es
 npm install
-cp .env.example .env
+cp .env.example .env     # depois edite o .env
+npm run teste-seco       # testa sem enviar
+npm run descobrir-canal -- https://whatsapp.com/channel/SEU_CODIGO   # QR Code + ID do canal
+npm start                # liga (com DRY_RUN=false no .env)
 ```
-
-(No Windows, se o `cp` não funcionar, copie o arquivo `.env.example` e renomeie a cópia para `.env`.)
-
-### 2. Testar sem enviar nada
-
-```bash
-npm run teste-seco
-```
-
-Você vai ver no terminal as mensagens que *seriam* enviadas, usando as ofertas de exemplo. Nada vai para o WhatsApp.
-
-### 3. Criar o canal
-
-No celular do **número do bot**: WhatsApp > aba **Atualizações** > **+** > **Criar canal**. Depois abra o canal > **Compartilhar** > copie o link (algo como `https://whatsapp.com/channel/0029Va...`).
-
-Se preferir criar o canal no seu número pessoal, adicione o número do bot como **admin** do canal.
-
-### 4. Conectar o bot ao WhatsApp e descobrir o ID do canal
-
-```bash
-npm run descobrir-canal -- https://whatsapp.com/channel/SEU_CODIGO
-```
-
-1. Vai aparecer um **QR Code** no terminal.
-2. No celular do número do bot: **Configurações > Aparelhos conectados > Conectar um aparelho** e leia o QR.
-3. O script mostra algo como `WHATSAPP_CHANNEL_JID=120363xxxxxxxx@newsletter`.
-4. Cole essa linha no seu `.env`.
-
-A sessão fica salva na pasta `auth/` e não precisa ler o QR de novo. **Nunca compartilhe nem suba essa pasta para o GitHub** (ela já está no `.gitignore`): quem tiver ela consegue usar o seu WhatsApp.
-
-### 5. Ligar de verdade
-
-No `.env`, troque `DRY_RUN=true` para `DRY_RUN=false` e rode:
-
-```bash
-npm start
-```
-
-O bot busca ofertas agora e depois a cada `INTERVALO_MINUTOS`.
 
 ---
 
@@ -104,7 +133,7 @@ O bot busca ofertas agora e depois a cada `INTERVALO_MINUTOS`.
 
 1. Cadastre-se em <https://affiliate.shopee.com.br> e espere a aprovação.
 2. No painel, procure **Open API** e gere seu **App ID** e **Secret**.
-3. No `.env`:
+3. Rode o instalador de novo e responda "s" na pergunta da Shopee. Ou edite o `.env` direto:
    ```
    FONTES=shopee
    SHOPEE_APP_ID=seu_app_id
@@ -133,12 +162,9 @@ Crie um arquivo em `src/sources/` que exporte `nome` e `buscarOfertas()` (veja o
 
 ---
 
-## Deixar rodando 24h
+## Deixar rodando 24h em um servidor
 
-O bot precisa ficar ligado. Opções:
-
-- **VPS barata** (ex.: Oracle Cloud tem plano gratuito; outras saem por ~R$ 20 a 40/mês). Recomendado.
-- **Seu próprio PC** ligado direto (funciona para começar).
+Para o bot não depender do seu PC, use uma **VPS** (ex.: Oracle Cloud tem plano gratuito; outras saem por ~R$ 20 a 40/mês) e rode `./instalar.sh` nela.
 
 Para manter rodando e reiniciar sozinho se cair, use o **pm2**:
 
@@ -150,7 +176,7 @@ pm2 startup   # faz o bot voltar quando o servidor reiniciar
 pm2 logs bot-promocoes   # ver o que está acontecendo
 ```
 
-Faça o passo 4 (QR Code) **no próprio servidor**, ou copie a pasta `auth/` para lá.
+Leia o QR Code **no próprio servidor** (pelo instalador), ou copie a pasta `auth/` do seu PC para lá.
 
 ---
 
@@ -169,7 +195,11 @@ src/
     shopee.js       API de afiliados da Shopee
     mercadolivre.js busca do Mercado Livre (experimental)
 scripts/
+  configurar.js       assistente de configuração (o instalador chama ele)
   descobrir-canal.js  conecta e mostra o ID do canal
+  teste-seco.js       uma rodada sem enviar
+instalar.bat / instalar.sh   instaladores (Windows / Mac e Linux)
+iniciar.bat / iniciar.sh     ligam o bot
 test/               testes (npm test)
 ```
 
@@ -177,6 +207,7 @@ test/               testes (npm test)
 
 | Comando | O que faz |
 |---|---|
+| `npm run configurar` | Assistente de configuração (perguntas) |
 | `npm run teste-seco` | Uma rodada só mostrando no terminal |
 | `npm run descobrir-canal -- <link>` | Conecta no WhatsApp e mostra o ID do canal |
 | `npm start` | Liga o bot |
@@ -184,6 +215,6 @@ test/               testes (npm test)
 
 ## Problemas comuns
 
-- **"Sessão desconectada pelo celular"**: apague a pasta `auth/` e rode o passo 4 de novo.
+- **"Sessão desconectada pelo celular"**: apague a pasta `auth/` e rode o instalador de novo e conecte o WhatsApp.
 - **Não posta no canal**: confira se o número do bot é dono/admin do canal e se o `WHATSAPP_CHANNEL_JID` termina em `@newsletter`.
 - **Shopee retorna erro de assinatura**: confira `SHOPEE_APP_ID` e `SHOPEE_SECRET` e se o relógio do computador está certo.
