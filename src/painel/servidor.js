@@ -9,13 +9,14 @@ import { estadoInicializacao, definirInicializacao } from '../sistema/inicializa
 import { lerVersao } from '../sistema/versao.js';
 import { buscarOfertas as ofertasDeExemplo } from '../lojas/exemplo.js';
 import { LOJAS, testarLoja } from '../lojas/index.js';
+import { validarLinkAfiliado } from '../lojas/mercadolivre.js';
 import { gerarSelos } from '../bot/selos.js';
 import { filtrarOfertas } from '../bot/filtro.js';
 
 // Campos de chave de cada loja (nome no painel -> campo da configuração)
 const CHAVES = {
   shopee: ['shopeeAppId', 'shopeeSecret'],
-  mercadolivre: ['mlAccessToken', 'mlTagAfiliado'],
+  mercadolivre: ['mlAccessToken', 'mlModo', 'mlMattWord', 'mlMattTool'],
 };
 
 /** O que falta para liberar o envio de verdade. */
@@ -67,6 +68,19 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         ]),
       ),
       liberacao: checarLiberacao(whatsapp),
+      fila: bot.fila.itens.map((i) => ({
+        id: i.oferta.id,
+        criadoEm: i.criadoEm,
+        titulo: i.oferta.titulo,
+        loja: i.oferta.loja,
+        preco: i.oferta.preco,
+        precoOriginal: i.oferta.precoOriginal,
+        desconto: i.oferta.desconto,
+        imagem: i.oferta.imagem,
+        produto: i.oferta.produto || i.oferta.link,
+        selos: i.oferta.avisos ?? [],
+        texto: i.texto,
+      })),
       automacao: { inicializacao: estadoInicializacao(), versao: lerVersao() },
       totais: {
         enviadas: bot.mensagens.filter((m) => m.status === 'enviada').length,
@@ -173,12 +187,17 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
             desconto: o.desconto,
             imagem: o.imagem,
             link: o.link,
+            precisaLinkAfiliado: Boolean(o.precisaLinkAfiliado),
             selos: o.avisos,
             passa: passam.has(o.id),
             texto: formatarMensagem(o, { chamadas: config.chamadas, rodape: config.rodape }),
           })),
       };
     },
+
+    // ---------- Fila do Mercado Livre ----------
+    'POST /api/fila/aprovar': async ({ id, link }) => bot.aprovarDaFila(id, validarLinkAfiliado(link)),
+    'POST /api/fila/descartar': async ({ id }) => bot.descartarDaFila(id),
 
     // ---------- Liberar envio de verdade ----------
     'POST /api/liberar': async () => {

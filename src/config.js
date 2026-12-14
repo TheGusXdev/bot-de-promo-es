@@ -66,7 +66,11 @@ export const config = {
   },
   mercadoLivre: {
     accessToken: process.env.MERCADOLIVRE_ACCESS_TOKEN?.trim() || '',
-    tagAfiliado: process.env.MERCADOLIVRE_TAG_AFILIADO?.trim() || '',
+    // "fila" = o bot acha a oferta e você cola o link de afiliado no painel antes de enviar
+    // "automatico" = o bot coloca matt_word/matt_tool no link sozinho
+    modo: process.env.MERCADOLIVRE_MODO?.trim() === 'automatico' ? 'automatico' : 'fila',
+    mattWord: process.env.MERCADOLIVRE_MATT_WORD?.trim() || '',
+    mattTool: (process.env.MERCADOLIVRE_MATT_TOOL || process.env.MERCADOLIVRE_TAG_AFILIADO || '').trim(),
   },
 };
 
@@ -94,7 +98,9 @@ const CAMPOS = {
   shopeeAppId: ['SHOPEE_APP_ID', 'texto', 'shopee', 'appId'],
   shopeeSecret: ['SHOPEE_SECRET', 'texto', 'shopee', 'secret'],
   mlAccessToken: ['MERCADOLIVRE_ACCESS_TOKEN', 'texto', 'mercadoLivre', 'accessToken'],
-  mlTagAfiliado: ['MERCADOLIVRE_TAG_AFILIADO', 'texto', 'mercadoLivre', 'tagAfiliado'],
+  mlModo: ['MERCADOLIVRE_MODO', 'texto', 'mercadoLivre', 'modo'],
+  mlMattWord: ['MERCADOLIVRE_MATT_WORD', 'texto', 'mercadoLivre', 'mattWord'],
+  mlMattTool: ['MERCADOLIVRE_MATT_TOOL', 'texto', 'mercadoLivre', 'mattTool'],
 };
 
 export function atualizarConfig(novos, arquivo = '.env') {
@@ -145,6 +151,8 @@ export function configPublica() {
     shopeeConfigurada: Boolean(config.shopee.appId && config.shopee.secret),
     shopeeAppId: config.shopee.appId,
     mlConfigurado: Boolean(config.mercadoLivre.accessToken),
-    mlTagAfiliado: config.mercadoLivre.tagAfiliado,
+    mlModo: config.mercadoLivre.modo,
+    mlMattWord: config.mercadoLivre.mattWord,
+    mlMattTool: config.mercadoLivre.mattTool,
   };
 }
