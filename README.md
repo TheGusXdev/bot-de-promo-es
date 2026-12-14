@@ -6,17 +6,13 @@ Bot que busca promoções (Shopee, Mercado Livre e outras lojas que você quiser
 
 ### [👉 Clique aqui para baixar o bot (ZIP)](https://github.com/TheGusXdev/bot-de-promo-es/archive/refs/heads/main.zip)
 
+(Se o link não funcionar: aqui no topo da página, botão verde **Code > Download ZIP**. Como o repositório é privado, você precisa estar logado no GitHub.)
+
 1. Extraia o ZIP (botão direito > **Extrair tudo**).
 2. Abra a pasta e dê dois cliques em **`iniciar.bat`** (no Mac/Linux: `./iniciar.sh`).
 3. Pronto: na primeira vez ele instala tudo sozinho e depois abre o **painel no navegador**.
 
 É sempre o mesmo arquivo: para abrir o bot de novo outro dia, dois cliques no `iniciar.bat`.
-
-<details>
-<summary>Prefere baixar só um arquivo?</summary>
-
-Baixe só o [iniciar.bat](https://raw.githubusercontent.com/TheGusXdev/bot-de-promo-es/main/iniciar.bat) (Windows) ou o [iniciar.sh](https://raw.githubusercontent.com/TheGusXdev/bot-de-promo-es/main/iniciar.sh) (Mac/Linux): clique com o botão direito no link > **Salvar link como**. Ao abrir, ele baixa o projeto para a pasta `bot-de-promocoes` dentro da sua pasta de usuário, instala e abre o painel.
-</details>
 
 > Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações > Executar assim mesmo**. Isso aparece para qualquer arquivo baixado da internet que não seja de uma empresa conhecida.
 

@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
 # Bot de Promoções (Mac e Linux): rode ./iniciar.sh  (ou: bash iniciar.sh)
-# Na primeira vez ele baixa e instala tudo sozinho. Depois só abre o bot e o painel.
+# Na primeira vez ele instala tudo sozinho. Depois só abre o bot e o painel.
 # Deixe esta janela aberta: fechar = desligar o bot.
 set -e
 cd "$(dirname "$0")"
 
-# Arquivo baixado sozinho? Então o projeto fica em ~/bot-de-promocoes
 if [ ! -f package.json ] || [ ! -f src/index.js ]; then
-  PASTA="$HOME/bot-de-promocoes"
-  if [ ! -f "$PASTA/package.json" ]; then
-    echo "Baixando o Bot de Promoções para $PASTA ..."
-    mkdir -p "$PASTA"
-    curl -fsSL https://codeload.github.com/TheGusXdev/bot-de-promo-es/tar.gz/refs/heads/main \
-      | tar -xz -C "$PASTA" --strip-components=1
-  fi
-  cd "$PASTA"
+  echo "Este arquivo precisa ficar DENTRO da pasta do bot."
+  echo "Baixe o projeto inteiro no GitHub (Code > Download ZIP), extraia e rode o iniciar.sh de dentro da pasta."
+  exit 1
 fi
 
 versao_node() { node -v 2>/dev/null | sed 's/v\([0-9]*\).*/\1/'; }

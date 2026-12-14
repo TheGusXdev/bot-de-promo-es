@@ -4,7 +4,7 @@ chcp 65001 >nul
 title Bot de Promocoes
 REM ==================================================================
 REM  Bot de Promocoes - de dois cliques neste arquivo.
-REM  Na primeira vez ele baixa e instala tudo sozinho.
+REM  Na primeira vez ele instala tudo sozinho.
 REM  Depois so abre o bot e o painel no navegador.
 REM  Deixe a janela aberta: fechar = desligar o bot.
 REM ==================================================================
@@ -13,15 +13,13 @@ cd /d "%~dp0"
 REM Este arquivo esta dentro da pasta do projeto? Entao usa ela.
 if exist "package.json" if exist "src\index.js" goto projeto_ok
 
-REM Arquivo baixado sozinho: o projeto fica na pasta do usuario.
-set "PASTA=%USERPROFILE%\bot-de-promocoes"
-if exist "%PASTA%\package.json" goto usar_pasta
-echo Baixando o Bot de Promocoes para %PASTA% ...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $z=Join-Path $env:TEMP 'bot-promo.zip'; $t=Join-Path $env:TEMP 'bot-promo-x'; Invoke-WebRequest 'https://github.com/TheGusXdev/bot-de-promo-es/archive/refs/heads/main.zip' -OutFile $z; if (Test-Path $t) { Remove-Item $t -Recurse -Force }; Expand-Archive $z $t; Move-Item (Get-ChildItem $t | Select-Object -First 1).FullName $env:PASTA; Remove-Item $z, $t -Recurse -Force"
-if errorlevel 1 goto erro_download
-
-:usar_pasta
-cd /d "%PASTA%"
+REM Fora da pasta do projeto: avisa como fazer.
+echo.
+echo Este arquivo precisa ficar DENTRO da pasta do bot.
+echo Baixe o projeto inteiro no GitHub (botao verde Code ^> Download ZIP),
+echo extraia o ZIP e de dois cliques no iniciar.bat que esta dentro da pasta.
+pause
+exit /b 1
 
 :projeto_ok
 REM ---------- Node.js ----------
@@ -57,12 +55,6 @@ where node >nul 2>nul || exit /b 0
 for /f "tokens=1 delims=v." %%a in ('node -v') do set "NODEV=%%a"
 if %NODEV% GEQ 20 set "NODE_OK=1"
 exit /b 0
-
-:erro_download
-echo.
-echo Nao consegui baixar o projeto. Confira a internet e tente de novo.
-pause
-exit /b 1
 
 :erro_npm
 echo.
