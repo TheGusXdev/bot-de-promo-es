@@ -80,7 +80,7 @@ export class Bot {
       // Ofertas de exemplo são falsas: nunca vão para o canal de verdade.
       const fontes = modoTeste ? config.fontes : config.fontes.filter((f) => f !== 'exemplo');
       if (!fontes.length) {
-        return this.registrarLog('Só a loja "Exemplo" está marcada, e ela só funciona no modo teste. Marque Shopee ou Mercado Livre.', 'erro');
+        return this.registrarLog('Só a loja "Exemplo" está marcada, e ela só funciona no modo teste. Marque Shopee, AliExpress ou Mercado Livre.', 'erro');
       }
 
       this.registrarLog('Buscando promoções...');

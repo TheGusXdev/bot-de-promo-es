@@ -1,18 +1,19 @@
 import * as exemplo from './exemplo.js';
 import * as shopee from './shopee.js';
 import * as mercadolivre from './mercadolivre.js';
+import * as aliexpress from './aliexpress.js';
 
 /**
  * Lojas disponíveis. Para adicionar uma loja nova, crie um arquivo nesta pasta que exporte:
  *   nome, titulo, configurada() e buscarPorPalavra(palavra)
  * (veja exemplo.js para o formato de cada oferta) e registre aqui.
  */
-export const LOJAS = { shopee, mercadolivre, exemplo };
+export const LOJAS = { shopee, aliexpress, mercadolivre, exemplo };
 
 // Erro de rede do Node ("fetch failed") vira uma frase que dá para entender.
 function erroAmigavel(erro, loja) {
   if (erro.name === 'TimeoutError') return new Error(`${loja.titulo} demorou demais para responder. Tente de novo.`);
-  if (erro.message === 'fetch failed') return new Error(`Não consegui conectar na ${loja.titulo}. Confira a internet do computador.`);
+  if (erro.message === 'fetch failed') return new Error(`Sem conexão com ${loja.titulo}. Confira a internet do computador.`);
   return erro;
 }
 

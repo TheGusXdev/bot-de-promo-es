@@ -236,6 +236,26 @@
       </div>
 
       <div class="card">
+        <div class="loja-cab"><h2>🧧 AliExpress</h2><span class="pilula" id="statusAli"></span></div>
+        <p class="dica">Os links já saem com a sua comissão. Onde pegar cada chave:</p>
+        <ul class="dica" style="padding-left:18px">
+          <li><b>App Key</b> e <b>App Secret</b>: em <a href="https://openservice.aliexpress.com" target="_blank" rel="noopener">openservice.aliexpress.com</a> › App Management, no app do tipo <b>Affiliates API</b> (depois de aprovado).</li>
+          <li><b>Tracking ID</b>: no <a href="https://portals.aliexpress.com" target="_blank" rel="noopener">AliExpress Portals</a> › Ad Center › Tracking ID.</li>
+        </ul>
+        <div class="grade2">
+          <div><label for="aliAppKey">App Key</label><input type="text" id="aliAppKey" autocomplete="off"></div>
+          <div><label for="aliAppSecret">App Secret</label><input type="password" id="aliAppSecret" autocomplete="new-password"></div>
+        </div>
+        <label for="aliTrackingId">Tracking ID</label>
+        <input type="text" id="aliTrackingId" autocomplete="off">
+        <label class="usar"><input type="checkbox" id="usarAli"> Usar o AliExpress nas buscas</label>
+        <div class="linha" style="margin-top:14px">
+          <button class="principal" data-salvar="aliexpress">Salvar</button>
+          <button data-testar="aliexpress">Testar busca</button>
+        </div>
+      </div>
+
+      <div class="card">
         <div class="loja-cab"><h2>🤝 Mercado Livre</h2><span class="pilula" id="statusMl"></span></div>
         <p class="dica">Para <b>buscar</b> ofertas o bot precisa da sua conta conectada. É feito uma vez só:</p>
         <ol class="dica" style="padding-left:18px">
@@ -456,6 +476,11 @@ function preencherForms(c) {
   $('mlMattTool').value = c.mlMattTool;
   modoMl();
   $('usarShopee').checked = c.fontes.includes('shopee');
+  $('usarAli').checked = c.fontes.includes('aliexpress');
+  $('aliAppKey').value = c.aliAppKey;
+  $('aliAppSecret').value = '';
+  $('aliAppSecret').placeholder = c.aliSecretSalvo ? '•••••• salvo' : '';
+  $('aliTrackingId').value = c.aliTrackingId;
   $('usarMl').checked = c.fontes.includes('mercadolivre');
   $('usarExemplo').checked = c.fontes.includes('exemplo');
   if (!$('termoTeste').value) $('termoTeste').value = c.palavrasChave[0] || '';
@@ -498,8 +523,9 @@ function render(e) {
 
   // lojas
   statusLoja($('statusShopee'), e.lojas.shopee);
+  statusLoja($('statusAli'), e.lojas.aliexpress);
   statusLoja($('statusMl'), e.lojas.mercadolivre);
-  $('resumoLojas').innerHTML = ['shopee', 'mercadolivre'].map((n) => {
+  $('resumoLojas').innerHTML = ['shopee', 'aliexpress', 'mercadolivre'].map((n) => {
     const l = e.lojas[n];
     const st = l.testada ? '✅ testada' : l.configurada ? '🟡 falta testar' : '⚪ sem chaves';
     return `<div class="linha" style="justify-content:space-between;padding:3px 0"><span>${esc(l.titulo)}${l.usar ? '' : ' <span class="dica">(desligada)</span>'}</span><span class="dica" style="margin:0">${st}</span></div>`;
@@ -513,7 +539,7 @@ function render(e) {
   $('checkLiberar').innerHTML = [
     [lib.numero, 'Número do WhatsApp conectado'],
     [lib.canal, 'Canal escolhido'],
-    [lib.loja, 'Shopee ou Mercado Livre testada e ligada'],
+    [lib.loja, 'Uma loja de verdade testada e ligada'],
   ].map(([ok, t]) => `<li class="${ok ? 'ok' : ''}">${ok ? '✅' : '⬜'} ${t}</li>`).join('');
   $('btnLiberar').hidden = lib.liberado;
   $('btnLiberar').disabled = !(lib.numero && lib.canal && lib.loja);
@@ -605,6 +631,7 @@ $('formBusca').addEventListener('submit', (ev) => {
 // ---------- lojas ----------
 const camposLoja = {
   shopee: () => ({ shopeeAppId: $('shopeeAppId').value, shopeeSecret: $('shopeeSecret').value, usar: $('usarShopee').checked }),
+  aliexpress: () => ({ aliAppKey: $('aliAppKey').value, aliAppSecret: $('aliAppSecret').value, aliTrackingId: $('aliTrackingId').value, usar: $('usarAli').checked }),
   mercadolivre: () => ({
     mlAccessToken: $('mlAccessToken').value,
     mlAppId: $('mlAppId').value,
@@ -625,7 +652,7 @@ document.querySelectorAll('[data-salvar]').forEach((b) => b.addEventListener('cl
 
 document.querySelectorAll('[data-testar]').forEach((b) => b.addEventListener('click', async (e) => {
   const loja = b.dataset.testar;
-  const nome = { shopee: 'Shopee', mercadolivre: 'Mercado Livre', exemplo: 'Exemplo' }[loja];
+  const nome = { shopee: 'Shopee', aliexpress: 'AliExpress', mercadolivre: 'Mercado Livre', exemplo: 'Exemplo' }[loja];
   $('resultadoTeste').innerHTML = `<div class="vazio">Buscando na ${nome}...</div>`;
   $('resultadoTeste').scrollIntoView({ behavior: 'smooth', block: 'start' });
   e.target.disabled = true;

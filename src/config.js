@@ -64,6 +64,11 @@ export const config = {
     appId: process.env.SHOPEE_APP_ID?.trim() || '',
     secret: process.env.SHOPEE_SECRET?.trim() || '',
   },
+  aliexpress: {
+    appKey: process.env.ALIEXPRESS_APP_KEY?.trim() || '',
+    appSecret: process.env.ALIEXPRESS_APP_SECRET?.trim() || '',
+    trackingId: process.env.ALIEXPRESS_TRACKING_ID?.trim() || '',
+  },
   mercadoLivre: {
     accessToken: process.env.MERCADOLIVRE_ACCESS_TOKEN?.trim() || '',
     // Conexão da conta pelo painel (o bot renova o token sozinho)
@@ -103,6 +108,9 @@ const CAMPOS = {
   rodape: ['RODAPE', 'texto'],
   shopeeAppId: ['SHOPEE_APP_ID', 'texto', 'shopee', 'appId'],
   shopeeSecret: ['SHOPEE_SECRET', 'texto', 'shopee', 'secret'],
+  aliAppKey: ['ALIEXPRESS_APP_KEY', 'texto', 'aliexpress', 'appKey'],
+  aliAppSecret: ['ALIEXPRESS_APP_SECRET', 'texto', 'aliexpress', 'appSecret'],
+  aliTrackingId: ['ALIEXPRESS_TRACKING_ID', 'texto', 'aliexpress', 'trackingId'],
   mlAccessToken: ['MERCADOLIVRE_ACCESS_TOKEN', 'texto', 'mercadoLivre', 'accessToken'],
   mlAppId: ['MERCADOLIVRE_APP_ID', 'texto', 'mercadoLivre', 'appId'],
   mlSecret: ['MERCADOLIVRE_SECRET', 'texto', 'mercadoLivre', 'secret'],
@@ -161,6 +169,9 @@ export function configPublica() {
     rodape: config.rodape,
     shopeeConfigurada: Boolean(config.shopee.appId && config.shopee.secret),
     shopeeAppId: config.shopee.appId,
+    aliAppKey: config.aliexpress.appKey,
+    aliSecretSalvo: Boolean(config.aliexpress.appSecret),
+    aliTrackingId: config.aliexpress.trackingId,
     mlConfigurado: Boolean(config.mercadoLivre.accessToken),
     mlAppId: config.mercadoLivre.appId,
     mlSecretSalvo: Boolean(config.mercadoLivre.secret),
