@@ -17,6 +17,7 @@ import { filtrarOfertas } from '../bot/filtro.js';
 // Campos de chave de cada loja (nome no painel -> campo da configuração)
 const CHAVES = {
   shopee: ['shopeeAppId', 'shopeeSecret'],
+  aliexpress: ['aliAppKey', 'aliAppSecret', 'aliTrackingId'],
   mercadolivre: ['mlAccessToken', 'mlAppId', 'mlSecret', 'mlRedirectUri', 'mlModo', 'mlMattWord', 'mlMattTool'],
 };
 
@@ -214,7 +215,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       const c = checarLiberacao(whatsapp);
       if (!c.numero) throw new Error('Conecte o número do WhatsApp primeiro.');
       if (!c.canal) throw new Error('Escolha o canal primeiro.');
-      if (!c.loja) throw new Error('Teste pelo menos uma loja (Shopee ou Mercado Livre) na aba "Lojas e afiliados".');
+      if (!c.loja) throw new Error('Teste pelo menos uma loja (Shopee, AliExpress ou Mercado Livre) na aba "Lojas e afiliados".');
       atualizarConfig({ dryRun: false, botLigado: true });
       bot.registrarLog('🚀 Envio liberado! O bot vai publicar no canal de verdade.');
       bot.ligar();
