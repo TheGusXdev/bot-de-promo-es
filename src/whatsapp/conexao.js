@@ -125,6 +125,24 @@ export class ConexaoWhatsApp extends EventEmitter {
     return this.sock.sendMessage(canalJid, { text: texto });
   }
 
+  /** Manda uma mensagem (com foto, se tiver) para o número de uma pessoa. */
+  async enviarParaPessoa(numero, texto, imagem) {
+    if (this.estado !== 'conectado') throw new Error('Conecte o WhatsApp do bot primeiro.');
+    let digitos = String(numero ?? '').replace(/\D/g, '');
+    // Número brasileiro sem o 55 (DDD + número)
+    if (digitos.length === 10 || digitos.length === 11) digitos = `55${digitos}`;
+    if (digitos.length < 12 || digitos.length > 15) throw new Error('Número inválido. Use DDD + número, ex.: 11 91234-5678.');
+    let jid = `${digitos}@s.whatsapp.net`;
+    try {
+      const [resultado] = (await this.sock.onWhatsApp(jid)) ?? [];
+      if (resultado && !resultado.exists) throw new Error('Esse número não tem WhatsApp.');
+      if (resultado?.jid) jid = resultado.jid;
+    } catch (erro) {
+      if (erro.message === 'Esse número não tem WhatsApp.') throw erro;
+    }
+    return this.enviarParaCanal(jid, texto, imagem);
+  }
+
   /** Descobre { id, nome } do canal a partir do link de convite. */
   async descobrirCanal(link) {
     if (this.estado !== 'conectado') throw new Error('Conecte o WhatsApp primeiro.');
