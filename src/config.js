@@ -45,7 +45,9 @@ export const config = {
 
   intervaloMinutos: numero(process.env.INTERVALO_MINUTOS, 30),
   maxPorRodada: numero(process.env.MAX_POR_RODADA, 5),
-  esperaEntreEnviosSegundos: numero(process.env.ESPERA_ENTRE_ENVIOS_SEGUNDOS, 20),
+  // Intervalo sorteado entre um post e outro (minutos)
+  esperaMinMinutos: numero(process.env.ESPERA_MIN_MINUTOS, 2),
+  esperaMaxMinutos: numero(process.env.ESPERA_MAX_MINUTOS, 5),
 
   descontoMinimo: numero(process.env.DESCONTO_MINIMO, 20),
   precoMaximo: numero(process.env.PRECO_MAXIMO, 0),
@@ -99,7 +101,8 @@ const CAMPOS = {
   botLigado: ['BOT_LIGADO', 'booleano'],
   intervaloMinutos: ['INTERVALO_MINUTOS', 'numero'],
   maxPorRodada: ['MAX_POR_RODADA', 'numero'],
-  esperaEntreEnviosSegundos: ['ESPERA_ENTRE_ENVIOS_SEGUNDOS', 'numero'],
+  esperaMinMinutos: ['ESPERA_MIN_MINUTOS', 'numero'],
+  esperaMaxMinutos: ['ESPERA_MAX_MINUTOS', 'numero'],
   descontoMinimo: ['DESCONTO_MINIMO', 'numero'],
   precoMaximo: ['PRECO_MAXIMO', 'numero'],
   naoRepetirHoras: ['NAO_REPETIR_HORAS', 'numero'],
@@ -160,7 +163,8 @@ export function configPublica() {
     botLigado: config.botLigado,
     intervaloMinutos: config.intervaloMinutos,
     maxPorRodada: config.maxPorRodada,
-    esperaEntreEnviosSegundos: config.esperaEntreEnviosSegundos,
+    esperaMinMinutos: config.esperaMinMinutos,
+    esperaMaxMinutos: config.esperaMaxMinutos,
     descontoMinimo: config.descontoMinimo,
     precoMaximo: config.precoMaximo,
     naoRepetirHoras: config.naoRepetirHoras,

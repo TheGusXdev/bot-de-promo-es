@@ -12,6 +12,7 @@ async function main() {
     config.dryRun = true;
     const bot = new Bot({ whatsapp: null });
     await bot.rodada();
+    await bot.enviarTudoEmModoTeste();
     process.exit(0);
   }
 

@@ -86,6 +86,25 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         selos: i.oferta.avisos ?? [],
         texto: i.texto,
       })),
+      programadas: bot.programadas.itens.map((i) => ({
+        id: i.id,
+        criadoEm: i.criadoEm,
+        titulo: i.oferta.titulo,
+        loja: i.oferta.loja,
+        preco: i.oferta.preco,
+        precoOriginal: i.oferta.precoOriginal,
+        desconto: i.oferta.desconto,
+        imagem: i.oferta.imagem,
+        link: i.oferta.link,
+        texto: i.texto,
+        editado: Boolean(i.editado),
+      })),
+      envio: {
+        proximo: bot.ligado && bot.programadas.tamanho ? Math.max(bot.proximoEnvio, Date.now()) : null,
+        enviando: bot.enviando,
+        min: config.esperaMinMinutos,
+        max: config.esperaMaxMinutos,
+      },
       automacao: { inicializacao: estadoInicializacao(), versao: lerVersao() },
       totais: {
         enviadas: bot.mensagens.filter((m) => m.status === 'enviada').length,
@@ -283,6 +302,12 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     },
 
     'POST /api/fila/aprovar': async ({ id, link }) => bot.aprovarDaFila(id, validarLinkAfiliado(link)),
+    // ---------- Fila de envio ----------
+    'POST /api/programadas/editar': async ({ id, texto }) => bot.programadas.editarTexto(id, texto),
+    'POST /api/programadas/excluir': async ({ id }) => bot.excluirProgramada(id),
+    'POST /api/programadas/ordem': async ({ ids }) => bot.programadas.reordenar(ids),
+    'POST /api/programadas/enviar-agora': async ({ id }) => bot.enviarAgora(id),
+
     'POST /api/fila/descartar': async ({ id }) => bot.descartarDaFila(id),
 
     // ---------- Liberar envio de verdade ----------
@@ -292,6 +317,8 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       if (!c.canal) throw new Error('Escolha o canal primeiro.');
       if (!c.loja) throw new Error('Teste pelo menos uma loja (Shopee, AliExpress ou Mercado Livre) na aba "Lojas e afiliados".');
       atualizarConfig({ dryRun: false, botLigado: true });
+      // Ofertas de exemplo que estavam na fila de envio saem antes de começar a postar de verdade.
+      for (const item of [...bot.programadas.itens]) if (item.id.startsWith('exemplo:')) bot.programadas.remover(item.id);
       bot.registrarLog('🚀 Envio liberado! O bot vai publicar no canal de verdade.');
       bot.ligar();
     },
@@ -303,6 +330,9 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     'POST /api/config': async (campos) => {
       const intervaloAntes = config.intervaloMinutos;
       atualizarConfig(campos);
+      if (config.esperaMinMinutos > config.esperaMaxMinutos) {
+        atualizarConfig({ esperaMinMinutos: config.esperaMaxMinutos, esperaMaxMinutos: config.esperaMinMinutos });
+      }
       bot.registrarLog('Configurações salvas.');
       if (bot.ligado && config.intervaloMinutos !== intervaloAntes) {
         bot.agendar(config.intervaloMinutos * 60 * 1000);
