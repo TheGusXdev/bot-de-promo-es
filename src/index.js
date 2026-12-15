@@ -1,5 +1,5 @@
 import { exec } from 'node:child_process';
-import { config } from './config.js';
+import { config, migrarConfig } from './config.js';
 import { Bot } from './bot/motor.js';
 
 /**
@@ -16,6 +16,7 @@ async function main() {
     process.exit(0);
   }
 
+  migrarConfig();
   const { ConexaoWhatsApp } = await import('./whatsapp/conexao.js');
   const { iniciarPainel } = await import('./painel/servidor.js');
 

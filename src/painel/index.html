@@ -156,6 +156,17 @@
   .item-envio .acoes-envio { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .item-envio .acoes-envio button { padding: 5px 10px; font-size: 13px; }
   .item-envio textarea { margin-top: 8px; }
+  .chave { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none; color: var(--vermelho); }
+  .chave input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .chave .trilho { width: 44px; height: 24px; border-radius: 999px; background: var(--vermelho); position: relative; transition: background .15s; flex: none; }
+  .chave .trilho::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .chave:has(input:checked) { color: var(--verde); }
+  .chave input:checked + .trilho { background: var(--verde); }
+  .chave input:checked + .trilho::after { transform: translateX(20px); }
+  .chave input:disabled + .trilho { opacity: .45; }
+  .chave input:focus-visible + .trilho { outline: 2px solid var(--texto); outline-offset: 2px; }
+  .verificacao .status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+  .verificacao .vazio { margin-top: 8px; }
   #aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texto); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 5; }
   #aviso.mostrar { opacity: 1; }
   #aviso.erro { background: var(--vermelho); }
@@ -172,7 +183,7 @@
     </label>
     <span id="pilulaWhats" class="pilula">WhatsApp</span>
     <span id="pilulaBot" class="pilula">Bot</span>
-    <button id="btnRodar" title="Faz uma busca agora, sem esperar o intervalo">Rodar agora</button>
+    <button id="btnRodar" title="Procura promoções agora, sem esperar o intervalo">🔎 Buscar ofertas agora</button>
     <button id="btnLigar" class="principal">Ligar bot</button>
   </div>
   <nav>
@@ -289,8 +300,8 @@
         <label class="usar"><input type="checkbox" id="usarShopee"> Usar a Shopee nas buscas</label>
         <div class="linha" style="margin-top:14px">
           <button class="principal" data-salvar="shopee">Salvar</button>
-          <button data-testar="shopee">Testar busca</button>
         </div>
+        <div class="verificacao" id="verificacao-shopee"></div>
       </div>
 
       <div class="card">
@@ -309,8 +320,8 @@
         <label class="usar"><input type="checkbox" id="usarAli"> Usar o AliExpress nas buscas</label>
         <div class="linha" style="margin-top:14px">
           <button class="principal" data-salvar="aliexpress">Salvar</button>
-          <button data-testar="aliexpress">Testar busca</button>
         </div>
+        <div class="verificacao" id="verificacao-aliexpress"></div>
       </div>
 
       <div class="card">
@@ -353,8 +364,8 @@
         <label class="usar"><input type="checkbox" id="usarMl"> Usar o Mercado Livre nas buscas</label>
         <div class="linha" style="margin-top:14px">
           <button class="principal" data-salvar="mercadolivre">Salvar</button>
-          <button data-testar="mercadolivre">Testar busca</button>
         </div>
+        <div class="verificacao" id="verificacao-mercadolivre"></div>
       </div>
 
       <div class="card">
@@ -363,19 +374,10 @@
         <label class="usar"><input type="checkbox" id="usarExemplo"> Usar ofertas de exemplo</label>
         <div class="linha" style="margin-top:14px">
           <button class="principal" data-salvar="exemplo">Salvar</button>
-          <button data-testar="exemplo">Ver exemplos</button>
         </div>
       </div>
     </div>
 
-    <div class="card resultado">
-      <h2>Teste de busca</h2>
-      <div class="linha">
-        <input type="text" id="termoTeste" placeholder="Palavra para testar (ex.: fone bluetooth)" style="flex:1;min-width:220px">
-      </div>
-      <p class="dica">Clique em "Testar busca" na loja. Com o campo vazio você vê os destaques; com uma palavra, só aquele produto. Nada é enviado: você só vê o que a loja devolveu e como a mensagem ficaria.</p>
-      <div id="resultadoTeste"><div class="vazio">Nenhum teste ainda.</div></div>
-    </div>
         </div>
         <div class="sub" id="sub-busca">
       <div class="card">
@@ -394,7 +396,7 @@
             <div><label for="cfgDesconto">Desconto mínimo (%)</label><input type="number" id="cfgDesconto" min="0" max="100"></div>
             <div><label for="cfgPreco">Preço máximo (0 = sem limite)</label><input type="number" id="cfgPreco" min="0"></div>
             <div><label for="cfgIntervalo">Buscar a cada (minutos)</label><input type="number" id="cfgIntervalo" min="5"></div>
-            <div><label for="cfgMax">Máximo de ofertas novas por busca</label><input type="number" id="cfgMax" min="1" max="20"></div>
+            <div><label for="cfgMax">Máximo de ofertas novas por busca (0 = sem limite)</label><input type="number" id="cfgMax" min="0"></div>
             <div><label for="cfgEsperaMin">Intervalo entre posts: mínimo (minutos)</label><input type="number" id="cfgEsperaMin" min="0.5" step="0.5"></div>
             <div><label for="cfgEsperaMax">Intervalo entre posts: máximo (minutos)</label><input type="number" id="cfgEsperaMax" min="0.5" step="0.5"></div>
             <div><label for="cfgRepetir">Não repetir a mesma oferta por (horas)</label><input type="number" id="cfgRepetir" min="1"></div>
@@ -436,7 +438,9 @@
         <h2>⚙️ Automático</h2>
         <div class="linha" style="justify-content:space-between">
           <div><b>Abrir junto com o Windows</b><div class="dica" style="margin:2px 0 0" id="textoInicializacao"></div></div>
-          <button id="btnInicializacao">Ativar</button>
+          <label class="chave" title="Ligar ou desligar">
+            <input type="checkbox" id="chkInicializacao"><span class="trilho"></span><span id="textoChaveIni">OFF</span>
+          </label>
         </div>
         <h3 class="sub-titulo">O bot já faz sozinho</h3>
         <ul class="feito">
@@ -620,14 +624,11 @@ function preencherForms(c) {
   $('aliTrackingId').value = c.aliTrackingId;
   $('usarMl').checked = c.fontes.includes('mercadolivre');
   $('usarExemplo').checked = c.fontes.includes('exemplo');
-  $('termoTeste').placeholder = c.buscaModo === 'palavras'
-    ? `Palavra para testar (vazio = "${c.palavrasChave[0] || 'celular'}")`
-    : 'Deixe vazio para ver os destaques da loja, ou escreva uma palavra';
 }
 
 function statusLoja(el, l) {
-  if (l.testada) { el.textContent = 'Testada ✓'; el.className = 'pilula verde'; }
-  else if (l.configurada) { el.textContent = 'Falta testar'; el.className = 'pilula amarelo'; }
+  if (l.testada) { el.textContent = 'Funcionando ✓'; el.className = 'pilula verde'; }
+  else if (l.configurada) { el.textContent = 'Falta conferir'; el.className = 'pilula amarelo'; }
   else { el.textContent = 'Sem chaves'; el.className = 'pilula'; }
 }
 
@@ -671,7 +672,7 @@ function render(e) {
   statusLoja($('statusMl'), e.lojas.mercadolivre);
   $('resumoLojas').innerHTML = ['shopee', 'aliexpress', 'mercadolivre'].map((n) => {
     const l = e.lojas[n];
-    const st = l.testada ? '✅ testada' : l.configurada ? '🟡 falta testar' : '⚪ sem chaves';
+    const st = l.testada ? '✅ funcionando' : l.configurada ? '🟡 falta salvar e conferir' : '⚪ sem chaves';
     return `<div class="linha" style="justify-content:space-between;padding:3px 0"><span>${esc(l.titulo)}${l.usar ? '' : ' <span class="dica">(desligada)</span>'}</span><span class="dica" style="margin:0">${st}</span></div>`;
   }).join('');
 
@@ -691,9 +692,9 @@ function render(e) {
 
   // automático
   const ini = e.automacao.inicializacao;
-  $('btnInicializacao').textContent = ini.ligado ? 'Desativar' : 'Ativar';
-  $('btnInicializacao').className = ini.ligado ? '' : 'principal';
-  $('btnInicializacao').disabled = !ini.disponivel;
+  $('chkInicializacao').checked = ini.ligado;
+  $('chkInicializacao').disabled = !ini.disponivel;
+  $('textoChaveIni').textContent = ini.ligado ? 'ON' : 'OFF';
   $('textoInicializacao').textContent = !ini.disponivel
     ? 'Disponível só no Windows.'
     : ini.ligado ? 'Ativado: o bot liga sozinho quando o computador ligar.' : 'O bot liga sozinho (minimizado) quando o computador ligar.';
@@ -720,7 +721,7 @@ function render(e) {
         ${m.erro ? `<div class="dica" style="color:var(--vermelho);margin:0">${esc(m.erro)}</div>` : ''}
         <details data-q="${m.quando}" ${abertos.has(String(m.quando)) ? 'open' : ''}><summary>Ver mensagem</summary><div class="zap">${zap(m.texto)}</div></details>
       </div>`).join('')
-    : '<div class="vazio">Nenhuma mensagem ainda. Clique em "Rodar agora" para fazer uma busca.</div>';
+    : '<div class="vazio">Nenhuma mensagem ainda. Clique em "Buscar ofertas agora" para fazer uma busca.</div>';
 
   $('log').innerHTML = e.log.length
     ? e.log.map((l) => `<div class="${l.nivel === 'erro' ? 'erro' : ''}"><time>${hora(l.quando)}</time>${esc(l.texto)}</div>`).join('')
@@ -767,9 +768,10 @@ $('chkTeste').addEventListener('change', (e) => {
     .then(() => { if (estado) $('chkTeste').checked = estado.config.dryRun; });
 });
 $('btnModoTeste').addEventListener('click', (e) => acao(e.target, () => api('/api/modo-teste', {}), 'Voltou para o modo teste.'));
-$('btnInicializacao').addEventListener('click', (e) => {
-  const ligar = !estado?.automacao.inicializacao.ligado;
-  acao(e.target, () => api('/api/inicializacao', { ligar }), ligar ? 'Pronto: o bot vai abrir junto com o Windows.' : 'Desativado.');
+$('chkInicializacao').addEventListener('change', (e) => {
+  const ligar = e.target.checked;
+  acao(e.target, () => api('/api/inicializacao', { ligar }), ligar ? 'Pronto: o bot vai abrir junto com o Windows.' : 'Desligado.')
+    .then(() => { if (estado) e.target.checked = estado.automacao.inicializacao.ligado; });
 });
 
 function modoBusca() {
@@ -811,46 +813,35 @@ async function salvarLoja(loja) {
   await api('/api/lojas/salvar', { loja, ...camposLoja[loja]() });
   formsCarregados = false;
 }
-document.querySelectorAll('[data-salvar]').forEach((b) => b.addEventListener('click', (e) => acao(e.target, () => salvarLoja(b.dataset.salvar), 'Salvo!')));
+const NOMES_LOJA = { shopee: 'Shopee', aliexpress: 'AliExpress', mercadolivre: 'Mercado Livre', exemplo: 'Ofertas de exemplo' };
 
-document.querySelectorAll('[data-testar]').forEach((b) => b.addEventListener('click', async (e) => {
-  const loja = b.dataset.testar;
-  const nome = { shopee: 'Shopee', aliexpress: 'AliExpress', mercadolivre: 'Mercado Livre', exemplo: 'Exemplo' }[loja];
-  $('resultadoTeste').innerHTML = `<div class="vazio">Buscando na ${nome}...</div>`;
-  $('resultadoTeste').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  e.target.disabled = true;
+// Salvar = guardar as chaves e já conferir se a loja responde (sem enviar nada).
+async function salvarEVerificar(loja, botao) {
+  const caixa = $(`verificacao-${loja}`);
+  botao.disabled = true;
   try {
-    // Salva antes (se você acabou de colar a chave, já testa com ela)
-    if (loja !== 'exemplo') await salvarLoja(loja);
-    const r = await api('/api/lojas/testar', { loja, palavra: $('termoTeste').value });
-    mostrarResultado(nome, r);
-    formsCarregados = false; // a loja pode ter sido ligada automaticamente
-    await atualizar();
+    const campos = camposLoja[loja]();
+    await salvarLoja(loja);
+    if (loja === 'exemplo') return aviso('Salvo!');
+    const info = (await api('/api/estado')).lojas[loja];
+    if (!info.configurada) {
+      caixa.innerHTML = '<div class="status erro">💾 Salvo, mas faltam chaves. Preencha todos os campos para o PromoZap conferir se funciona.</div>';
+      return;
+    }
+    caixa.innerHTML = '<div class="vazio">💾 Salvo. Conferindo se as chaves funcionam...</div>';
+    const r = await api('/api/lojas/testar', { loja, palavra: '', ligar: campos.usar });
+    caixa.innerHTML = r.total > 0
+      ? `<div class="status ok">✅ Funcionando! ${esc(NOMES_LOJA[loja])} respondeu com ${r.total} produtos em ${r.segundos}s.${campos.usar ? '' : ' Marque "Usar nas buscas" para o bot usar esta loja.'}</div>`
+      : `<div class="status erro">⚠️ As chaves foram aceitas, mas não veio nenhum produto agora. Tente de novo daqui a pouco.</div>`;
   } catch (erro) {
-    $('resultadoTeste').innerHTML = `<div class="status erro">❌ ${esc(nome)}: ${esc(erro.message)}</div>`;
+    caixa.innerHTML = `<div class="status erro">❌ Não funcionou: ${esc(erro.message)}</div>`;
   } finally {
-    e.target.disabled = false;
+    botao.disabled = false;
+    formsCarregados = false;
+    await atualizar();
   }
-}));
-
-function mostrarResultado(nome, r) {
-  const ok = r.total > 0;
-  const status = ok
-    ? `✅ ${esc(nome)} está funcionando: ${r.total} produtos ${r.termo ? `para "${esc(r.termo)}"` : 'em destaque'} em ${r.segundos}s. ${r.passam} passam no seu filtro.${nome !== 'Exemplo' ? ' A loja já foi ligada nas buscas.' : ''}`
-    : `⚠️ ${esc(nome)} respondeu, mas não veio nenhum produto ${r.termo ? `para "${esc(r.termo)}"` : 'em destaque'}. Tente uma palavra.`;
-  $('resultadoTeste').innerHTML = `<div class="status ${ok ? 'ok' : 'erro'}">${status}</div>
-    <div class="produtos">${r.ofertas.map((o) => `
-      <div class="produto">
-        ${urlSegura(o.imagem) ? `<img src="${esc(o.imagem)}" alt="" loading="lazy">` : ''}
-        <div class="linha"><span class="tag ${o.passa ? 'passa' : 'fora'}">${o.passa ? 'vai ser enviado' : 'fora do filtro'}</span>
-          ${o.desconto ? `<span class="dica" style="margin:0">${Math.round(o.desconto)}% OFF</span>` : ''}</div>
-        <div class="nome" title="${esc(o.titulo)}">${esc(o.titulo)}</div>
-        <div class="preco">${o.precoOriginal ? `<s>${reais(o.precoOriginal)}</s>` : ''}${reais(o.preco)}</div>
-        <div class="selos">${esc(o.loja)}${o.selos.length ? ' · ' + o.selos.map(esc).join(' · ') : ''}</div>
-        ${urlSegura(o.link) ? `<a href="${esc(o.link)}" target="_blank" rel="noopener">${o.precisaLinkAfiliado ? 'Abrir produto ↗ (o link de afiliado você cola na fila)' : 'Abrir link de afiliado ↗'}</a>` : ''}
-        <details><summary>Ver mensagem</summary><div class="zap">${zap(o.texto)}</div></details>
-      </div>`).join('')}</div>`;
 }
+document.querySelectorAll('[data-salvar]').forEach((b) => b.addEventListener('click', () => salvarEVerificar(b.dataset.salvar, b)));
 
 // ---------- conectar conta do Mercado Livre ----------
 $('btnMlAutorizar').addEventListener('click', (e) => acao(e.target, async () => {
@@ -866,7 +857,7 @@ $('btnMlConcluir').addEventListener('click', (e) => acao(e.target, async () => {
   $('mlColar').hidden = true;
   formsCarregados = false;
   if (!r.renovaSozinho) aviso('Conectado, mas sem renovação automática: marque "offline_access" no app do ML e conecte de novo.', true);
-}, 'Conta do Mercado Livre conectada! Agora clique em "Testar busca".'));
+}, 'Conta do Mercado Livre conectada! Agora clique em "Salvar" para conferir.'));
 
 // ---------- fila do Mercado Livre ----------
 function modoMl() {
@@ -1100,7 +1091,7 @@ function renderEnvio(e) {
         <details><summary>Ver mensagem</summary><div class="zap">${zap(i.texto)}</div></details>
       </div>
     </div>`).join('')
-    : `<div class="vazio">Nada esperando. Quando o bot achar ofertas boas, elas aparecem aqui antes de ir para o canal.${b.ligado ? '' : ' Clique em "Rodar agora" para buscar.'}</div>`;
+    : `<div class="vazio">Nada esperando. Quando o bot achar ofertas boas, elas aparecem aqui antes de ir para o canal.${b.ligado ? '' : ' Clique em "Buscar ofertas agora".'}</div>`;
 }
 
 function idsEnvio() {

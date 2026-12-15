@@ -51,7 +51,7 @@ function cabecalhoAutorizacao(payload) {
 // Sem palavra: a Shopee devolve os mais vendidos de todas as categorias.
 export async function buscarPorPalavra(palavra) {
   if (!configurada()) throw new Error('Preencha o App ID e o Secret da Shopee.');
-  const payload = JSON.stringify({ query: QUERY, variables: { keyword: palavra || null, limit: 20, page: 1 } });
+  const payload = JSON.stringify({ query: QUERY, variables: { keyword: palavra || null, limit: 50, page: 1 } });
   const resp = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: cabecalhoAutorizacao(payload) },

@@ -112,7 +112,7 @@ export async function buscarPorPalavra(palavra) {
     ship_to_country: 'BR',
     sort: 'LAST_VOLUME_DESC',
     page_no: '1',
-    page_size: '20',
+    page_size: '50',
     fields:
       'product_id,product_title,product_main_image_url,target_sale_price,target_original_price,discount,promotion_link,product_detail_url,lastest_volume,evaluate_rate,shop_name',
   });
