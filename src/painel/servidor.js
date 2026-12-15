@@ -10,13 +10,14 @@ import { lerVersao } from '../sistema/versao.js';
 import { buscarOfertas as ofertasDeExemplo } from '../lojas/exemplo.js';
 import { LOJAS, testarLoja } from '../lojas/index.js';
 import { validarLinkAfiliado } from '../lojas/mercadolivre.js';
+import { linkAutorizacao, concluirConexao } from '../lojas/mercadolivre-conta.js';
 import { gerarSelos } from '../bot/selos.js';
 import { filtrarOfertas } from '../bot/filtro.js';
 
 // Campos de chave de cada loja (nome no painel -> campo da configuração)
 const CHAVES = {
   shopee: ['shopeeAppId', 'shopeeSecret'],
-  mercadolivre: ['mlAccessToken', 'mlModo', 'mlMattWord', 'mlMattTool'],
+  mercadolivre: ['mlAccessToken', 'mlAppId', 'mlSecret', 'mlRedirectUri', 'mlModo', 'mlMattWord', 'mlMattTool'],
 };
 
 /** O que falta para liberar o envio de verdade. */
@@ -193,6 +194,15 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
             texto: formatarMensagem(o, { chamadas: config.chamadas, rodape: config.rodape }),
           })),
       };
+    },
+
+    // ---------- Conectar a conta do Mercado Livre ----------
+    'POST /api/ml/autorizar': async () => ({ url: linkAutorizacao() }),
+    'POST /api/ml/conectar': async ({ endereco }) => {
+      const r = await concluirConexao(endereco);
+      atualizarConfig({ lojasTestadas: config.lojasTestadas.filter((n) => n !== 'mercadolivre') });
+      bot.registrarLog(`Conta do Mercado Livre conectada${r.renovaSozinho ? ' (o token renova sozinho)' : ''}.`);
+      return r;
     },
 
     // ---------- Fila do Mercado Livre ----------
