@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { tokenAtual } from './mercadolivre-conta.js';
 
 /**
  * Mercado Livre.
@@ -18,10 +19,30 @@ export const nome = 'mercadolivre';
 export const titulo = 'Mercado Livre';
 
 export function configurada() {
-  return Boolean(config.mercadoLivre.accessToken);
+  return Boolean(config.mercadoLivre.accessToken || config.mercadoLivre.refreshToken);
 }
 
-const BUSCA = 'https://api.mercadolibre.com/sites/MLB/search';
+const API = 'https://api.mercadolibre.com';
+
+/** GET na API do ML com o token (renova e tenta de novo se ele tiver vencido). */
+async function pegar(caminho, { renovou = false } = {}) {
+  const token = await tokenAtual();
+  const resp = await fetch(`${API}${caminho}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (resp.status === 401 && !renovou && config.mercadoLivre.refreshToken) {
+    await tokenAtual({ forcarRenovacao: true });
+    return pegar(caminho, { renovou: true });
+  }
+  if (resp.status === 401) {
+    throw new Error('Token do Mercado Livre inválido ou vencido. Na aba Lojas e afiliados, clique em "Conectar minha conta do ML" de novo.');
+  }
+  const erro = new Error(`Mercado Livre respondeu HTTP ${resp.status}`);
+  erro.status = resp.status;
+  if (!resp.ok) throw erro;
+  return resp.json();
+}
 
 /** Link com os parâmetros de afiliado (modo automático). */
 export function linkAfiliadoAutomatico(link) {
@@ -47,39 +68,97 @@ export function validarLinkAfiliado(texto) {
   return url.toString();
 }
 
-export async function buscarPorPalavra(palavra) {
-  if (!configurada()) throw new Error('Preencha o access token do Mercado Livre.');
-  const url = `${BUSCA}?q=${encodeURIComponent(palavra)}&limit=30`;
-  const resp = await fetch(url, {
-    headers: { Authorization: `Bearer ${config.mercadoLivre.accessToken}` },
-    signal: AbortSignal.timeout(20000),
-  });
-  if (resp.status === 401) throw new Error('Token do Mercado Livre inválido ou vencido (ele vence a cada ~6 h). Gere outro.');
-  if (resp.status === 403) throw new Error('O Mercado Livre recusou a busca (HTTP 403). Confira se o seu app tem permissão de leitura.');
-  if (!resp.ok) throw new Error(`Mercado Livre respondeu HTTP ${resp.status}`);
-  const json = await resp.json();
+const atributo = (lista, id) => lista?.find((a) => a.id === id)?.value_name;
 
+function montarOferta({ id, titulo, marca, preco, precoOriginal, parcelas, frete, lojaOficial, produto, imagem }) {
+  return {
+    id: `ml:${id}`,
+    loja: lojaOficial ? 'Loja Oficial do ML' : 'Mercado Livre',
+    titulo,
+    marca,
+    preco,
+    precoOriginal,
+    desconto: Math.round((1 - preco / precoOriginal) * 100),
+    parcelas,
+    freteGratis: Boolean(frete?.free_shipping),
+    full: frete?.logistic_type === 'fulfillment',
+    lojaOficial: Boolean(lojaOficial),
+    // Modo fila: o link de afiliado é colado por você no painel antes de enviar.
+    precisaLinkAfiliado: config.mercadoLivre.modo !== 'automatico',
+    produto,
+    link: config.mercadoLivre.modo === 'automatico' ? linkAfiliadoAutomatico(produto) : produto,
+    imagem,
+  };
+}
+
+/** Busca comum do ML (/sites/MLB/search). Desde 2025 o ML bloqueia (403) para muitos apps. */
+async function buscaComum(palavra) {
+  const json = await pegar(`/sites/MLB/search?q=${encodeURIComponent(palavra)}&limit=30`);
   return (json.results ?? [])
     .filter((p) => p.original_price && p.original_price > p.price)
     .map((p) => {
       const i = p.installments;
-      return {
-        id: `ml:${p.id}`,
-        loja: p.official_store_id ? 'Loja Oficial do ML' : 'Mercado Livre',
+      return montarOferta({
+        id: p.id,
         titulo: p.title,
-        marca: p.attributes?.find((a) => a.id === 'BRAND')?.value_name,
+        marca: atributo(p.attributes, 'BRAND'),
         preco: p.price,
         precoOriginal: p.original_price,
-        desconto: Math.round((1 - p.price / p.original_price) * 100),
         parcelas: i?.quantity > 1 ? { quantidade: i.quantity, valor: i.amount, semJuros: i.rate === 0 } : undefined,
-        freteGratis: Boolean(p.shipping?.free_shipping),
-        full: p.shipping?.logistic_type === 'fulfillment',
-        lojaOficial: Boolean(p.official_store_id),
-        // Modo fila: o link de afiliado é colado por você no painel antes de enviar.
-        precisaLinkAfiliado: config.mercadoLivre.modo !== 'automatico',
+        frete: p.shipping,
+        lojaOficial: p.official_store_id,
         produto: p.permalink,
-        link: config.mercadoLivre.modo === 'automatico' ? linkAfiliadoAutomatico(p.permalink) : p.permalink,
         imagem: p.thumbnail,
-      };
+      });
     });
+}
+
+/** Plano B: busca no catálogo (/products/search) e pega o anúncio com desconto de cada produto. */
+async function buscaCatalogo(palavra) {
+  const json = await pegar(`/products/search?status=active&site_id=MLB&q=${encodeURIComponent(palavra)}&limit=12`);
+  const ofertas = [];
+  for (const produto of json.results ?? []) {
+    let anuncios;
+    try {
+      anuncios = await pegar(`/products/${produto.id}/items?discount=5-100&limit=10`);
+    } catch {
+      continue; // produto sem anúncio ativo com desconto
+    }
+    const melhor = (anuncios.results ?? [])
+      .filter((a) => a.original_price && a.original_price > a.price)
+      .sort((a, b) => a.price - b.price)[0];
+    if (!melhor) continue;
+    ofertas.push(
+      montarOferta({
+        id: melhor.item_id,
+        titulo: produto.name,
+        marca: atributo(produto.attributes, 'BRAND'),
+        preco: melhor.price,
+        precoOriginal: melhor.original_price,
+        frete: melhor.shipping,
+        lojaOficial: melhor.official_store_id,
+        produto: `https://www.mercadolivre.com.br/p/${produto.id}`,
+        imagem: produto.pictures?.[0]?.url,
+      }),
+    );
+  }
+  return ofertas;
+}
+
+export async function buscarPorPalavra(palavra) {
+  if (!configurada()) throw new Error('Conecte sua conta do Mercado Livre (ou cole um access token).');
+  try {
+    return await buscaComum(palavra);
+  } catch (erro) {
+    if (erro.status !== 403) throw erro;
+    // Busca comum bloqueada para o app: usa o catálogo
+    try {
+      return await buscaCatalogo(palavra);
+    } catch (erro2) {
+      if (erro2.status === 403) {
+        throw new Error('O Mercado Livre bloqueou a busca para o seu app (HTTP 403), tanto na busca comum quanto no catálogo. Me mande um print que a gente vê outro caminho.');
+      }
+      throw erro2;
+    }
+  }
 }

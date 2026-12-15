@@ -237,9 +237,29 @@
 
       <div class="card">
         <div class="loja-cab"><h2>🤝 Mercado Livre</h2><span class="pilula" id="statusMl"></span></div>
-        <p class="dica">Para <b>buscar</b> ofertas: crie um app em <a href="https://developers.mercadolivre.com.br" target="_blank" rel="noopener">developers.mercadolivre.com.br</a> e gere um access token (ele vence a cada ~6 h).</p>
-        <label for="mlAccessToken">Access token</label>
-        <input type="password" id="mlAccessToken" autocomplete="new-password">
+        <p class="dica">Para <b>buscar</b> ofertas o bot precisa da sua conta conectada. É feito uma vez só:</p>
+        <ol class="dica" style="padding-left:18px">
+          <li>Em <a href="https://developers.mercadolivre.com.br/devcenter" target="_blank" rel="noopener">developers.mercadolivre.com.br/devcenter</a>, crie um aplicativo. Em <b>URI de redirect</b> coloque <code>https://www.google.com/</code> e marque os escopos <b>read</b> e <b>offline_access</b>.</li>
+          <li>Copie o <b>App ID</b> e a <b>Secret Key</b> do app para cá.</li>
+          <li>Clique em <b>Conectar minha conta do ML</b>, autorize, e cole aqui o endereço do Google que abrir.</li>
+        </ol>
+        <div id="mlConta" class="status ok" hidden style="padding:8px 10px;border-radius:8px;font-weight:600;margin-bottom:6px"></div>
+        <div class="grade2">
+          <div><label for="mlAppId">App ID</label><input type="text" id="mlAppId" autocomplete="off"></div>
+          <div><label for="mlSecret">Secret Key</label><input type="password" id="mlSecret" autocomplete="new-password"></div>
+        </div>
+        <label for="mlRedirectUri">URI de redirect (igual à do app)</label>
+        <input type="text" id="mlRedirectUri" autocomplete="off">
+        <div class="linha" style="margin-top:10px"><button id="btnMlAutorizar">🔗 Conectar minha conta do ML</button></div>
+        <div id="mlColar" hidden>
+          <label for="mlEndereco">Depois de autorizar, cole aqui o endereço inteiro que apareceu (começa com https://www.google.com/?code=...)</label>
+          <div class="linha"><input type="text" id="mlEndereco" style="flex:1"><button class="principal" id="btnMlConcluir">Concluir</button></div>
+        </div>
+        <details>
+          <summary>Ou cole um access token na mão</summary>
+          <label for="mlAccessToken">Access token (vence a cada ~6 h)</label>
+          <input type="password" id="mlAccessToken" autocomplete="new-password">
+        </details>
         <label>Link de afiliado (o ML não tem API para gerar)</label>
         <div class="modos">
           <label><input type="radio" name="mlModo" value="fila"> <span><b>Fila de aprovação</b> (recomendado): as ofertas vão para a aba "Fila do ML", você gera o link no Gerador de links do ML, cola e aprova. Comissão garantida.</span></label>
@@ -427,6 +447,12 @@ function preencherForms(c) {
   $('mlAccessToken').placeholder = c.mlConfigurado ? '•••••• salvo (deixe vazio para manter)' : '';
   document.querySelectorAll('input[name=mlModo]').forEach((el) => (el.checked = el.value === c.mlModo));
   $('mlMattWord').value = c.mlMattWord;
+  $('mlAppId').value = c.mlAppId;
+  $('mlSecret').value = '';
+  $('mlSecret').placeholder = c.mlSecretSalvo ? '•••••• salvo' : '';
+  $('mlRedirectUri').value = c.mlRedirectUri;
+  $('mlConta').hidden = !c.mlContaConectada;
+  $('mlConta').textContent = '✅ Conta do Mercado Livre conectada. O token renova sozinho.';
   $('mlMattTool').value = c.mlMattTool;
   modoMl();
   $('usarShopee').checked = c.fontes.includes('shopee');
@@ -581,6 +607,9 @@ const camposLoja = {
   shopee: () => ({ shopeeAppId: $('shopeeAppId').value, shopeeSecret: $('shopeeSecret').value, usar: $('usarShopee').checked }),
   mercadolivre: () => ({
     mlAccessToken: $('mlAccessToken').value,
+    mlAppId: $('mlAppId').value,
+    mlSecret: $('mlSecret').value,
+    mlRedirectUri: $('mlRedirectUri').value,
     mlModo: document.querySelector('input[name=mlModo]:checked')?.value || 'fila',
     mlMattWord: $('mlMattWord').value,
     mlMattTool: $('mlMattTool').value,
@@ -632,6 +661,22 @@ function mostrarResultado(nome, r) {
         <details><summary>Ver mensagem</summary><div class="zap">${zap(o.texto)}</div></details>
       </div>`).join('')}</div>`;
 }
+
+// ---------- conectar conta do Mercado Livre ----------
+$('btnMlAutorizar').addEventListener('click', (e) => acao(e.target, async () => {
+  await salvarLoja('mercadolivre');
+  const { url } = await api('/api/ml/autorizar', {});
+  window.open(url, '_blank', 'noopener');
+  $('mlColar').hidden = false;
+  $('mlEndereco').focus();
+}, 'Autorize na aba que abriu e depois cole o endereço aqui.'));
+$('btnMlConcluir').addEventListener('click', (e) => acao(e.target, async () => {
+  const r = await api('/api/ml/conectar', { endereco: $('mlEndereco').value });
+  $('mlEndereco').value = '';
+  $('mlColar').hidden = true;
+  formsCarregados = false;
+  if (!r.renovaSozinho) aviso('Conectado, mas sem renovação automática: marque "offline_access" no app do ML e conecte de novo.', true);
+}, 'Conta do Mercado Livre conectada! Agora clique em "Testar busca".'));
 
 // ---------- fila do Mercado Livre ----------
 function modoMl() {

@@ -66,6 +66,12 @@ export const config = {
   },
   mercadoLivre: {
     accessToken: process.env.MERCADOLIVRE_ACCESS_TOKEN?.trim() || '',
+    // Conexão da conta pelo painel (o bot renova o token sozinho)
+    appId: process.env.MERCADOLIVRE_APP_ID?.trim() || '',
+    secret: process.env.MERCADOLIVRE_SECRET?.trim() || '',
+    redirectUri: process.env.MERCADOLIVRE_REDIRECT_URI?.trim() || 'https://www.google.com/',
+    refreshToken: process.env.MERCADOLIVRE_REFRESH_TOKEN?.trim() || '',
+    tokenExpiraEm: Number(process.env.MERCADOLIVRE_TOKEN_EXPIRA_EM) || 0,
     // "fila" = o bot acha a oferta e você cola o link de afiliado no painel antes de enviar
     // "automatico" = o bot coloca matt_word/matt_tool no link sozinho
     modo: process.env.MERCADOLIVRE_MODO?.trim() === 'automatico' ? 'automatico' : 'fila',
@@ -98,6 +104,11 @@ const CAMPOS = {
   shopeeAppId: ['SHOPEE_APP_ID', 'texto', 'shopee', 'appId'],
   shopeeSecret: ['SHOPEE_SECRET', 'texto', 'shopee', 'secret'],
   mlAccessToken: ['MERCADOLIVRE_ACCESS_TOKEN', 'texto', 'mercadoLivre', 'accessToken'],
+  mlAppId: ['MERCADOLIVRE_APP_ID', 'texto', 'mercadoLivre', 'appId'],
+  mlSecret: ['MERCADOLIVRE_SECRET', 'texto', 'mercadoLivre', 'secret'],
+  mlRedirectUri: ['MERCADOLIVRE_REDIRECT_URI', 'texto', 'mercadoLivre', 'redirectUri'],
+  mlRefreshToken: ['MERCADOLIVRE_REFRESH_TOKEN', 'texto', 'mercadoLivre', 'refreshToken'],
+  mlTokenExpiraEm: ['MERCADOLIVRE_TOKEN_EXPIRA_EM', 'numero', 'mercadoLivre', 'tokenExpiraEm'],
   mlModo: ['MERCADOLIVRE_MODO', 'texto', 'mercadoLivre', 'modo'],
   mlMattWord: ['MERCADOLIVRE_MATT_WORD', 'texto', 'mercadoLivre', 'mattWord'],
   mlMattTool: ['MERCADOLIVRE_MATT_TOOL', 'texto', 'mercadoLivre', 'mattTool'],
@@ -151,6 +162,10 @@ export function configPublica() {
     shopeeConfigurada: Boolean(config.shopee.appId && config.shopee.secret),
     shopeeAppId: config.shopee.appId,
     mlConfigurado: Boolean(config.mercadoLivre.accessToken),
+    mlAppId: config.mercadoLivre.appId,
+    mlSecretSalvo: Boolean(config.mercadoLivre.secret),
+    mlRedirectUri: config.mercadoLivre.redirectUri,
+    mlContaConectada: Boolean(config.mercadoLivre.refreshToken),
     mlModo: config.mercadoLivre.modo,
     mlMattWord: config.mercadoLivre.mattWord,
     mlMattTool: config.mercadoLivre.mattTool,
