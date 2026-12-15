@@ -58,6 +58,8 @@ export const config = {
   chamadas: linhas(process.env.CHAMADAS),
   // Linha extra no fim de toda mensagem (opcional), ex.: ⚠ Preço pode mudar a qualquer momento
   rodape: process.env.RODAPE?.trim() || '',
+  // 'tudo' = categorias variadas e destaques das lojas; 'palavras' = só as palavras-chave
+  buscaModo: process.env.BUSCA_MODO?.trim() === 'palavras' ? 'palavras' : 'tudo',
   palavrasChave: lista(process.env.PALAVRAS_CHAVE, 'fone bluetooth'),
 
   shopee: {
@@ -103,6 +105,7 @@ const CAMPOS = {
   naoRepetirHoras: ['NAO_REPETIR_HORAS', 'numero'],
   fontes: ['FONTES', 'lista'],
   lojasTestadas: ['LOJAS_TESTADAS', 'lista'],
+  buscaModo: ['BUSCA_MODO', 'texto'],
   palavrasChave: ['PALAVRAS_CHAVE', 'lista'],
   chamadas: ['CHAMADAS', 'linhas'],
   rodape: ['RODAPE', 'texto'],
@@ -163,6 +166,7 @@ export function configPublica() {
     naoRepetirHoras: config.naoRepetirHoras,
     fontes: config.fontes,
     lojasTestadas: config.lojasTestadas,
+    buscaModo: config.buscaModo,
     palavrasChave: config.palavrasChave,
     chamadas: config.chamadas,
     chamadasPadrao: CHAMADAS_PADRAO,

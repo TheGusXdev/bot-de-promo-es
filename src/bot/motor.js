@@ -7,6 +7,7 @@ import { formatarMensagem } from './mensagem.js';
 import { HistoricoEnvios } from './historico.js';
 import { gerarSelos } from './selos.js';
 import { FilaAprovacao } from './fila.js';
+import { termosDeTudo } from './categorias.js';
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const MAX_MENSAGENS = 300;
@@ -26,6 +27,7 @@ export class Bot {
     this.log = [];
     this.timer = null;
     this.rodando = false; // true enquanto uma rodada está em andamento
+    this.contadorRodadas = Math.floor(Math.random() * 100); // para girar as categorias
     this.ultimaRodada = null;
     this.proximaRodada = null;
   }
@@ -84,7 +86,9 @@ export class Bot {
       }
 
       this.registrarLog('Buscando promoções...');
-      const ofertas = await buscarTodasAsOfertas(fontes, config.palavrasChave, (texto) => this.registrarLog(texto, 'erro'));
+      const termos = config.buscaModo === 'palavras' ? config.palavrasChave : termosDeTudo(this.contadorRodadas++);
+      if (config.buscaModo !== 'palavras') this.registrarLog(`Buscando de tudo: destaques + ${termos.filter(Boolean).join(', ')}.`);
+      const ofertas = await buscarTodasAsOfertas(fontes, termos, (texto) => this.registrarLog(texto, 'erro'));
       // Guarda o menor preço de tudo o que viu e cria os selos automáticos.
       for (const oferta of ofertas) {
         if (!oferta?.id || !Number.isFinite(oferta.preco)) continue;

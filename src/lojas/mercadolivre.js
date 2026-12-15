@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { categoriaAleatoria } from '../bot/categorias.js';
 import { tokenAtual } from './mercadolivre-conta.js';
 
 /**
@@ -146,6 +147,8 @@ async function buscaCatalogo(palavra) {
 }
 
 export async function buscarPorPalavra(palavra) {
+  // O ML não tem "destaques" sem palavra: usa uma categoria popular qualquer.
+  if (!palavra) palavra = categoriaAleatoria();
   if (!configurada()) throw new Error('Conecte sua conta do Mercado Livre (ou cole um access token).');
   try {
     return await buscaComum(palavra);

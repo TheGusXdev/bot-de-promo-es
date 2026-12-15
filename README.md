@@ -22,7 +22,7 @@ O painel guia você em 4 passos:
 
 1. **Número do WhatsApp**: clique em **Conectar WhatsApp** e leia o QR Code com o celular do bot.
 2. **Canal**: cole o link do seu canal e envie uma mensagem de teste.
-3. **Lojas**: na aba **Lojas e afiliados**, cole suas chaves da Shopee, do AliExpress ou do Mercado Livre e clique em **Testar busca**.
+3. **Lojas**: em **Configurações › Lojas e afiliados**, cole suas chaves da Shopee, do AliExpress ou do Mercado Livre e clique em **Testar busca**.
 4. **Liberar envio**: o PromoZap começa em modo teste. Quando estiver tudo ✅, clique em **🚀 Liberar envio**.
 
 Deixe o computador ligado e a janela do PromoZap aberta. Ele busca e publica sozinho.

@@ -101,6 +101,28 @@
   .produto .preco s { color: var(--suave); font-size: 13px; font-weight: 400; margin-right: 6px; }
   .produto .selos { font-size: 12.5px; color: var(--suave); }
   .produto a { font-size: 13px; color: var(--verde); word-break: break-all; }
+  #aba-inicio.ativa { grid-template-areas: "stats stats" "esq dir"; }
+  #aba-inicio .stats { grid-area: stats; }
+  @media (max-width: 900px) { #aba-inicio.ativa { grid-template-areas: "stats" "esq" "dir"; } }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stats > div { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 12px 16px; }
+  @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
+  .numero-grande.pequeno { font-size: 16px; padding-top: 4px; }
+  .config { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 800px) { .config { grid-template-columns: 1fr; } .submenu { flex-direction: row; flex-wrap: wrap; position: static; } }
+  .submenu { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 120px; }
+  .submenu button { text-align: left; border: 0; background: none; padding: 10px 12px; color: var(--suave); }
+  .submenu button:hover { background: var(--cinza-claro); color: var(--texto); }
+  .submenu button.ativa { background: var(--card); color: var(--texto); box-shadow: inset 3px 0 0 var(--verde), 0 0 0 1px var(--borda); }
+  .sub { display: none; }
+  .sub.ativa { display: block; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 1000px) { .duas { grid-template-columns: 1fr; } }
+  .sub-titulo { font-size: 13px; text-transform: uppercase; letter-spacing: .4px; color: var(--suave); margin: 18px 0 4px; }
+  ul.feito { list-style: none; padding: 0; margin: 6px 0 0; }
+  ul.feito li { padding: 4px 0 4px 24px; position: relative; font-size: 14px; }
+  ul.feito li::before { content: "✔"; color: var(--verde); position: absolute; left: 2px; }
+  @media (max-width: 600px) { .marca small { display: none; } header { padding: 10px 14px 0; } main { padding: 14px; } }
   #aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texto); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 5; }
   #aviso.mostrar { opacity: 1; }
   #aviso.erro { background: var(--vermelho); }
@@ -119,17 +141,22 @@
     <button id="btnLigar" class="principal">Ligar bot</button>
   </div>
   <nav>
-    <button data-aba="painel" class="ativa">Painel</button>
-    <button data-aba="lojas">Lojas e afiliados</button>
-    <button data-aba="fila">Fila do ML <span class="contador" id="badgeFila" hidden></span></button>
-    <button data-aba="mensagens">Texto das mensagens</button>
+    <button data-aba="inicio" class="ativa">🏠 Início</button>
+    <button data-aba="fila" id="navFila">🕓 Fila do ML <span class="contador" id="badgeFila" hidden></span></button>
+    <button data-aba="config">⚙️ Configurações</button>
   </nav>
 </header>
 
 <main>
-  <!-- ======================= ABA PAINEL ======================= -->
-  <section class="aba ativa" id="aba-painel">
-    <div class="coluna">
+  <!-- ======================= ABA INÍCIO ======================= -->
+  <section class="aba ativa" id="aba-inicio">
+    <div class="stats">
+      <div><div class="rotulo">Mensagens enviadas</div><div class="numero-grande" id="totEnviadas">0</div></div>
+      <div><div class="rotulo">Erros</div><div class="numero-grande" id="totErros">0</div></div>
+      <div><div class="rotulo">Última busca</div><div class="numero-grande pequeno" id="ultima">—</div></div>
+      <div><div class="rotulo">Próxima busca</div><div class="numero-grande pequeno" id="proxima">—</div></div>
+    </div>
+    <div class="coluna" style="grid-area:esq">
       <div class="card">
         <h2><span class="passo" id="passo1">1</span> Número do WhatsApp</h2>
         <div id="whatsConteudo"></div>
@@ -138,12 +165,15 @@
       <div class="card">
         <h2><span class="passo" id="passo2">2</span> Canal</h2>
         <div id="canalAtual" class="vazio">Nenhum canal escolhido.</div>
-        <label for="linkCanal">Link do canal</label>
-        <input type="text" id="linkCanal" placeholder="https://whatsapp.com/channel/0029Va...">
-        <p class="dica">No WhatsApp: abra o canal › nome do canal › Compartilhar › Copiar link. O número conectado precisa ser dono ou admin do canal.</p>
-        <div class="linha">
+        <div id="canalForm">
+          <label for="linkCanal">Link do canal</label>
+          <input type="text" id="linkCanal" placeholder="https://whatsapp.com/channel/0029Va...">
+          <p class="dica">No WhatsApp: abra o canal › nome do canal › Compartilhar › Copiar link. O número conectado precisa ser dono ou admin do canal.</p>
+        </div>
+        <div class="linha" style="margin-top:8px">
           <button id="btnCanal" class="principal">Salvar canal</button>
-          <button id="btnTeste">Enviar mensagem de teste</button>
+          <button id="btnTrocarCanal" hidden>Trocar canal</button>
+          <button id="btnTeste">Enviar teste</button>
         </div>
       </div>
 
@@ -151,7 +181,7 @@
         <h2><span class="passo" id="passo3">3</span> Lojas</h2>
         <p class="dica" style="margin-top:0">Cole suas chaves de afiliado e teste se os produtos estão vindo certinho.</p>
         <div id="resumoLojas"></div>
-        <button data-ir="lojas" style="margin-top:8px">Abrir "Lojas e afiliados"</button>
+        <button data-ir="config/lojas" style="margin-top:8px">Configurar lojas</button>
       </div>
 
       <div class="card">
@@ -164,48 +194,9 @@
         </div>
       </div>
 
-      <div class="card">
-        <h2>O que buscar</h2>
-        <form id="formBusca">
-          <label for="cfgPalavras">Palavras-chave (separe por vírgula)</label>
-          <input type="text" id="cfgPalavras" placeholder="fone bluetooth, air fryer">
-          <div class="grade2">
-            <div><label for="cfgDesconto">Desconto mínimo (%)</label><input type="number" id="cfgDesconto" min="0" max="100"></div>
-            <div><label for="cfgPreco">Preço máximo (0 = sem)</label><input type="number" id="cfgPreco" min="0"></div>
-            <div><label for="cfgIntervalo">Buscar a cada (min)</label><input type="number" id="cfgIntervalo" min="5"></div>
-            <div><label for="cfgMax">Máx. por rodada</label><input type="number" id="cfgMax" min="1" max="20"></div>
-          </div>
-          <details>
-            <summary>Avançado</summary>
-            <div class="grade2">
-              <div><label for="cfgEspera">Pausa entre posts (s)</label><input type="number" id="cfgEspera" min="5"></div>
-              <div><label for="cfgRepetir">Não repetir por (horas)</label><input type="number" id="cfgRepetir" min="1"></div>
-            </div>
-          </details>
-          <div class="linha" style="margin-top:14px"><button type="submit" class="principal">Salvar</button></div>
-        </form>
-      </div>
     </div>
 
-    <div class="coluna">
-      <div class="card">
-        <h2>⚙️ Automático</h2>
-        <div class="linha" style="justify-content:space-between">
-          <div><b>Abrir junto com o Windows</b><div class="dica" style="margin:2px 0 0" id="textoInicializacao"></div></div>
-          <button id="btnInicializacao">Ativar</button>
-        </div>
-        <p class="dica" style="margin:12px 0 0">✔ Busca e publica sozinho no intervalo escolhido · ✔ Reconecta o WhatsApp se cair · ✔ Selos automáticos (frete grátis, FULL, menor preço...) · ✔ Atualiza sozinho ao abrir <span id="versao"></span></p>
-      </div>
-
-      <div class="card">
-        <div class="resumo">
-          <div><div class="rotulo">Mensagens enviadas</div><div class="numero-grande" id="totEnviadas">0</div></div>
-          <div><div class="rotulo">Erros</div><div class="numero-grande" id="totErros">0</div></div>
-          <div><div class="rotulo">Última busca</div><div class="numero-grande" id="ultima" style="font-size:16px">—</div></div>
-          <div><div class="rotulo">Próxima busca</div><div class="numero-grande" id="proxima" style="font-size:16px">—</div></div>
-        </div>
-      </div>
-
+    <div class="coluna" style="grid-area:dir">
       <div class="card">
         <h2>Mensagens</h2>
         <div id="mensagens"></div>
@@ -218,8 +209,17 @@
     </div>
   </section>
 
-  <!-- ======================= ABA LOJAS ======================= -->
-  <section class="aba larga" id="aba-lojas">
+  <!-- ======================= ABA CONFIGURAÇÕES ======================= -->
+  <section class="aba larga" id="aba-config">
+    <div class="config">
+      <aside class="submenu">
+        <button data-sub="lojas">🛍️ Lojas e afiliados</button>
+        <button data-sub="busca">🔎 Busca e filtros</button>
+        <button data-sub="mensagens">💬 Texto das mensagens</button>
+        <button data-sub="automatico">⚙️ Automático</button>
+      </aside>
+      <div>
+        <div class="sub" id="sub-lojas">
     <div class="lojas">
       <div class="card">
         <div class="loja-cab"><h2>🛍️ Shopee</h2><span class="pilula" id="statusShopee"></span></div>
@@ -315,22 +315,37 @@
       <div class="linha">
         <input type="text" id="termoTeste" placeholder="Palavra para testar (ex.: fone bluetooth)" style="flex:1;min-width:220px">
       </div>
-      <p class="dica">Escolha a palavra e clique em "Testar busca" na loja. Nada é enviado: você só vê o que a loja devolveu e como a mensagem ficaria.</p>
+      <p class="dica">Clique em "Testar busca" na loja. Com o campo vazio você vê os destaques; com uma palavra, só aquele produto. Nada é enviado: você só vê o que a loja devolveu e como a mensagem ficaria.</p>
       <div id="resultadoTeste"><div class="vazio">Nenhum teste ainda.</div></div>
     </div>
-  </section>
-
-  <!-- ======================= ABA FILA DO ML ======================= -->
-  <section class="aba larga" id="aba-fila">
-    <div class="card">
-      <h2>🕓 Fila do Mercado Livre</h2>
-      <p class="dica" style="margin-top:0">O bot achou estas ofertas. Para cada uma: <b>1)</b> clique em "Copiar link do produto", <b>2)</b> abra o Gerador de links no seu painel de afiliado do ML (<a href="https://www.mercadolivre.com.br/l/afiliados-gerar-link" target="_blank" rel="noopener">como usar</a>) e gere o seu link, <b>3)</b> cole aqui e clique em "Aprovar e enviar". Ofertas com mais de 24 h saem da fila sozinhas (o preço pode ter mudado).</p>
-      <div id="listaFila"></div>
-    </div>
-  </section>
-
-  <!-- ======================= ABA MENSAGENS ======================= -->
-  <section class="aba" id="aba-mensagens">
+        </div>
+        <div class="sub" id="sub-busca">
+      <div class="card">
+        <h2>🔎 O que buscar</h2>
+        <form id="formBusca">
+          <div class="modos">
+            <label><input type="radio" name="buscaModo" value="tudo"> <span><b>De tudo</b> (recomendado): a cada rodada o bot passa por categorias diferentes (celular, casa, beleza, moda, pet...) e pega também os mais vendidos de cada loja.</span></label>
+            <label><input type="radio" name="buscaModo" value="palavras"> <span><b>Só o que eu escolher</b>: busca apenas as palavras-chave abaixo.</span></label>
+          </div>
+          <div id="campoPalavras">
+            <label for="cfgPalavras">Palavras-chave (separe por vírgula)</label>
+            <input type="text" id="cfgPalavras" placeholder="fone bluetooth, air fryer">
+          </div>
+          <h3 class="sub-titulo">Filtros</h3>
+          <div class="grade2">
+            <div><label for="cfgDesconto">Desconto mínimo (%)</label><input type="number" id="cfgDesconto" min="0" max="100"></div>
+            <div><label for="cfgPreco">Preço máximo (0 = sem limite)</label><input type="number" id="cfgPreco" min="0"></div>
+            <div><label for="cfgIntervalo">Buscar a cada (minutos)</label><input type="number" id="cfgIntervalo" min="5"></div>
+            <div><label for="cfgMax">Máximo de posts por rodada</label><input type="number" id="cfgMax" min="1" max="20"></div>
+            <div><label for="cfgEspera">Pausa entre posts (segundos)</label><input type="number" id="cfgEspera" min="5"></div>
+            <div><label for="cfgRepetir">Não repetir a mesma oferta por (horas)</label><input type="number" id="cfgRepetir" min="1"></div>
+          </div>
+          <div class="linha" style="margin-top:16px"><button type="submit" class="principal">Salvar</button></div>
+        </form>
+      </div>
+        </div>
+        <div class="sub" id="sub-mensagens">
+          <div class="duas">
     <div class="card">
       <h2>Texto das mensagens</h2>
       <label for="cfgChamadas">Chamadas (uma por linha; o bot sorteia uma para cada oferta)</label>
@@ -348,7 +363,38 @@
       <h2>Como fica no WhatsApp</h2>
       <div id="previa"><div class="vazio">Clique em "Ver exemplo".</div></div>
     </div>
+          </div>
+        </div>
+        <div class="sub" id="sub-automatico">
+      <div class="card">
+        <h2>⚙️ Automático</h2>
+        <div class="linha" style="justify-content:space-between">
+          <div><b>Abrir junto com o Windows</b><div class="dica" style="margin:2px 0 0" id="textoInicializacao"></div></div>
+          <button id="btnInicializacao">Ativar</button>
+        </div>
+        <h3 class="sub-titulo">O bot já faz sozinho</h3>
+        <ul class="feito">
+          <li>Busca e publica no intervalo que você escolheu em "Busca e filtros"</li>
+          <li>Reconecta o WhatsApp se a conexão cair</li>
+          <li>Coloca selos automáticos (frete grátis, FULL, menor preço, loja oficial...)</li>
+          <li>Não repete a mesma oferta e alterna entre lojas e categorias</li>
+          <li>Atualiza o PromoZap sozinho toda vez que você abre <span id="versao" class="dica"></span></li>
+        </ul>
+      </div>
+        </div>
+      </div>
+    </div>
   </section>
+
+  <!-- ======================= ABA FILA DO ML ======================= -->
+  <section class="aba larga" id="aba-fila">
+    <div class="card">
+      <h2>🕓 Fila do Mercado Livre</h2>
+      <p class="dica" style="margin-top:0">O bot achou estas ofertas. Para cada uma: <b>1)</b> clique em "Copiar link do produto", <b>2)</b> abra o Gerador de links no seu painel de afiliado do ML (<a href="https://www.mercadolivre.com.br/l/afiliados-gerar-link" target="_blank" rel="noopener">como usar</a>) e gere o seu link, <b>3)</b> cole aqui e clique em "Aprovar e enviar". Ofertas com mais de 24 h saem da fila sozinhas (o preço pode ter mudado).</p>
+      <div id="listaFila"></div>
+    </div>
+  </section>
+
 </main>
 <div id="aviso"></div>
 
@@ -367,16 +413,29 @@ const urlSegura = (u) => /^https?:\/\//i.test(u || '') ? u : '';
 let estado = null;
 let formsCarregados = false;
 let whatsRenderizado = '';
+let trocandoCanal = false;
 
 // ---------- abas ----------
-function abrirAba(nome) {
+// Endereços: #inicio, #fila, #config/lojas, #config/busca, #config/mensagens, #config/automatico
+let subAtual = 'lojas';
+function abrirAba(destino) {
+  let [nome, sub] = String(destino).split('/');
+  // nomes antigos
+  if (['lojas', 'mensagens'].includes(nome)) { sub = nome; nome = 'config'; }
+  if (!document.getElementById(`aba-${nome}`)) nome = 'inicio';
+  if (nome === 'config' && document.getElementById(`sub-${sub}`)) subAtual = sub;
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === nome));
   document.querySelectorAll('.aba').forEach((a) => a.classList.toggle('ativa', a.id === `aba-${nome}`));
-  history.replaceState(null, '', `#${nome}`);
+  document.querySelectorAll('.submenu button').forEach((b) => b.classList.toggle('ativa', b.dataset.sub === subAtual));
+  document.querySelectorAll('.sub').forEach((el) => el.classList.toggle('ativa', el.id === `sub-${subAtual}`));
+  history.replaceState(null, '', nome === 'config' ? `#config/${subAtual}` : `#${nome}`);
+  window.scrollTo({ top: 0 });
 }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.aba)));
+document.querySelectorAll('.submenu button').forEach((b) => b.addEventListener('click', () => abrirAba(`config/${b.dataset.sub}`)));
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.ir)));
-if (['lojas', 'fila', 'mensagens'].includes(location.hash.slice(1))) abrirAba(location.hash.slice(1));
+abrirAba(location.hash.slice(1) || 'inicio');
+window.addEventListener('hashchange', () => abrirAba(location.hash.slice(1)));
 
 function aviso(texto, erro = false) {
   const el = $('aviso');
@@ -452,6 +511,8 @@ function renderWhats(w) {
 // ---------- formulários (preenchidos uma vez, para não apagar o que você digita) ----------
 function preencherForms(c) {
   $('cfgPalavras').value = c.palavrasChave.join(', ');
+  document.querySelectorAll('input[name=buscaModo]').forEach((el) => (el.checked = el.value === c.buscaModo));
+  modoBusca();
   $('cfgDesconto').value = c.descontoMinimo;
   $('cfgPreco').value = c.precoMaximo;
   $('cfgIntervalo').value = c.intervaloMinutos;
@@ -483,7 +544,9 @@ function preencherForms(c) {
   $('aliTrackingId').value = c.aliTrackingId;
   $('usarMl').checked = c.fontes.includes('mercadolivre');
   $('usarExemplo').checked = c.fontes.includes('exemplo');
-  if (!$('termoTeste').value) $('termoTeste').value = c.palavrasChave[0] || '';
+  $('termoTeste').placeholder = c.buscaModo === 'palavras'
+    ? `Palavra para testar (vazio = "${c.palavrasChave[0] || 'celular'}")`
+    : 'Deixe vazio para ver os destaques da loja, ou escreva uma palavra';
 }
 
 function statusLoja(el, l) {
@@ -518,6 +581,11 @@ function render(e) {
   $('canalAtual').innerHTML = c.canalJid ? `Publicando em: <b>${esc(c.canalNome || c.canalJid)}</b>` : 'Nenhum canal escolhido.';
   $('canalAtual').className = c.canalJid ? '' : 'vazio';
   $('btnCanal').disabled = !lib.numero;
+  // Com canal escolhido, o formulário fica escondido até clicar em "Trocar canal".
+  const mostrarFormCanal = !c.canalJid || trocandoCanal;
+  $('canalForm').hidden = !mostrarFormCanal;
+  $('btnCanal').hidden = !mostrarFormCanal;
+  $('btnTrocarCanal').hidden = mostrarFormCanal;
   $('btnTeste').disabled = !lib.numero || !c.canalJid;
   renderWhats(w);
 
@@ -601,8 +669,10 @@ $('btnRodar').addEventListener('click', (e) => acao(e.target, () => api('/api/bo
 $('btnCanal').addEventListener('click', (e) => acao(e.target, async () => {
   const canal = await api('/api/canal', { link: $('linkCanal').value });
   $('linkCanal').value = '';
+  trocandoCanal = false;
   aviso(`Canal "${canal.nome}" salvo!`);
 }));
+$('btnTrocarCanal').addEventListener('click', () => { trocandoCanal = true; render(estado); $('linkCanal').focus(); });
 $('btnTeste').addEventListener('click', (e) => acao(e.target, () => api('/api/canal/teste', {}), 'Mensagem de teste enviada. Confira o canal!'));
 $('btnLiberar').addEventListener('click', (e) => {
   if (confirm('Liberar o envio? A partir de agora o bot publica as promoções no canal de verdade.')) {
@@ -615,9 +685,14 @@ $('btnInicializacao').addEventListener('click', (e) => {
   acao(e.target, () => api('/api/inicializacao', { ligar }), ligar ? 'Pronto: o bot vai abrir junto com o Windows.' : 'Desativado.');
 });
 
+function modoBusca() {
+  $('campoPalavras').hidden = document.querySelector('input[name=buscaModo]:checked')?.value !== 'palavras';
+}
+document.querySelectorAll('input[name=buscaModo]').forEach((el) => el.addEventListener('change', modoBusca));
 $('formBusca').addEventListener('submit', (ev) => {
   ev.preventDefault();
   acao(ev.submitter, () => api('/api/config', {
+    buscaModo: document.querySelector('input[name=buscaModo]:checked')?.value || 'tudo',
     palavrasChave: $('cfgPalavras').value,
     descontoMinimo: $('cfgDesconto').value,
     precoMaximo: $('cfgPreco').value,
@@ -673,8 +748,8 @@ document.querySelectorAll('[data-testar]').forEach((b) => b.addEventListener('cl
 function mostrarResultado(nome, r) {
   const ok = r.total > 0;
   const status = ok
-    ? `✅ ${esc(nome)} está funcionando: ${r.total} produtos para "${esc(r.termo)}" em ${r.segundos}s. ${r.passam} passam no seu filtro.${nome !== 'Exemplo' ? ' A loja já foi ligada nas buscas.' : ''}`
-    : `⚠️ ${esc(nome)} respondeu, mas não veio nenhum produto para "${esc(r.termo)}". Tente outra palavra.`;
+    ? `✅ ${esc(nome)} está funcionando: ${r.total} produtos ${r.termo ? `para "${esc(r.termo)}"` : 'em destaque'} em ${r.segundos}s. ${r.passam} passam no seu filtro.${nome !== 'Exemplo' ? ' A loja já foi ligada nas buscas.' : ''}`
+    : `⚠️ ${esc(nome)} respondeu, mas não veio nenhum produto ${r.termo ? `para "${esc(r.termo)}"` : 'em destaque'}. Tente uma palavra.`;
   $('resultadoTeste').innerHTML = `<div class="status ${ok ? 'ok' : 'erro'}">${status}</div>
     <div class="produtos">${r.ofertas.map((o) => `
       <div class="produto">
@@ -714,6 +789,8 @@ document.querySelectorAll('input[name=mlModo]').forEach((el) => el.addEventListe
 
 let filaRenderizada = '';
 function renderFila(fila) {
+  // A aba da fila só aparece quando o Mercado Livre está em uso (ou tem algo nela).
+  $('navFila').hidden = !fila.length && !estado?.config.fontes.includes('mercadolivre');
   $('badgeFila').hidden = !fila.length;
   $('badgeFila').textContent = fila.length;
   // Só redesenha quando a lista muda, para não apagar o link que você está colando.

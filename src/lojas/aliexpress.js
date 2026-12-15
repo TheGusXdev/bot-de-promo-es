@@ -103,8 +103,9 @@ export function montarOferta(p) {
 
 export async function buscarPorPalavra(palavra) {
   if (!configurada()) throw new Error('Preencha o App Key, o App Secret e o Tracking ID do AliExpress.');
-  const result = await chamar('aliexpress.affiliate.product.query', {
-    keywords: palavra,
+  // Sem palavra: produtos em destaque (hot products) de todas as categorias.
+  const result = await chamar(palavra ? 'aliexpress.affiliate.product.query' : 'aliexpress.affiliate.hotproduct.query', {
+    keywords: palavra || undefined,
     tracking_id: config.aliexpress.trackingId,
     target_currency: 'BRL',
     target_language: 'PT',
