@@ -40,6 +40,9 @@ const PAGINA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.ht
  * Painel web local (só abre no seu computador: http://localhost:3000).
  * Serve a página e uma pequena API que o painel usa para controlar o bot.
  */
+// Resultados da última busca da aba Produtos (para enviar sem confiar no que vem do navegador)
+const ultimaBusca = new Map();
+
 export function iniciarPainel({ bot, whatsapp, porta }) {
   const rotas = {
     'GET /api/estado': async () => ({
@@ -208,6 +211,77 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     },
 
     // ---------- Fila do Mercado Livre ----------
+    // ---------- Produtos: busca personalizada ----------
+    'POST /api/produtos/buscar': async ({ termo }) => {
+      const busca = String(termo ?? '').trim();
+      if (!busca) throw new Error('Digite o que você quer procurar.');
+      const reais = Object.values(LOJAS).filter((l) => !l.soTeste && l.configurada());
+      const lojas = reais.length ? reais : [LOJAS.exemplo];
+      const inicio = Date.now();
+      const resultados = await Promise.allSettled(lojas.map((l) => testarLoja(l.nome, busca)));
+      const erros = [];
+      ultimaBusca.clear();
+      const ofertas = [];
+      resultados.forEach((r, i) => {
+        if (r.status === 'rejected') return erros.push({ loja: lojas[i].titulo, erro: r.reason.message });
+        for (const o of r.value) {
+          if (!o?.id || !Number.isFinite(o.preco)) continue;
+          const menorPrecoAnterior = bot.historico.registrarPreco(o.id, o.preco);
+          o.avisos = [...gerarSelos(o, { menorPrecoAnterior }), ...(o.avisos ?? [])];
+          o.lojaNome = lojas[i].nome;
+          ultimaBusca.set(o.id, o);
+          ofertas.push(o);
+        }
+      });
+      bot.registrarLog(`Busca de produtos "${busca}": ${ofertas.length} resultados.`);
+      return {
+        termo: busca,
+        exemplo: !reais.length,
+        segundos: ((Date.now() - inicio) / 1000).toFixed(1),
+        erros,
+        ofertas: ofertas.map((o) => ({
+          id: o.id,
+          lojaNome: o.lojaNome,
+          lojaTitulo: LOJAS[o.lojaNome].titulo,
+          loja: o.loja,
+          titulo: o.titulo,
+          preco: o.preco,
+          precoOriginal: o.precoOriginal,
+          desconto: o.desconto || 0,
+          vendidos: o.vendidos || 0,
+          imagem: o.imagem,
+          link: o.link,
+          produto: o.produto || o.link,
+          precisaLinkAfiliado: Boolean(o.precisaLinkAfiliado),
+          selos: o.avisos,
+          texto: formatarMensagem(o, { chamadas: config.chamadas, rodape: config.rodape }),
+        })),
+      };
+    },
+    // destino: 'texto' (só monta a mensagem), 'pessoa' (manda pelo bot para um número) ou 'canal'
+    'POST /api/produtos/enviar': async ({ id, destino, numero, link }) => {
+      const original = ultimaBusca.get(id);
+      if (!original) throw new Error('Essa oferta não está mais na lista. Faça a busca de novo.');
+      let oferta = original;
+      if (original.precisaLinkAfiliado && String(link ?? '').trim()) {
+        oferta = { ...original, link: validarLinkAfiliado(link), precisaLinkAfiliado: false };
+      }
+      const texto = formatarMensagem(oferta, { chamadas: config.chamadas, rodape: config.rodape });
+      if (destino === 'texto') return { texto, link: oferta.link };
+      if (LOJAS[original.lojaNome]?.soTeste) throw new Error('Esta é uma oferta de exemplo (falsa): não dá para enviar.');
+      if (oferta.precisaLinkAfiliado) throw new Error('Cole seu link de afiliado do Mercado Livre antes de enviar.');
+      if (destino === 'pessoa') {
+        await whatsapp.enviarParaPessoa(numero, texto, oferta.imagem);
+        bot.registrarLog(`Oferta enviada para ${String(numero).replace(/\D/g, '')}: ${oferta.titulo}`);
+        return { texto };
+      }
+      if (destino === 'canal') {
+        await bot.postarNoCanal(oferta);
+        return { texto };
+      }
+      throw new Error('Destino desconhecido.');
+    },
+
     'POST /api/fila/aprovar': async ({ id, link }) => bot.aprovarDaFila(id, validarLinkAfiliado(link)),
     'POST /api/fila/descartar': async ({ id }) => bot.descartarDaFila(id),
 

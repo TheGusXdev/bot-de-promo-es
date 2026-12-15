@@ -125,6 +125,17 @@
   ul.feito li { padding: 4px 0 4px 24px; position: relative; font-size: 14px; }
   ul.feito li::before { content: "✔"; color: var(--verde); position: absolute; left: 2px; }
   @media (max-width: 600px) { .marca small { display: none; } header { padding: 10px 14px 0; } main { padding: 14px; } }
+  select { font: inherit; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; }
+  .filtros-produtos { margin-top: 14px; gap: 12px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin: 0; padding: 5px 10px; border: 1px solid var(--borda); border-radius: 999px; background: #fff; cursor: pointer; }
+  .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .acoes button { padding: 6px 8px; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acoes a { align-self: center; text-align: center; }
+  .produto .envio[hidden] { display: none; }
+  .produto .envio { display: flex; gap: 6px; margin-top: 4px; }
+  .produto .envio input { padding: 6px 8px; font-size: 13px; }
+  .produto .afiliado-ml { font-size: 12.5px; }
+  .produto .afiliado-ml input { padding: 6px 8px; font-size: 13px; margin-top: 4px; }
   #aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texto); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 5; }
   #aviso.mostrar { opacity: 1; }
   #aviso.erro { background: var(--vermelho); }
@@ -144,6 +155,7 @@
   </div>
   <nav>
     <button data-aba="inicio" class="ativa">🏠 Início</button>
+    <button data-aba="produtos">🔎 Produtos</button>
     <button data-aba="fila" id="navFila">🕓 Fila do ML <span class="contador" id="badgeFila" hidden></span></button>
     <button data-aba="config">⚙️ Configurações</button>
   </nav>
@@ -205,6 +217,30 @@
       </div>
 
     </div>
+  </section>
+
+  <!-- ======================= ABA PRODUTOS ======================= -->
+  <section class="aba larga" id="aba-produtos">
+    <div class="card">
+      <h2>🔎 Buscar produtos</h2>
+      <p class="dica" style="margin-top:0">Alguém pediu um produto? Procure aqui em todas as suas lojas de uma vez, compare os preços e mande a oferta com o seu link de afiliado.</p>
+      <form id="formProdutos" class="linha">
+        <input type="text" id="termoProduto" placeholder="Ex.: iphone 13, air fryer 5l, tênis nike" style="flex:1;min-width:240px" autocomplete="off">
+        <button type="submit" class="principal" id="btnBuscarProduto">Buscar</button>
+      </form>
+      <div class="linha filtros-produtos" id="barraProdutos" hidden>
+        <label for="ordemProdutos" style="margin:0">Ordenar por</label>
+        <select id="ordemProdutos">
+          <option value="desconto">Maior desconto</option>
+          <option value="menor">Menor preço</option>
+          <option value="maior">Maior preço</option>
+          <option value="vendidos">Mais vendidos</option>
+        </select>
+        <span id="filtroLojasProdutos" class="linha"></span>
+        <span id="resumoProdutos" class="dica" style="margin:0 0 0 auto"></span>
+      </div>
+    </div>
+    <div id="resultadoProdutos" style="margin-top:20px"></div>
   </section>
 
   <!-- ======================= ABA CONFIGURAÇÕES ======================= -->
@@ -839,6 +875,135 @@ function renderFila(fila) {
   }));
   document.querySelectorAll('[data-descartar]').forEach((b) => b.addEventListener('click', (e) => acao(e.target, () => api('/api/fila/descartar', { id: b.dataset.descartar }), 'Descartada.')));
 }
+
+// ---------- produtos: busca personalizada ----------
+let produtos = null;
+const lojasOcultas = new Set();
+
+$('formProdutos').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const termo = $('termoProduto').value.trim();
+  if (!termo) return aviso('Digite o que você quer procurar.', true);
+  $('btnBuscarProduto').disabled = true;
+  $('resultadoProdutos').innerHTML = '<div class="card vazio">Procurando em todas as lojas...</div>';
+  try {
+    produtos = await api('/api/produtos/buscar', { termo });
+    lojasOcultas.clear();
+    renderProdutos();
+  } catch (e) {
+    $('resultadoProdutos').innerHTML = `<div class="card"><div class="status erro">❌ ${esc(e.message)}</div></div>`;
+  } finally {
+    $('btnBuscarProduto').disabled = false;
+  }
+});
+$('ordemProdutos').addEventListener('change', () => renderProdutos());
+
+function renderProdutos() {
+  if (!produtos) return;
+  const r = produtos;
+  $('barraProdutos').hidden = !r.ofertas.length;
+  const lojas = [...new Map(r.ofertas.map((o) => [o.lojaNome, o.lojaTitulo])).entries()];
+  $('filtroLojasProdutos').innerHTML = lojas.length > 1 ? lojas.map(([n, t]) =>
+    `<label class="chip"><input type="checkbox" data-filtro-loja="${esc(n)}" ${lojasOcultas.has(n) ? '' : 'checked'}> ${esc(t)}</label>`).join('') : '';
+  document.querySelectorAll('[data-filtro-loja]').forEach((el) => el.addEventListener('change', () => {
+    el.checked ? lojasOcultas.delete(el.dataset.filtroLoja) : lojasOcultas.add(el.dataset.filtroLoja);
+    renderProdutos();
+  }));
+
+  const ordem = $('ordemProdutos').value;
+  const lista = r.ofertas.filter((o) => !lojasOcultas.has(o.lojaNome)).sort((a, b) =>
+    ordem === 'menor' ? a.preco - b.preco
+    : ordem === 'maior' ? b.preco - a.preco
+    : ordem === 'vendidos' ? b.vendidos - a.vendidos
+    : b.desconto - a.desconto);
+  $('resumoProdutos').textContent = `${lista.length} de ${r.ofertas.length} resultados · ${r.segundos}s`;
+
+  const avisos = [
+    r.exemplo ? '<div class="status erro">🧪 Nenhuma loja com chaves ainda: estes são produtos de exemplo. Configure as lojas em Configurações › Lojas e afiliados.</div>' : '',
+    ...r.erros.map((e) => `<div class="status erro">⚠️ ${esc(e.loja)}: ${esc(e.erro)}</div>`),
+  ].join('');
+  if (!lista.length) {
+    $('resultadoProdutos').innerHTML = `<div class="card resultado" style="margin-top:0">${avisos}<div class="vazio">Nenhum produto encontrado para "${esc(r.termo)}". Tente outras palavras.</div></div>`;
+    return;
+  }
+  $('resultadoProdutos').innerHTML = `${avisos ? `<div class="resultado" style="margin-top:0">${avisos}</div>` : ''}
+    <div class="produtos">${lista.map((o) => `
+      <div class="produto card" style="padding:12px" data-produto="${esc(o.id)}">
+        ${urlSegura(o.imagem) ? `<img src="${esc(o.imagem)}" alt="" loading="lazy">` : ''}
+        <div class="linha"><span class="tag passa">${esc(o.lojaTitulo)}</span>
+          ${o.desconto ? `<span class="tag teste">${Math.round(o.desconto)}% OFF</span>` : ''}
+          ${o.vendidos ? `<span class="dica" style="margin:0">${o.vendidos.toLocaleString('pt-BR')} vendidos</span>` : ''}</div>
+        <div class="nome" title="${esc(o.titulo)}">${esc(o.titulo)}</div>
+        <div class="preco">${o.precoOriginal ? `<s>${reais(o.precoOriginal)}</s>` : ''}${reais(o.preco)}</div>
+        ${o.selos.length ? `<div class="selos">${o.selos.map(esc).join(' · ')}</div>` : ''}
+        ${o.precisaLinkAfiliado ? `<div class="afiliado-ml dica" style="margin:0">Mercado Livre: gere seu link no Gerador de links e cole aqui para ganhar comissão.
+          <input type="text" data-link-ml placeholder="https://mercadolivre.com/sec/..."></div>` : ''}
+        <div class="acoes">
+          <button data-acao="link" title="${o.precisaLinkAfiliado ? 'Copia o link do produto' : 'Copia o seu link de afiliado'}">📋 Copiar link</button>
+          <button data-acao="mensagem" title="Copia a mensagem pronta, com o link">💬 Copiar texto</button>
+          <button data-acao="meuzap" title="Abre o seu WhatsApp com a mensagem pronta para você escolher o contato">📲 Meu Zap</button>
+          <button data-acao="bot" title="O número do bot manda para a pessoa">🤖 Pelo bot</button>
+          <button data-acao="canal">📢 No canal</button>
+          ${urlSegura(o.produto) ? `<a href="${esc(o.produto)}" target="_blank" rel="noopener" >Abrir na loja ↗</a>` : ''}
+        </div>
+        <div class="envio" hidden>
+          <input type="tel" placeholder="Número da pessoa (DDD + número)" style="flex:1">
+          <button class="principal" data-acao="bot-enviar">Enviar</button>
+        </div>
+        <details><summary>Ver mensagem</summary><div class="zap">${zap(o.texto)}</div></details>
+      </div>`).join('')}</div>`;
+}
+
+async function copiar(texto, ok) {
+  try { await navigator.clipboard.writeText(texto); aviso(ok); }
+  catch { prompt('Copie:', texto); }
+}
+
+$('resultadoProdutos').addEventListener('click', async (ev) => {
+  const botao = ev.target.closest('[data-acao]');
+  if (!botao) return;
+  const card = botao.closest('[data-produto]');
+  const id = card.dataset.produto;
+  const oferta = produtos.ofertas.find((o) => o.id === id);
+  const linkMl = card.querySelector('[data-link-ml]')?.value.trim() || '';
+  const pedir = (destino, extra = {}) => api('/api/produtos/enviar', { id, destino, link: linkMl, ...extra });
+  const acaoBotao = botao.dataset.acao;
+
+  if (acaoBotao === 'bot') {
+    const caixa = card.querySelector('.envio');
+    caixa.hidden = !caixa.hidden;
+    if (!caixa.hidden) caixa.querySelector('input').focus();
+    return;
+  }
+  botao.disabled = true;
+  try {
+    if (acaoBotao === 'link') {
+      const { link } = await pedir('texto');
+      await copiar(link, oferta.precisaLinkAfiliado && !linkMl ? 'Link do produto copiado (ainda sem o seu link de afiliado).' : 'Link copiado!');
+    } else if (acaoBotao === 'mensagem') {
+      const { texto } = await pedir('texto');
+      await copiar(texto, 'Mensagem copiada! É só colar na conversa.');
+    } else if (acaoBotao === 'meuzap') {
+      const { texto } = await pedir('texto');
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+    } else if (acaoBotao === 'bot-enviar') {
+      await pedir('pessoa', { numero: card.querySelector('.envio input').value });
+      card.querySelector('.envio').hidden = true;
+      aviso('Oferta enviada pelo bot!');
+    } else if (acaoBotao === 'canal') {
+      if (!confirm('Postar esta oferta no canal agora?')) return;
+      await pedir('canal');
+      aviso('Oferta postada no canal!');
+    }
+    if (oferta.precisaLinkAfiliado && !linkMl && ['mensagem', 'meuzap'].includes(acaoBotao)) {
+      aviso('Atenção: sem o seu link de afiliado do ML, a mensagem vai com o link normal (sem comissão).', true);
+    }
+  } catch (e) {
+    aviso(e.message, true);
+  } finally {
+    botao.disabled = false;
+  }
+});
 
 // ---------- texto das mensagens ----------
 function lerChamadas() {

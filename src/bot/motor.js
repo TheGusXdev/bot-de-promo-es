@@ -156,6 +156,18 @@ export class Bot {
     return { texto };
   }
 
+  /** Posta no canal uma oferta escolhida à mão na aba Produtos. */
+  async postarNoCanal(oferta) {
+    const texto = formatarMensagem(oferta, { chamadas: config.chamadas, rodape: config.rodape });
+    if (config.dryRun) throw new Error('O PromoZap está em modo teste. Libere o envio no Início para postar no canal.');
+    if (this.whatsapp?.estado !== 'conectado') throw new Error('WhatsApp não está conectado.');
+    if (!config.canalJid) throw new Error('Escolha o canal primeiro.');
+    await this.whatsapp.enviarParaCanal(config.canalJid, texto, oferta.imagem);
+    this.historico.registrar(oferta.id);
+    this.salvarMensagem(oferta, texto, 'enviada');
+    this.registrarLog(`Postada à mão no canal: ${oferta.titulo}`);
+  }
+
   descartarDaFila(id) {
     const item = this.fila.pegar(id);
     if (!item) return;
