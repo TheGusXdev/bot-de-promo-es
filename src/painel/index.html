@@ -81,7 +81,7 @@
   .tag.teste { background: var(--amarelo-claro); color: var(--amarelo); }
   .tag.erro, .tag.fora { background: var(--vermelho-claro); color: var(--vermelho); }
   .vazio { color: var(--suave); font-size: 14px; padding: 8px 0; }
-  .log { font: 12.5px/1.5 ui-monospace, monospace; max-height: 260px; overflow: auto; }
+  .log { font: 12.5px/1.5 ui-monospace, monospace; max-height: 70vh; overflow: auto; }
   .log .erro { color: var(--vermelho); }
   .log time { color: var(--suave); margin-right: 8px; }
   .lojas { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; }
@@ -107,6 +107,8 @@
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .stats > div { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 12px 16px; }
   @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
+  .clicavel { cursor: pointer; }
+  .clicavel:hover { border-color: var(--verde); }
   .numero-grande.pequeno { font-size: 16px; padding-top: 4px; }
   .config { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
   @media (max-width: 800px) { .config { grid-template-columns: 1fr; } .submenu { flex-direction: row; flex-wrap: wrap; position: static; } }
@@ -152,7 +154,7 @@
   <section class="aba ativa" id="aba-inicio">
     <div class="stats">
       <div><div class="rotulo">Mensagens enviadas</div><div class="numero-grande" id="totEnviadas">0</div></div>
-      <div><div class="rotulo">Erros</div><div class="numero-grande" id="totErros">0</div></div>
+      <div data-ir="config/logs" class="clicavel" title="Ver os logs"><div class="rotulo">Erros · ver logs ›</div><div class="numero-grande" id="totErros">0</div></div>
       <div><div class="rotulo">Última busca</div><div class="numero-grande pequeno" id="ultima">—</div></div>
       <div><div class="rotulo">Próxima busca</div><div class="numero-grande pequeno" id="proxima">—</div></div>
     </div>
@@ -202,10 +204,6 @@
         <div id="mensagens"></div>
       </div>
 
-      <div class="card">
-        <h2>Atividade</h2>
-        <div class="log" id="log"></div>
-      </div>
     </div>
   </section>
 
@@ -217,6 +215,7 @@
         <button data-sub="busca">🔎 Busca e filtros</button>
         <button data-sub="mensagens">💬 Texto das mensagens</button>
         <button data-sub="automatico">⚙️ Automático</button>
+        <button data-sub="logs">📋 Logs</button>
       </aside>
       <div>
         <div class="sub" id="sub-lojas">
@@ -363,6 +362,13 @@
       <h2>Como fica no WhatsApp</h2>
       <div id="previa"><div class="vazio">Clique em "Ver exemplo".</div></div>
     </div>
+          </div>
+        </div>
+        <div class="sub" id="sub-logs">
+          <div class="card">
+            <h2>📋 Logs</h2>
+            <p class="dica" style="margin-top:0">Tudo o que o bot fez por último: buscas, envios e erros. Útil para descobrir por que algo não funcionou.</p>
+            <div class="log" id="log"></div>
           </div>
         </div>
         <div class="sub" id="sub-automatico">
