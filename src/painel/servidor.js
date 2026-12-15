@@ -158,7 +158,8 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
 
     'POST /api/lojas/testar': async ({ loja, palavra }) => {
       if (!LOJAS[loja]) throw new Error('Loja desconhecida.');
-      const termo = String(palavra || config.palavrasChave[0] || 'celular').trim();
+      // Sem palavra: no modo "de tudo" testa os destaques da loja.
+      const termo = String(palavra ?? '').trim() || (config.buscaModo === 'palavras' ? config.palavrasChave[0] || 'celular' : '');
       const inicio = Date.now();
       const ofertas = await testarLoja(loja, termo);
       for (const o of ofertas) o.avisos = [...gerarSelos(o), ...(o.avisos ?? [])];
@@ -172,7 +173,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
           fontes: [...new Set([...config.fontes, loja])],
         });
       }
-      bot.registrarLog(`Teste ${LOJAS[loja].titulo} ("${termo}"): ${ofertas.length} produtos, ${passam.size} passam no filtro.`);
+      bot.registrarLog(`Teste ${LOJAS[loja].titulo} ("${termo || 'destaques'}"): ${ofertas.length} produtos, ${passam.size} passam no filtro.`);
       return {
         termo,
         segundos: ((Date.now() - inicio) / 1000).toFixed(1),

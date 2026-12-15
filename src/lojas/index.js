@@ -33,7 +33,7 @@ export async function buscarTodasAsOfertas(nomes, palavras, avisar = console.war
     const termos = loja.soTeste ? [''] : palavras;
     for (const palavra of termos) {
       try {
-        ofertas.push(...(await loja.buscarPorPalavra(palavra)));
+        for (const o of await loja.buscarPorPalavra(palavra)) ofertas.push({ ...o, termo: palavra });
       } catch (erro) {
         avisar(`${loja.titulo}${palavra ? ` ("${palavra}")` : ''}: ${erroAmigavel(erro, loja).message}`);
       }
