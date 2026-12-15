@@ -23,3 +23,20 @@ test('atualizarConfig recusa número inválido', () => {
   const arquivo = path.join(os.tmpdir(), `env2-${Date.now()}`);
   assert.throws(() => atualizarConfig({ intervaloMinutos: 'abc' }, arquivo));
 });
+
+test('migrarConfig: troca só os padrões antigos (desconto 20 e limite 5)', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { config, migrarConfig } = await import('../src/config.js');
+  const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pz-')), '.env');
+  fs.writeFileSync(arquivo, 'DESCONTO_MINIMO=20\nMAX_POR_RODADA=8\n');
+  const antes = { v: config.configVersao, d: config.descontoMinimo, m: config.maxPorRodada };
+  Object.assign(config, { configVersao: 1, descontoMinimo: 20, maxPorRodada: 8 });
+  migrarConfig(arquivo);
+  const env = fs.readFileSync(arquivo, 'utf8');
+  assert.match(env, /DESCONTO_MINIMO=0/);
+  assert.match(env, /MAX_POR_RODADA=8/);
+  assert.match(env, /CONFIG_VERSAO=2/);
+  Object.assign(config, { configVersao: antes.v, descontoMinimo: antes.d, maxPorRodada: antes.m });
+});

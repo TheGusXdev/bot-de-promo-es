@@ -178,7 +178,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       bot.registrarLog(`${LOJAS[loja].titulo}: configurações salvas.`);
     },
 
-    'POST /api/lojas/testar': async ({ loja, palavra }) => {
+    'POST /api/lojas/testar': async ({ loja, palavra, ligar }) => {
       if (!LOJAS[loja]) throw new Error('Loja desconhecida.');
       // Sem palavra: no modo "de tudo" testa os destaques da loja.
       const termo = String(palavra ?? '').trim() || (config.buscaModo === 'palavras' ? config.palavrasChave[0] || 'celular' : '');
@@ -192,7 +192,8 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       if (ofertas.length && !LOJAS[loja].soTeste) {
         atualizarConfig({
           lojasTestadas: [...new Set([...config.lojasTestadas, loja])],
-          fontes: [...new Set([...config.fontes, loja])],
+          // ligar: false = só confere, sem ligar a loja nas buscas
+          ...(ligar === false ? {} : { fontes: [...new Set([...config.fontes, loja])] }),
         });
       }
       bot.registrarLog(`Teste ${LOJAS[loja].titulo} ("${termo || 'destaques'}"): ${ofertas.length} produtos, ${passam.size} passam no filtro.`);

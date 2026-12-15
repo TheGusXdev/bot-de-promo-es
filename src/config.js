@@ -44,12 +44,13 @@ export const config = {
   painelPorta: numero(process.env.PAINEL_PORTA, 3000),
 
   intervaloMinutos: numero(process.env.INTERVALO_MINUTOS, 30),
-  maxPorRodada: numero(process.env.MAX_POR_RODADA, 5),
+  maxPorRodada: numero(process.env.MAX_POR_RODADA, 0), // 0 = sem limite (a fila de envio segura o ritmo)
   // Intervalo sorteado entre um post e outro (minutos)
   esperaMinMinutos: numero(process.env.ESPERA_MIN_MINUTOS, 2),
   esperaMaxMinutos: numero(process.env.ESPERA_MAX_MINUTOS, 5),
 
-  descontoMinimo: numero(process.env.DESCONTO_MINIMO, 20),
+  descontoMinimo: numero(process.env.DESCONTO_MINIMO, 0),
+  configVersao: numero(process.env.CONFIG_VERSAO, 1),
   precoMaximo: numero(process.env.PRECO_MAXIMO, 0),
   naoRepetirHoras: numero(process.env.NAO_REPETIR_HORAS, 72),
 
@@ -104,6 +105,7 @@ const CAMPOS = {
   esperaMinMinutos: ['ESPERA_MIN_MINUTOS', 'numero'],
   esperaMaxMinutos: ['ESPERA_MAX_MINUTOS', 'numero'],
   descontoMinimo: ['DESCONTO_MINIMO', 'numero'],
+  configVersao: ['CONFIG_VERSAO', 'numero'],
   precoMaximo: ['PRECO_MAXIMO', 'numero'],
   naoRepetirHoras: ['NAO_REPETIR_HORAS', 'numero'],
   fontes: ['FONTES', 'lista'],
@@ -152,6 +154,19 @@ export function atualizarConfig(novos, arquivo = '.env') {
     env = definirVariavel(env, variavel, texto);
   }
   fs.writeFileSync(arquivo, env);
+}
+
+/**
+ * Ajusta configurações antigas quando os padrões mudam. Só troca o que ainda
+ * está no padrão antigo (o que você mudou à mão fica como está).
+ */
+export function migrarConfig(arquivo = '.env') {
+  if (!fs.existsSync(arquivo) || config.configVersao >= 2) return;
+  const novos = { configVersao: 2 };
+  // v2: desconto mínimo começa em 0 e não há mais limite de 5 ofertas por busca
+  if (config.descontoMinimo === 20) novos.descontoMinimo = 0;
+  if (config.maxPorRodada === 5) novos.maxPorRodada = 0;
+  atualizarConfig(novos, arquivo);
 }
 
 /** Configuração sem segredos, para mostrar no painel. */

@@ -17,7 +17,8 @@ export function filtrarOfertas(ofertas, { descontoMinimo, precoMaximo, naoRepeti
       return true;
     })
     .sort((a, b) => b.desconto - a.desconto);
-  return misturar(boas).slice(0, maxPorRodada);
+  // 0 = sem limite
+  return misturar(boas).slice(0, maxPorRodada > 0 ? maxPorRodada : undefined);
 }
 
 /**
