@@ -136,6 +136,26 @@
   .produto .envio input { padding: 6px 8px; font-size: 13px; }
   .produto .afiliado-ml { font-size: 12.5px; }
   .produto .afiliado-ml input { padding: 6px 8px; font-size: 13px; margin-top: 4px; }
+  .interruptor { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; color: var(--amarelo); background: var(--amarelo-claro); padding: 5px 12px 5px 6px; border-radius: 999px; cursor: pointer; user-select: none; }
+  .interruptor.real { color: var(--verde); background: var(--verde-claro); }
+  .interruptor input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .interruptor .trilho { width: 34px; height: 20px; border-radius: 999px; background: #c9ced0; position: relative; transition: background .15s; flex: none; }
+  .interruptor .trilho::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .interruptor input:checked + .trilho { background: var(--amarelo); }
+  .interruptor input:checked + .trilho::after { transform: translateX(14px); }
+  .interruptor input:focus-visible + .trilho { outline: 2px solid var(--texto); outline-offset: 2px; }
+  .contador.verde { background: var(--verde); }
+  .item-envio { display: grid; grid-template-columns: 24px 28px 72px 1fr; gap: 12px; align-items: start; border-top: 1px solid var(--borda); padding: 12px 0; background: var(--card); }
+  .item-envio:first-child { border-top: 0; }
+  .item-envio.arrastando { opacity: .4; }
+  .item-envio.alvo { box-shadow: inset 0 3px 0 var(--verde); }
+  .item-envio .alca { cursor: grab; color: var(--suave); font-size: 20px; line-height: 1; padding-top: 4px; text-align: center; user-select: none; }
+  .item-envio .pos { font-weight: 700; color: var(--suave); padding-top: 4px; text-align: center; }
+  .item-envio img, .item-envio .sem-foto { width: 72px; height: 72px; object-fit: contain; background: #fafafa; border-radius: 8px; }
+  .item-envio .titulo { font-weight: 600; }
+  .item-envio .acoes-envio { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .item-envio .acoes-envio button { padding: 5px 10px; font-size: 13px; }
+  .item-envio textarea { margin-top: 8px; }
   #aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texto); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 5; }
   #aviso.mostrar { opacity: 1; }
   #aviso.erro { background: var(--vermelho); }
@@ -147,7 +167,9 @@
 <header>
   <div class="topo">
     <div class="marca"><h1>⚡ Promo<span>Zap</span></h1><small>promoções no seu Canal do WhatsApp</small></div>
-    <span id="pilulaModo" class="pilula">Modo</span>
+    <label class="interruptor" title="Ligado: nada vai para o WhatsApp, as mensagens só aparecem no painel">
+      <input type="checkbox" id="chkTeste"><span class="trilho"></span><span id="textoTeste">Modo teste</span>
+    </label>
     <span id="pilulaWhats" class="pilula">WhatsApp</span>
     <span id="pilulaBot" class="pilula">Bot</span>
     <button id="btnRodar" title="Faz uma busca agora, sem esperar o intervalo">Rodar agora</button>
@@ -156,7 +178,8 @@
   <nav>
     <button data-aba="inicio" class="ativa">🏠 Início</button>
     <button data-aba="produtos">🔎 Produtos</button>
-    <button data-aba="fila" id="navFila">🕓 Fila do ML <span class="contador" id="badgeFila" hidden></span></button>
+    <button data-aba="envio">📤 Fila de envio <span class="contador verde" id="badgeEnvio" hidden></span></button>
+    <button data-aba="fila" id="navFila">🕓 Aprovar ML <span class="contador" id="badgeFila" hidden></span></button>
     <button data-aba="config">⚙️ Configurações</button>
   </nav>
 </header>
@@ -317,7 +340,7 @@
         </details>
         <label>Link de afiliado (o ML não tem API para gerar)</label>
         <div class="modos">
-          <label><input type="radio" name="mlModo" value="fila"> <span><b>Fila de aprovação</b> (recomendado): as ofertas vão para a aba "Fila do ML", você gera o link no Gerador de links do ML, cola e aprova. Comissão garantida.</span></label>
+          <label><input type="radio" name="mlModo" value="fila"> <span><b>Fila de aprovação</b> (recomendado): as ofertas vão para a aba "Aprovar ML", você gera o link no Gerador de links do ML, cola e aprova. Comissão garantida.</span></label>
           <label><input type="radio" name="mlModo" value="automatico"> <span><b>Automático</b>: o bot coloca no link os parâmetros do seu link de afiliado. Não é oficial: confira no painel de afiliados se os cliques aparecem.</span></label>
         </div>
         <div id="camposMatt">
@@ -371,8 +394,9 @@
             <div><label for="cfgDesconto">Desconto mínimo (%)</label><input type="number" id="cfgDesconto" min="0" max="100"></div>
             <div><label for="cfgPreco">Preço máximo (0 = sem limite)</label><input type="number" id="cfgPreco" min="0"></div>
             <div><label for="cfgIntervalo">Buscar a cada (minutos)</label><input type="number" id="cfgIntervalo" min="5"></div>
-            <div><label for="cfgMax">Máximo de posts por rodada</label><input type="number" id="cfgMax" min="1" max="20"></div>
-            <div><label for="cfgEspera">Pausa entre posts (segundos)</label><input type="number" id="cfgEspera" min="5"></div>
+            <div><label for="cfgMax">Máximo de ofertas novas por busca</label><input type="number" id="cfgMax" min="1" max="20"></div>
+            <div><label for="cfgEsperaMin">Intervalo entre posts: mínimo (minutos)</label><input type="number" id="cfgEsperaMin" min="0.5" step="0.5"></div>
+            <div><label for="cfgEsperaMax">Intervalo entre posts: máximo (minutos)</label><input type="number" id="cfgEsperaMax" min="0.5" step="0.5"></div>
             <div><label for="cfgRepetir">Não repetir a mesma oferta por (horas)</label><input type="number" id="cfgRepetir" min="1"></div>
           </div>
           <div class="linha" style="margin-top:16px"><button type="submit" class="principal">Salvar</button></div>
@@ -428,11 +452,20 @@
     </div>
   </section>
 
+  <!-- ======================= ABA FILA DE ENVIO ======================= -->
+  <section class="aba larga" id="aba-envio">
+    <div class="card">
+      <div class="loja-cab"><h2>📤 Fila de envio</h2><span class="pilula" id="statusEnvio"></span></div>
+      <p class="dica" style="margin-top:0">As ofertas escolhidas pelo bot esperam aqui e saem para o canal uma de cada vez, com <b id="intervaloEnvio"></b> entre um post e outro (<a href="#config/busca">mudar</a>). Arraste pelo ⠿ para mudar a ordem, edite o texto ou exclua o que não quiser. Ofertas com mais de 24 h saem sozinhas.</p>
+      <div id="listaEnvio"></div>
+    </div>
+  </section>
+
   <!-- ======================= ABA FILA DO ML ======================= -->
   <section class="aba larga" id="aba-fila">
     <div class="card">
-      <h2>🕓 Fila do Mercado Livre</h2>
-      <p class="dica" style="margin-top:0">O bot achou estas ofertas. Para cada uma: <b>1)</b> clique em "Copiar link do produto", <b>2)</b> abra o Gerador de links no seu painel de afiliado do ML (<a href="https://www.mercadolivre.com.br/l/afiliados-gerar-link" target="_blank" rel="noopener">como usar</a>) e gere o seu link, <b>3)</b> cole aqui e clique em "Aprovar e enviar". Ofertas com mais de 24 h saem da fila sozinhas (o preço pode ter mudado).</p>
+      <h2>🕓 Aprovar ofertas do Mercado Livre</h2>
+      <p class="dica" style="margin-top:0">O bot achou estas ofertas. Para cada uma: <b>1)</b> clique em "Copiar link do produto", <b>2)</b> abra o Gerador de links no seu painel de afiliado do ML (<a href="https://www.mercadolivre.com.br/l/afiliados-gerar-link" target="_blank" rel="noopener">como usar</a>) e gere o seu link, <b>3)</b> cole aqui e clique em "Aprovar". A oferta aprovada vai para o começo da Fila de envio. Ofertas com mais de 24 h saem da fila sozinhas (o preço pode ter mudado).</p>
       <div id="listaFila"></div>
     </div>
   </section>
@@ -559,7 +592,8 @@ function preencherForms(c) {
   $('cfgPreco').value = c.precoMaximo;
   $('cfgIntervalo').value = c.intervaloMinutos;
   $('cfgMax').value = c.maxPorRodada;
-  $('cfgEspera').value = c.esperaEntreEnviosSegundos;
+  $('cfgEsperaMin').value = c.esperaMinMinutos;
+  $('cfgEsperaMax').value = c.esperaMaxMinutos;
   $('cfgRepetir').value = c.naoRepetirHoras;
   $('cfgChamadas').value = (c.chamadas.length ? c.chamadas : c.chamadasPadrao).join('\n');
   $('cfgRodape').value = c.rodape;
@@ -601,9 +635,9 @@ function render(e) {
   const w = e.whatsapp, b = e.bot, c = e.config, lib = e.liberacao;
 
   // topo
-  const pm = $('pilulaModo');
-  pm.textContent = c.dryRun ? 'Modo teste' : 'Envio liberado';
-  pm.className = 'pilula ' + (c.dryRun ? 'amarelo' : 'verde');
+  $('chkTeste').checked = c.dryRun;
+  $('textoTeste').textContent = c.dryRun ? 'Modo teste: ligado' : 'Modo teste: desligado';
+  $('chkTeste').closest('.interruptor').classList.toggle('real', !c.dryRun);
   const pw = $('pilulaWhats');
   pw.textContent = { conectado: 'WhatsApp conectado', aguardando_leitura: 'Aguardando QR Code', conectando: 'Conectando...', desligado: 'WhatsApp desconectado' }[w.estado];
   pw.className = 'pilula ' + ({ conectado: 'verde', aguardando_leitura: 'amarelo', conectando: 'amarelo' }[w.estado] || 'vermelho');
@@ -667,6 +701,7 @@ function render(e) {
 
   if (!formsCarregados) { preencherForms(c); formsCarregados = true; }
   renderFila(e.fila);
+  renderEnvio(e);
 
   // números, mensagens e atividade
   $('totEnviadas').textContent = e.totais.enviadas;
@@ -721,6 +756,16 @@ $('btnLiberar').addEventListener('click', (e) => {
     acao(e.target, () => api('/api/liberar', {}), '🚀 Envio liberado e bot ligado!');
   }
 });
+$('chkTeste').addEventListener('change', (e) => {
+  const ligarTeste = e.target.checked;
+  if (!ligarTeste && !confirm('Desligar o modo teste? A partir de agora o bot publica as promoções no canal de verdade.')) {
+    e.target.checked = true;
+    return;
+  }
+  acao(e.target, () => api(ligarTeste ? '/api/modo-teste' : '/api/liberar', {}),
+    ligarTeste ? 'Modo teste ligado: nada vai para o WhatsApp.' : '🚀 Envio liberado e bot ligado!')
+    .then(() => { if (estado) $('chkTeste').checked = estado.config.dryRun; });
+});
 $('btnModoTeste').addEventListener('click', (e) => acao(e.target, () => api('/api/modo-teste', {}), 'Voltou para o modo teste.'));
 $('btnInicializacao').addEventListener('click', (e) => {
   const ligar = !estado?.automacao.inicializacao.ligado;
@@ -740,7 +785,8 @@ $('formBusca').addEventListener('submit', (ev) => {
     precoMaximo: $('cfgPreco').value,
     intervaloMinutos: $('cfgIntervalo').value,
     maxPorRodada: $('cfgMax').value,
-    esperaEntreEnviosSegundos: $('cfgEspera').value,
+    esperaMinMinutos: $('cfgEsperaMin').value,
+    esperaMaxMinutos: $('cfgEsperaMax').value,
     naoRepetirHoras: $('cfgRepetir').value,
   }), 'Salvo!');
 });
@@ -855,7 +901,7 @@ function renderFila(fila) {
           </div>
           <div class="linha">
             <input type="text" data-link-fila="${esc(i.id)}" placeholder="Cole aqui o link de afiliado (https://mercadolivre.com/sec/...)" style="flex:1;min-width:260px">
-            <button class="principal" data-aprovar="${esc(i.id)}">Aprovar e enviar</button>
+            <button class="principal" data-aprovar="${esc(i.id)}">Aprovar</button>
             <button data-descartar="${esc(i.id)}">Descartar</button>
           </div>
           <details><summary>Ver mensagem</summary><div class="zap">${zap(i.texto)}</div></details>
@@ -871,7 +917,7 @@ function renderFila(fila) {
   document.querySelectorAll('[data-aprovar]').forEach((b) => b.addEventListener('click', (e) => {
     const id = b.dataset.aprovar;
     const link = document.querySelector(`[data-link-fila="${CSS.escape(id)}"]`).value;
-    acao(e.target, () => api('/api/fila/aprovar', { id, link }), estado?.config.dryRun ? 'Aprovada (modo teste: não foi enviada).' : 'Enviada para o canal!');
+    acao(e.target, () => api('/api/fila/aprovar', { id, link }), 'Aprovada! Ela é a próxima da Fila de envio.');
   }));
   document.querySelectorAll('[data-descartar]').forEach((b) => b.addEventListener('click', (e) => acao(e.target, () => api('/api/fila/descartar', { id: b.dataset.descartar }), 'Descartada.')));
 }
@@ -1003,6 +1049,138 @@ $('resultadoProdutos').addEventListener('click', async (ev) => {
   } finally {
     botao.disabled = false;
   }
+});
+
+// ---------- fila de envio ----------
+let envioRenderizado = '';
+let editandoEnvio = null; // id do item com o texto aberto para edição
+let arrastando = null;
+
+function renderEnvio(e) {
+  const itens = e.programadas, envio = e.envio, c = e.config, b = e.bot;
+  $('badgeEnvio').hidden = !itens.length;
+  $('badgeEnvio').textContent = itens.length;
+  const fmtMin = (n) => String(n).replace('.', ',');
+  $('intervaloEnvio').textContent = `${fmtMin(envio.min)} a ${fmtMin(envio.max)} minutos`;
+  const st = $('statusEnvio');
+  if (envio.enviando) { st.textContent = 'Enviando agora...'; st.className = 'pilula verde'; }
+  else if (!b.ligado) { st.textContent = 'Bot pausado: a fila está parada'; st.className = 'pilula'; }
+  else if (!itens.length) { st.textContent = 'Fila vazia'; st.className = 'pilula'; }
+  else {
+    const seg = Math.max(0, Math.round((envio.proximo - Date.now()) / 1000));
+    st.textContent = seg < 15 ? 'Próximo post em instantes' : `Próximo post em ${seg >= 60 ? `${Math.round(seg / 60)} min` : `${seg} s`}`;
+    st.className = 'pilula ' + (c.dryRun ? 'amarelo' : 'verde');
+  }
+
+  // Não redesenha enquanto você arrasta ou edita, para não perder o que está fazendo.
+  if (arrastando || editandoEnvio) return;
+  const chave = JSON.stringify(itens.map((i) => [i.id, i.texto]));
+  if (chave === envioRenderizado) return;
+  envioRenderizado = chave;
+
+  $('listaEnvio').innerHTML = itens.length ? itens.map((i, n) => `
+    <div class="item-envio" draggable="true" data-envio="${esc(i.id)}">
+      <div class="alca" title="Arraste para mudar a ordem">⠿</div>
+      <div class="pos">${n + 1}º</div>
+      ${urlSegura(i.imagem) ? `<img src="${esc(i.imagem)}" alt="" loading="lazy">` : '<div class="sem-foto"></div>'}
+      <div>
+        <div class="linha topo" style="font-size:13px;color:var(--suave)"><span>${esc(i.loja)}</span>
+          ${i.desconto ? `<span>${Math.round(i.desconto)}% OFF</span>` : ''}<span>na fila desde ${hora(i.criadoEm)}</span>
+          ${i.editado ? '<span class="tag teste">texto editado</span>' : ''}</div>
+        <div class="titulo">${esc(i.titulo)}</div>
+        <div class="produto" style="border:0;padding:0"><div class="preco">${i.precoOriginal ? `<s>${reais(i.precoOriginal)}</s>` : ''}${reais(i.preco)}</div></div>
+        <div class="acoes-envio">
+          <button data-envio-acao="topo" ${n === 0 ? 'disabled' : ''} title="Passar para o primeiro lugar">⏫ Primeiro</button>
+          <button data-envio-acao="cima" ${n === 0 ? 'disabled' : ''} title="Subir uma posição">⬆</button>
+          <button data-envio-acao="baixo" ${n === itens.length - 1 ? 'disabled' : ''} title="Descer uma posição">⬇</button>
+          <button data-envio-acao="editar">✏️ Editar texto</button>
+          <button data-envio-acao="agora">🚀 Enviar agora</button>
+          <button data-envio-acao="excluir" class="perigo">🗑 Excluir</button>
+        </div>
+        <details><summary>Ver mensagem</summary><div class="zap">${zap(i.texto)}</div></details>
+      </div>
+    </div>`).join('')
+    : `<div class="vazio">Nada esperando. Quando o bot achar ofertas boas, elas aparecem aqui antes de ir para o canal.${b.ligado ? '' : ' Clique em "Rodar agora" para buscar.'}</div>`;
+}
+
+function idsEnvio() {
+  return [...document.querySelectorAll('[data-envio]')].map((el) => el.dataset.envio);
+}
+async function salvarOrdem(ids) {
+  envioRenderizado = '';
+  await acao(null, () => api('/api/programadas/ordem', { ids }));
+}
+
+$('listaEnvio').addEventListener('click', async (ev) => {
+  const botao = ev.target.closest('[data-envio-acao]');
+  if (!botao) return;
+  const item = botao.closest('[data-envio]');
+  const id = item.dataset.envio;
+  const ids = idsEnvio();
+  const pos = ids.indexOf(id);
+  const tipo = botao.dataset.envioAcao;
+
+  if (tipo === 'topo' || tipo === 'cima' || tipo === 'baixo') {
+    ids.splice(pos, 1);
+    ids.splice(tipo === 'topo' ? 0 : tipo === 'cima' ? pos - 1 : pos + 1, 0, id);
+    return salvarOrdem(ids);
+  }
+  if (tipo === 'editar') {
+    if (item.querySelector('textarea')) return;
+    editandoEnvio = id;
+    const atual = estado.programadas.find((p) => p.id === id)?.texto || '';
+    item.querySelector('details').insertAdjacentHTML('beforebegin', `
+      <div class="edicao"><textarea rows="12">${esc(atual)}</textarea>
+      <div class="linha" style="margin-top:6px"><button class="principal" data-envio-acao="salvar-texto">Salvar texto</button>
+      <button data-envio-acao="cancelar-texto">Cancelar</button></div></div>`);
+    item.querySelector('textarea').focus();
+    return;
+  }
+  if (tipo === 'cancelar-texto') {
+    editandoEnvio = null; envioRenderizado = ''; return atualizar();
+  }
+  if (tipo === 'salvar-texto') {
+    const texto = item.querySelector('textarea').value;
+    await acao(botao, async () => {
+      await api('/api/programadas/editar', { id, texto });
+      editandoEnvio = null; envioRenderizado = '';
+    }, 'Texto salvo!');
+    return;
+  }
+  if (tipo === 'excluir') {
+    if (!confirm('Excluir esta oferta da fila? Ela não volta a aparecer por alguns dias.')) return;
+    return acao(botao, () => api('/api/programadas/excluir', { id }), 'Excluída da fila.');
+  }
+  if (tipo === 'agora') {
+    if (!confirm(estado.config.dryRun ? 'Enviar agora? (modo teste: ela só aparece em Mensagens no Início)' : 'Enviar esta oferta para o canal agora?')) return;
+    return acao(botao, () => api('/api/programadas/enviar-agora', { id }), estado.config.dryRun ? 'Feito (modo teste: não foi para o WhatsApp).' : 'Enviada para o canal!');
+  }
+});
+
+// Arrastar para reordenar
+$('listaEnvio').addEventListener('dragstart', (ev) => {
+  const item = ev.target.closest('[data-envio]');
+  if (!item || editandoEnvio) return ev.preventDefault();
+  arrastando = item;
+  item.classList.add('arrastando');
+  ev.dataTransfer.effectAllowed = 'move';
+  ev.dataTransfer.setData('text/plain', item.dataset.envio);
+});
+$('listaEnvio').addEventListener('dragover', (ev) => {
+  if (!arrastando) return;
+  ev.preventDefault();
+  const alvo = ev.target.closest('[data-envio]');
+  document.querySelectorAll('.item-envio.alvo').forEach((el) => el.classList.remove('alvo'));
+  if (!alvo || alvo === arrastando) return;
+  const meio = alvo.getBoundingClientRect().top + alvo.offsetHeight / 2;
+  if (ev.clientY < meio) alvo.before(arrastando); else alvo.after(arrastando);
+});
+$('listaEnvio').addEventListener('drop', (ev) => ev.preventDefault());
+$('listaEnvio').addEventListener('dragend', () => {
+  if (!arrastando) return;
+  arrastando.classList.remove('arrastando');
+  arrastando = null;
+  salvarOrdem(idsEnvio());
 });
 
 // ---------- texto das mensagens ----------
