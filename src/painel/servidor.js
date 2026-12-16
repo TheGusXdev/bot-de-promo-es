@@ -38,6 +38,9 @@ function checarLiberacao(whatsapp) {
 }
 
 const PAGINA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.html');
+// Muda a cada vez que o programa inicia: o painel aberto no navegador usa isso
+// para se recarregar sozinho depois de uma atualização/reinício.
+const INSTANCIA = `${process.pid}-${Date.now()}`;
 
 /**
  * Painel web local (só abre no seu computador: http://localhost:3000).
@@ -86,6 +89,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         ]),
       ),
       liberacao: checarLiberacao(whatsapp),
+      servidor: { instancia: INSTANCIA },
       conf: {
         arquivos: caminhosDoConf().filter((a) => fs.existsSync(a)),
         destino: destinosDoConf()[0],
