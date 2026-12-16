@@ -56,6 +56,8 @@
   details.ajuda { margin: 2px 0 8px; }
   details.ajuda summary { color: var(--suave); font-size: 13px; cursor: pointer; }
   .pe-zap { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .pe-zap.esquerda { justify-content: flex-start; }
+  summary .mini { margin-left: 10px; padding: 3px 10px; font-size: 12.5px; border-radius: 999px; }
   .pe-zap .mini { padding: 3px 10px; font-size: 12.5px; border-radius: 999px; }
   button.redondo { border-radius: 999px; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .submenu button.encerrar { margin-top: 24px; color: var(--vermelho); border-top: 1px solid var(--borda); border-radius: 0; padding-top: 14px; }
@@ -1172,7 +1174,7 @@ function renderProdutos() {
           <input type="tel" placeholder="Número da pessoa (DDD + número)" style="flex:1">
           <button class="principal" data-acao="bot-enviar">Enviar</button>
         </div>
-        <details><summary>Ver mensagem</summary><div class="zap">${zap(o.texto)}</div><div class="pe-zap"><button class="mini" data-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></div></details>
+        <details><summary>Ver mensagem</summary><div class="zap">${zap(o.texto)}</div><div class="pe-zap esquerda"><button class="mini" data-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></div></details>
       </div>`).join('')}</div>`;
 }
 
@@ -1286,7 +1288,7 @@ function renderEnvio(e) {
           <button data-envio-acao="agora">🚀 Enviar agora</button>
           <button data-envio-acao="excluir" class="perigo">🗑 Excluir</button>
         </div>
-        <details><summary>Ver mensagem</summary><div class="zap">${zap(i.texto)}</div><div class="pe-zap"><button class="mini" data-envio-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></div></details>
+        <details><summary>Ver mensagem <button class="mini" data-envio-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></summary><div class="zap">${zap(i.texto)}</div></details>
       </div>
     </div>`).join('')
     : `<div class="vazio">Nada esperando. Quando o bot achar ofertas boas, elas aparecem aqui antes de ir para o canal.${b.ligado ? '' : ' Clique em "Buscar ofertas agora".'}</div>`;

@@ -38,4 +38,12 @@ printf '  \033[32m✓\033[0m Tudo pronto. Abrindo o painel...\n'
 [ -f .env ] || cp .env.example .env
 
 clear 2>/dev/null || true
-exec node src/index.js
+# 3 = atualizou pela tecla U: reabre na versão nova.
+while true; do
+  node src/index.js
+  codigo=$?
+  [ "$codigo" -eq 3 ] || exit "$codigo"
+  if [ -f iniciar.sh.novo ]; then mv iniciar.sh.novo iniciar.sh; chmod +x iniciar.sh; exec bash iniciar.sh; fi
+  npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >/dev/null 2>&1 || true
+  clear 2>/dev/null || true
+done

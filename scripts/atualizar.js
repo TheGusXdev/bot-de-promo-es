@@ -95,19 +95,21 @@ async function querAtualizar(modo, novidades) {
     return false;
   }
   console.log('');
-  console.log(`  ${cor('1;33', '★ Saiu uma versão nova!')} O que mudou:`);
-  for (const n of novidades.slice(0, 8)) console.log(`    ${cor('2', '•')} ${n}`);
-  if (novidades.length > 8) console.log(`    ${cor('2', `• ... e mais ${novidades.length - 8} melhorias`)}`);
+  console.log(`  ${cor('1', 'Atualização disponível')}`);
+  console.log(`  ${cor('2', 'Alterações nesta versão:')}`);
+  for (const n of novidades.slice(0, 8)) console.log(`    ${cor('2', '-')} ${n}`);
+  if (novidades.length > 8) console.log(`    ${cor('2', `- e outras ${novidades.length - 8} alterações`)}`);
   console.log('');
-  const sim = await perguntar(`  Atualizar agora? ${cor('1', '[S]')} sim  ${cor('1', '[N]')} não, abrir a versão atual: `, { padrao: false });
-  if (!sim) tela.passo('Ok, abrindo a versão atual. Pergunto de novo na próxima vez.');
+  const sim = await perguntar(`  Instalar a atualização agora? ${cor('1', '[S]')} Sim  ${cor('1', '[N]')} Não: `, { padrao: false });
+  if (!sim) tela.passo('Atualização adiada. Mantendo a versão atual.');
   return sim;
 }
 
 async function main() {
   tela.cabecalho();
   const env = lerEnv();
-  const modo = String(env.ATUALIZACAO_AUTOMATICA ?? '').trim().toLowerCase();
+  // Tecla U no PromoBotGT aberto: sempre procura e pergunta.
+  const modo = process.env.ATUALIZACAO_MANUAL ? 'perguntar' : String(env.ATUALIZACAO_AUTOMATICA ?? '').trim().toLowerCase();
   if (['false', 'nunca', 'nao', 'não'].includes(modo)) return tela.ok('Atualização desligada (ATUALIZACAO_AUTOMATICA=nunca)');
   tela.passo('Procurando atualizações...');
   const sempre = modo === 'sempre' ? 'sempre' : 'perguntar'; // "true" (antigo) também pergunta
@@ -120,6 +122,7 @@ async function main() {
       if (!log) return tela.ok('Você já está na versão mais nova');
       if (!(await querAtualizar(sempre, log.split('\n')))) return;
       execFileSync('git', ['pull', '--ff-only'], { cwd: RAIZ, stdio: 'inherit' });
+      process.exitCode = 10; // atualizou
     } catch {
       tela.aviso('Não deu para atualizar pelo git. Abrindo a versão atual.');
     }
@@ -213,6 +216,7 @@ async function main() {
     fs.mkdirSync(path.dirname(arquivoVersao), { recursive: true });
     fs.writeFileSync(arquivoVersao, JSON.stringify({ sha, quando: new Date().toISOString(), arquivos: arquivosNovos }));
     tela.ok('PromoBotGT atualizado!');
+    process.exitCode = 10; // atualizou (quem chamou pode reabrir)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

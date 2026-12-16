@@ -45,7 +45,7 @@ async function main() {
   // A janela preta mostra só um painel de status. O resto vai para o painel e para data/logs.
   silenciarConsole();
   const { iniciarJanela } = await import('./sistema/janela.js');
-  iniciarJanela({ bot, whatsapp, url, versao: lerVersao() });
+  iniciarJanela({ bot, whatsapp, url, versao: lerVersao(), abrirPainel: () => abrirNavegador(url) });
   const { prepararEncerramento } = await import('./sistema/encerrar.js');
   const { limpouSessaoAntiga } = prepararEncerramento({ bot, whatsapp });
   if (process.env.ABRIR_NAVEGADOR !== 'false') abrirNavegador(url);
