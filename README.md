@@ -31,14 +31,14 @@ Deixe o computador ligado e a janela do PromoZap aberta. Ele busca e publica soz
 
 > ⚠️ Use um **número de WhatsApp só para o bot**. O PromoZap se conecta como o WhatsApp Web, e o WhatsApp pode bloquear números que enviam mensagens demais.
 
-## ⚡ Configurar rápido com o promozap.conf
+## 💾 Suas configurações ficam guardadas
 
-Cada pessoa pode ter o seu próprio **promozap.conf**: um arquivo com as suas chaves de API, IDs de afiliado, canal e preferências. Numa instalação nova (ou em outro computador), é só colocar ele na pasta do PromoZap e abrir: tudo já vem preenchido.
+Tudo o que você salva no painel (chaves da Shopee, AliExpress e Mercado Livre, canal, filtros e chamadas) fica guardado sozinho no arquivo **promozap.conf**, na sua pasta de usuário (ex.: `C:\Users\voce\promozap.conf`). Quando você abre o PromoZap, ele lê esse arquivo e já vem tudo preenchido.
 
-- **Jeito fácil:** configure tudo pelo painel e clique em **Configurações › Automático › Salvar no promozap.conf**. Guarde esse arquivo num lugar seguro.
-- **Jeito manual:** copie o [promozap.conf.example](promozap.conf.example), renomeie para `promozap.conf` e preencha.
-- Ele pode ficar na pasta do PromoZap ou na sua pasta de usuário (ex.: `C:\Users\voce\promozap.conf`).
-- O que você mudar depois pelo painel continua valendo. Se você mudar um valor no promozap.conf, ele passa por cima na próxima vez que abrir.
+- Funciona para qualquer pessoa: cada um tem o seu próprio arquivo, no próprio computador.
+- Não se perde ao atualizar nem ao baixar o PromoZap de novo.
+- Para levar para outro computador, copie o seu promozap.conf para a pasta de usuário de lá (o botão **Configurações › Automático › Mostrar o arquivo** mostra onde ele está).
+- O [promozap.conf.example](promozap.conf.example) mostra os campos, caso queira preencher à mão.
 
 > 🔒 O promozap.conf tem as suas senhas: ele nunca vai para o GitHub e você não deve compartilhar com ninguém.
 

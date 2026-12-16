@@ -1,8 +1,9 @@
 // Seu arquivo pessoal de configuração: promozap.conf
 //
-// Guarde nele as suas chaves de API, IDs de afiliado e preferências. Ao abrir,
-// o PromoZap copia o que estiver preenchido nele para o .env. Assim, numa
-// instalação nova (ou outro computador), é só colocar o promozap.conf e abrir.
+// Toda vez que você salva algo no painel (chaves, canal, filtros...), o PromoZap
+// guarda uma cópia no promozap.conf da sua pasta de usuário. Ao abrir, ele lê
+// esse arquivo de volta. Assim, mesmo baixando o PromoZap de novo (ou em outra
+// pasta), suas chaves já vêm preenchidas. Ninguém precisa editar nada à mão.
 //
 // Onde ele procura (o da pasta do PromoZap vale mais):
 //   1. na sua pasta de usuário (ex.: C:\Users\voce\promozap.conf): sobrevive a reinstalar
@@ -91,16 +92,26 @@ const SECOES = [
   ['Mensagens', ['CHAMADAS']],
 ];
 
-/** Escreve o promozap.conf na pasta do PromoZap com tudo o que está no .env agora. */
+/** Onde salvar: na pasta de usuário, e também em qualquer outro promozap.conf que já exista. */
+export function destinosDoConf() {
+  const [casa, ...outros] = caminhosDoConf();
+  return [casa, ...outros.filter((a) => fs.existsSync(a))];
+}
+
+/** Salva o promozap.conf com tudo o que está no .env agora. Responde onde salvou. */
+export function salvarConf({ destinos = destinosDoConf(), env = ARQUIVO_ENV, aplicado = ARQUIVO_APLICADO } = {}) {
+  for (const destino of destinos) exportarConf({ destino, env, aplicado });
+  return destinos;
+}
+
 export function exportarConf({ destino = path.resolve(NOME), env = ARQUIVO_ENV, aplicado = ARQUIVO_APLICADO } = {}) {
   const texto = fs.existsSync(env) ? fs.readFileSync(env, 'utf8') : '';
   const jaAplicado = lerJson(aplicado);
   const partes = [
     '# promozap.conf: suas configurações do PromoZap (SÓ SUAS: tem senhas, não compartilhe).',
-    '# Ao abrir, o PromoZap copia o que estiver preenchido aqui para o .env.',
-    '# Campo vazio = não mexe. Para usar em outra instalação, coloque este arquivo',
-    '# na pasta do PromoZap ou na sua pasta de usuário (ex.: C:\\Users\\voce\\promozap.conf).',
-    '# Gerado pelo painel em ' + new Date().toLocaleString('pt-BR') + '.',
+    '# O PromoZap atualiza este arquivo sozinho sempre que você salva algo no painel,',
+    '# e lê ele de volta toda vez que abre. Não precisa editar à mão.',
+    '# Atualizado em ' + new Date().toLocaleString('pt-BR') + '.',
   ];
   for (const [titulo, chaves] of SECOES) {
     partes.push('', `# ---------- ${titulo} ----------`);

@@ -20,8 +20,14 @@ async function main() {
   }
 
   migrarConfig();
-  const { confPessoal } = await import('./sistema/conf-pessoal.js');
+  const { confPessoal, salvarConf } = await import('./sistema/conf-pessoal.js');
   if (confPessoal.aplicados.length) gravarLog('sistema', `promozap.conf: preencheu ${confPessoal.aplicados.join(', ')}`);
+  // Garante que o promozap.conf existe e está em dia com o que já foi configurado.
+  try {
+    salvarConf();
+  } catch (e) {
+    gravarLog('sistema', `Não deu para salvar o promozap.conf: ${e.message}`, 'erro');
+  }
   const { ConexaoWhatsApp } = await import('./whatsapp/conexao.js');
   const { iniciarPainel } = await import('./painel/servidor.js');
 

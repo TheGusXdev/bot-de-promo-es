@@ -41,3 +41,13 @@ test('exportarConf gera um arquivo que volta igual', () => {
   assert.equal(v.SHOPEE_SECRET, 's3');
   assert.equal(v.MERCADOLIVRE_ACCESS_TOKEN, undefined); // token temporário não vai
 });
+
+test('salvarConf grava em todos os destinos', async () => {
+  const { salvarConf } = await import('../src/sistema/conf-pessoal.js');
+  const d = pasta();
+  const env = path.join(d, '.env'), aplicado = path.join(d, 'a.json');
+  fs.writeFileSync(env, 'ALIEXPRESS_APP_KEY=777\n');
+  const destinos = [path.join(d, 'casa.conf'), path.join(d, 'pasta.conf')];
+  salvarConf({ destinos, env, aplicado });
+  for (const dst of destinos) assert.equal(lerConf(fs.readFileSync(dst, 'utf8')).ALIEXPRESS_APP_KEY, '777');
+});
