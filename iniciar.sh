@@ -35,4 +35,5 @@ echo "Verificando dependências..."
 npm install --no-fund --no-audit --loglevel=error || [ -d node_modules/baileys ]
 [ -f .env ] || cp .env.example .env
 
-exec npm start
+clear 2>/dev/null || true
+exec node src/index.js

@@ -92,7 +92,6 @@ async function main() {
     /* primeira vez */
   }
   if (atual.sha === sha) {
-    console.log('[atualização] você já está na versão mais nova.');
     return;
   }
 

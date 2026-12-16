@@ -46,12 +46,13 @@ if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & sta
 
 REM ---------- Dependencias (rapido quando ja estao instaladas) ----------
 echo Verificando dependencias...
-call npm install --no-fund --no-audit --loglevel=error
+call npm install --no-fund --no-audit --loglevel=error --silent >nul
 if errorlevel 1 if not exist "node_modules\baileys" goto erro_npm
 if not exist ".env" copy ".env.example" ".env" >nul
 
-REM ---------- Abre o bot e o painel ----------
-call npm start
+REM ---------- Abre o bot e o painel (janela limpa: os logs ficam no painel) ----------
+cls
+node src\index.js
 pause
 exit /b 0
 

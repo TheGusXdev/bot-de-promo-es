@@ -141,7 +141,7 @@
   .interruptor input { position: absolute; opacity: 0; width: 0; height: 0; }
   .interruptor .trilho { width: 34px; height: 20px; border-radius: 999px; background: #c9ced0; position: relative; transition: background .15s; flex: none; }
   .interruptor .trilho::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
-  .interruptor input:checked + .trilho { background: var(--amarelo); }
+  .interruptor input:checked + .trilho { background: var(--verde); }
   .interruptor input:checked + .trilho::after { transform: translateX(14px); }
   .interruptor input:focus-visible + .trilho { outline: 2px solid var(--texto); outline-offset: 2px; }
   .contador.verde { background: var(--verde); }
@@ -167,6 +167,27 @@
   .chave input:focus-visible + .trilho { outline: 2px solid var(--texto); outline-offset: 2px; }
   .verificacao .status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-weight: 600; font-size: 14px; }
   .verificacao .vazio { margin-top: 8px; }
+  .fundo-modal { position: fixed; inset: 0; background: rgba(20, 28, 24, .45); display: grid; place-items: center; z-index: 10; padding: 16px; }
+  .fundo-modal[hidden] { display: none; }
+  .modal { background: var(--card); border-radius: 14px; padding: 22px 24px; max-width: 460px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .modal h2 { font-size: 18px; margin: 0 0 10px; }
+  .modal p { margin: 6px 0; }
+  .modal button.perigo-cheio { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+  .previa-fixa { position: sticky; top: 120px; }
+  .linhas-modelo { border: 1px solid var(--borda); border-radius: 10px; overflow: hidden; }
+  .lm { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--borda); background: #fff; min-height: 40px; }
+  .lm:first-child { border-top: 0; }
+  .lm:hover { background: #fafcfb; }
+  .lm.selecionada { background: var(--verde-claro); }
+  .lm.arrastando { opacity: .4; }
+  .lm .alca { cursor: grab; color: var(--suave); text-align: center; user-select: none; }
+  .lm .lm-texto { cursor: text; white-space: pre-wrap; word-break: break-word; font-size: 14px; padding: 4px 2px; }
+  .lm .lm-texto .dica { margin: 0; font-style: italic; }
+  .lm input { padding: 6px 8px; font-size: 14px; }
+  .lm .lm-botoes { display: flex; gap: 4px; }
+  .lm .lm-botoes button { padding: 3px 8px; font-size: 12px; }
+  .chip-campo { display: inline-block; background: #dff0ff; color: #0b5394; border-radius: 6px; padding: 0 6px; font-size: 12.5px; font-weight: 600; font-style: normal; }
+  #camposModelo button { padding: 5px 10px; font-size: 13px; }
   #aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texto); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 5; }
   #aviso.mostrar { opacity: 1; }
   #aviso.erro { background: var(--vermelho); }
@@ -178,13 +199,13 @@
 <header>
   <div class="topo">
     <div class="marca"><h1>⚡ Promo<span>Zap</span></h1><small>promoções no seu Canal do WhatsApp</small></div>
-    <label class="interruptor" title="Ligado: nada vai para o WhatsApp, as mensagens só aparecem no painel">
-      <input type="checkbox" id="chkTeste"><span class="trilho"></span><span id="textoTeste">Modo teste</span>
+    <label class="interruptor" title="Desligado = modo teste (nada vai para o WhatsApp). Ligado = modo produção (posta no canal).">
+      <input type="checkbox" id="chkProducao"><span class="trilho"></span><span id="textoModo">Modo teste</span>
     </label>
     <span id="pilulaWhats" class="pilula">WhatsApp</span>
     <span id="pilulaBot" class="pilula">Bot</span>
     <button id="btnRodar" title="Procura promoções agora, sem esperar o intervalo">🔎 Buscar ofertas agora</button>
-    <button id="btnLigar" class="principal">Ligar bot</button>
+    <span id="botoesBot" class="linha"></span>
   </div>
   <nav>
     <button data-aba="inicio" class="ativa">🏠 Início</button>
@@ -232,14 +253,6 @@
         <button data-ir="config/lojas" style="margin-top:8px">Configurar lojas</button>
       </div>
 
-      <div class="card">
-        <h2><span class="passo" id="passo4">4</span> Liberar envio</h2>
-        <div id="modoAtual" class="modo teste"></div>
-        <ul class="checklist" id="checkLiberar"></ul>
-        <div class="linha">
-          <button id="btnLiberar" class="principal">🚀 Liberar envio</button>
-          <button id="btnModoTeste" hidden>Voltar para modo teste</button>
-        </div>
       </div>
 
     </div>
@@ -407,23 +420,54 @@
         </div>
         <div class="sub" id="sub-mensagens">
           <div class="duas">
-    <div class="card">
-      <h2>Texto das mensagens</h2>
-      <label for="cfgChamadas">Chamadas (uma por linha; o bot sorteia uma para cada oferta)</label>
-      <textarea id="cfgChamadas" rows="14"></textarea>
-      <p class="dica">Marcadores: <b>{MARCA}</b>, <b>{DESCONTO}</b>, <b>{PARCELADO}</b>, <b>{PARCELAS}</b>. Uma chamada com marcador só é usada quando a oferta tem essa informação.</p>
-      <label for="cfgRodape">Linha extra no fim de toda mensagem (opcional)</label>
-      <input type="text" id="cfgRodape" placeholder="⚠ Preço pode mudar a qualquer momento">
-      <div class="linha" style="margin-top:14px">
-        <button class="principal" id="btnSalvarMsgs">Salvar</button>
-        <button id="btnPrevia">Ver exemplo</button>
-        <button id="btnPadrao">Voltar ao padrão</button>
-      </div>
-    </div>
-    <div class="card">
-      <h2>Como fica no WhatsApp</h2>
-      <div id="previa"><div class="vazio">Clique em "Ver exemplo".</div></div>
-    </div>
+            <div class="coluna">
+              <div class="card">
+                <h2>🧩 Modelo da mensagem</h2>
+                <div class="linha">
+                  <select id="selModelo" style="flex:1;min-width:180px"></select>
+                  <span id="modeloEmUso" class="pilula verde">Em uso</span>
+                  <button id="btnUsarModelo" class="principal">Usar este modelo</button>
+                </div>
+                <p class="dica">Clique numa linha para editar. Arraste pelo ⠿ (ou use ⬆ ⬇) para mudar de lugar. Uma linha cujos campos ficam vazios some sozinha (ex.: o preço antigo quando não tem desconto).</p>
+                <div id="linhasModelo" class="linhas-modelo"></div>
+                <div class="linha" style="margin-top:8px">
+                  <button id="btnNovaLinha">＋ Adicionar linha</button>
+                  <button id="btnLinhaBranco">＋ Linha em branco</button>
+                </div>
+                <h3 class="sub-titulo">Inserir na linha selecionada</h3>
+                <div id="camposModelo" class="linha" style="gap:6px"></div>
+                <div class="linha" style="gap:6px;margin-top:6px">
+                  <button data-formato="*" title="Negrito"><b>N</b> Negrito</button>
+                  <button data-formato="_" title="Itálico"><i>I</i> Itálico</button>
+                  <button data-formato="~" title="Riscado"><s>R</s> Riscado</button>
+                </div>
+                <div class="linha" style="margin-top:16px">
+                  <button class="principal" id="btnSalvarModelo">Salvar</button>
+                  <button id="btnSalvarComo">Salvar como novo modelo</button>
+                  <button id="btnDesfazerModelo">Desfazer mudanças</button>
+                  <button id="btnRenomearModelo">Renomear</button>
+                  <button id="btnExcluirModelo" class="perigo">Excluir</button>
+                </div>
+                <p id="avisoModelo" class="dica" style="margin-bottom:0"></p>
+              </div>
+              <div class="card">
+                <h2>💬 Chamadas</h2>
+                <label for="cfgChamadas">Chamadas (uma por linha; o bot sorteia uma para cada oferta)</label>
+                <textarea id="cfgChamadas" rows="10"></textarea>
+                <p class="dica">Marcadores: <b>{MARCA}</b>, <b>{DESCONTO}</b>, <b>{PARCELADO}</b>, <b>{PARCELAS}</b>. Uma chamada com marcador só é usada quando a oferta tem essa informação.</p>
+                <label for="cfgRodape">Linha extra no fim de toda mensagem (opcional)</label>
+                <input type="text" id="cfgRodape" placeholder="⚠ Preço pode mudar a qualquer momento">
+                <div class="linha" style="margin-top:14px">
+                  <button class="principal" id="btnSalvarMsgs">Salvar</button>
+                          <button id="btnPadrao">Voltar ao padrão</button>
+                </div>
+              </div>
+            </div>
+            <div class="card previa-fixa">
+              <h2>📱 Como fica no WhatsApp</h2>
+              <p class="dica" style="margin-top:0">Atualiza sozinho enquanto você edita (com produtos de exemplo).</p>
+              <div id="previa"><div class="vazio">Carregando...</div></div>
+            </div>
           </div>
         </div>
         <div class="sub" id="sub-logs">
@@ -476,6 +520,16 @@
 
 </main>
 <div id="aviso"></div>
+<div id="modal" class="fundo-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+    <h2 id="modalTitulo"></h2>
+    <div id="modalCorpo"></div>
+    <div class="linha" style="justify-content:flex-end;margin-top:18px">
+      <button id="modalCancelar">Cancelar</button>
+      <button id="modalOk" class="principal">Confirmar</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -535,6 +589,28 @@ async function api(caminho, corpo) {
   return json;
 }
 
+/** Janela de confirmação do painel (no lugar do confirm() do navegador). */
+function confirmar({ titulo, texto = '', html = '', botao = 'Confirmar', perigo = false, podeConfirmar = true }) {
+  return new Promise((resolve) => {
+    $('modalTitulo').textContent = titulo;
+    $('modalCorpo').innerHTML = html || `<p>${esc(texto)}</p>`;
+    $('modalOk').textContent = botao;
+    $('modalOk').className = perigo ? 'perigo-cheio' : 'principal';
+    $('modalOk').disabled = !podeConfirmar;
+    $('modal').hidden = false;
+    (podeConfirmar ? $('modalOk') : $('modalCancelar')).focus();
+    const fechar = (resposta) => {
+      $('modal').hidden = true;
+      $('modalOk').onclick = $('modalCancelar').onclick = $('modal').onclick = document.onkeydown = null;
+      resolve(resposta);
+    };
+    $('modalOk').onclick = () => fechar(true);
+    $('modalCancelar').onclick = () => fechar(false);
+    $('modal').onclick = (ev) => { if (ev.target === $('modal')) fechar(false); };
+    document.onkeydown = (ev) => { if (ev.key === 'Escape') fechar(false); };
+  });
+}
+
 async function acao(botao, fn, sucesso) {
   if (botao) botao.disabled = true;
   try {
@@ -582,7 +658,8 @@ function renderWhats(w) {
 
   $('btnConectar')?.addEventListener('click', (e) => acao(e.target, () => api('/api/whatsapp/conectar', {})));
   $('btnSair')?.addEventListener('click', (e) => {
-    if (confirm('Desconectar este número do bot? Vai precisar ler o QR Code de novo.')) acao(e.target, () => api('/api/whatsapp/sair', {}), 'Número desconectado.');
+    confirmar({ titulo: 'Desconectar o número?', texto: 'Para usar de novo vai precisar ler o QR Code.', botao: 'Desconectar', perigo: true })
+      .then((ok) => ok && acao(e.target, () => api('/api/whatsapp/sair', {}), 'Número desconectado.'));
   });
   $('btnCodigo')?.addEventListener('click', (e) => acao(e.target, () => api('/api/whatsapp/codigo', { numero: $('numeroBot').value })));
 }
@@ -636,17 +713,23 @@ function render(e) {
   const w = e.whatsapp, b = e.bot, c = e.config, lib = e.liberacao;
 
   // topo
-  $('chkTeste').checked = c.dryRun;
-  $('textoTeste').textContent = c.dryRun ? 'Modo teste: ligado' : 'Modo teste: desligado';
-  $('chkTeste').closest('.interruptor').classList.toggle('real', !c.dryRun);
+  $('chkProducao').checked = !c.dryRun;
+  $('textoModo').textContent = c.dryRun ? 'Modo teste' : 'Modo produção';
+  $('chkProducao').closest('.interruptor').classList.toggle('real', !c.dryRun);
   const pw = $('pilulaWhats');
   pw.textContent = { conectado: 'WhatsApp conectado', aguardando_leitura: 'Aguardando QR Code', conectando: 'Conectando...', desligado: 'WhatsApp desconectado' }[w.estado];
   pw.className = 'pilula ' + ({ conectado: 'verde', aguardando_leitura: 'amarelo', conectando: 'amarelo' }[w.estado] || 'vermelho');
   const pb = $('pilulaBot');
-  pb.textContent = b.rodando ? 'Buscando agora...' : b.ligado ? 'Bot ligado' : 'Bot pausado';
-  pb.className = 'pilula ' + (b.ligado ? 'verde' : '');
-  $('btnLigar').textContent = b.ligado ? 'Pausar bot' : 'Ligar bot';
-  $('btnLigar').className = b.ligado ? '' : 'principal';
+  pb.textContent = b.rodando ? 'Buscando agora...' : { ligado: 'Bot ligado', pausado: 'Bot pausado', desligado: 'Bot desligado' }[b.estado];
+  pb.className = 'pilula ' + ({ ligado: 'verde', pausado: 'amarelo', desligado: 'vermelho' }[b.estado]);
+  if ($('botoesBot').dataset.estado !== b.estado) {
+    $('botoesBot').dataset.estado = b.estado;
+    $('botoesBot').innerHTML = {
+      desligado: '<button class="principal" data-bot="ligar">▶ Ligar bot</button>',
+      ligado: '<button data-bot="pausar">⏸ Pausar</button><button class="perigo" data-bot="desligar">⏹ Desligar</button>',
+      pausado: '<button class="principal" data-bot="ligar">▶ Continuar</button><button class="perigo" data-bot="desligar">⏹ Desligar</button>',
+    }[b.estado];
+  }
   $('btnRodar').disabled = b.rodando;
 
   // passos
@@ -654,7 +737,6 @@ function render(e) {
   passo('passo1', lib.numero, 1);
   passo('passo2', lib.canal, 2);
   passo('passo3', lib.loja, 3);
-  passo('passo4', lib.liberado, 4);
   $('canalAtual').innerHTML = c.canalJid ? `Publicando em: <b>${esc(c.canalNome || c.canalJid)}</b>` : 'Nenhum canal escolhido.';
   $('canalAtual').className = c.canalJid ? '' : 'vazio';
   $('btnCanal').disabled = !lib.numero;
@@ -676,20 +758,6 @@ function render(e) {
     return `<div class="linha" style="justify-content:space-between;padding:3px 0"><span>${esc(l.titulo)}${l.usar ? '' : ' <span class="dica">(desligada)</span>'}</span><span class="dica" style="margin:0">${st}</span></div>`;
   }).join('');
 
-  // liberar envio
-  $('modoAtual').className = 'modo ' + (lib.liberado ? 'real' : 'teste');
-  $('modoAtual').textContent = lib.liberado
-    ? '🚀 Envio liberado: as promoções vão para o canal.'
-    : '🧪 Modo teste: as mensagens aparecem aqui, mas não vão para o WhatsApp.';
-  $('checkLiberar').innerHTML = [
-    [lib.numero, 'Número do WhatsApp conectado'],
-    [lib.canal, 'Canal escolhido'],
-    [lib.loja, 'Uma loja de verdade testada e ligada'],
-  ].map(([ok, t]) => `<li class="${ok ? 'ok' : ''}">${ok ? '✅' : '⬜'} ${t}</li>`).join('');
-  $('btnLiberar').hidden = lib.liberado;
-  $('btnLiberar').disabled = !(lib.numero && lib.canal && lib.loja);
-  $('btnModoTeste').hidden = !lib.liberado;
-
   // automático
   const ini = e.automacao.inicializacao;
   $('chkInicializacao').checked = ini.ligado;
@@ -701,6 +769,7 @@ function render(e) {
   $('versao').textContent = e.automacao.versao ? `(versão ${e.automacao.versao.sha})` : '';
 
   if (!formsCarregados) { preencherForms(c); formsCarregados = true; }
+  iniciarEditor();
   renderFila(e.fila);
   renderEnvio(e);
 
@@ -708,7 +777,7 @@ function render(e) {
   $('totEnviadas').textContent = e.totais.enviadas;
   $('totErros').textContent = e.totais.erros;
   $('ultima').textContent = hora(b.ultimaRodada);
-  $('proxima').textContent = b.ligado ? hora(b.proximaRodada) : 'pausado';
+  $('proxima').textContent = b.ligado ? hora(b.proximaRodada) : b.estado === 'pausado' ? 'bot pausado' : 'bot desligado';
 
   const abertos = new Set([...document.querySelectorAll('#mensagens details[open]')].map((d) => d.dataset.q));
   $('mensagens').innerHTML = e.mensagens.length
@@ -739,9 +808,20 @@ async function atualizar() {
 }
 
 // ---------- botões do painel ----------
-$('btnLigar').addEventListener('click', (e) => {
-  const ligado = estado?.bot.ligado;
-  acao(e.target, () => api(ligado ? '/api/bot/pausar' : '/api/bot/ligar', {}), ligado ? 'Bot pausado.' : 'Bot ligado!');
+$('botoesBot').addEventListener('click', async (e) => {
+  const botao = e.target.closest('[data-bot]');
+  if (!botao) return;
+  const tipo = botao.dataset.bot;
+  if (tipo === 'desligar') {
+    const n = estado?.programadas.length || 0;
+    const ok = await confirmar({
+      titulo: '⏹ Desligar o bot?',
+      texto: `O bot para de buscar e de postar${n ? `, e as ${n} oferta(s) da Fila de envio são apagadas` : ''}. Se quiser só dar um tempo e continuar depois com a mesma fila, use Pausar.`,
+      botao: 'Desligar', perigo: true,
+    });
+    if (!ok) return;
+  }
+  acao(botao, () => api(`/api/bot/${tipo}`, {}), { ligar: 'Bot ligado!', pausar: 'Bot pausado. A fila fica guardada.', desligar: 'Bot desligado.' }[tipo]);
 });
 $('btnRodar').addEventListener('click', (e) => acao(e.target, () => api('/api/bot/rodar', {}), 'Buscando promoções...'));
 $('btnCanal').addEventListener('click', (e) => acao(e.target, async () => {
@@ -752,22 +832,28 @@ $('btnCanal').addEventListener('click', (e) => acao(e.target, async () => {
 }));
 $('btnTrocarCanal').addEventListener('click', () => { trocandoCanal = true; render(estado); $('linkCanal').focus(); });
 $('btnTeste').addEventListener('click', (e) => acao(e.target, () => api('/api/canal/teste', {}), 'Mensagem de teste enviada. Confira o canal!'));
-$('btnLiberar').addEventListener('click', (e) => {
-  if (confirm('Liberar o envio? A partir de agora o bot publica as promoções no canal de verdade.')) {
-    acao(e.target, () => api('/api/liberar', {}), '🚀 Envio liberado e bot ligado!');
-  }
-});
-$('chkTeste').addEventListener('change', (e) => {
-  const ligarTeste = e.target.checked;
-  if (!ligarTeste && !confirm('Desligar o modo teste? A partir de agora o bot publica as promoções no canal de verdade.')) {
-    e.target.checked = true;
+$('chkProducao').addEventListener('change', async (e) => {
+  const producao = e.target.checked;
+  e.target.checked = !producao; // só muda de verdade depois de confirmar
+  if (!producao) {
+    await acao(e.target, () => api('/api/modo-teste', {}), '🧪 Modo teste: nada vai para o WhatsApp.');
     return;
   }
-  acao(e.target, () => api(ligarTeste ? '/api/modo-teste' : '/api/liberar', {}),
-    ligarTeste ? 'Modo teste ligado: nada vai para o WhatsApp.' : '🚀 Envio liberado e bot ligado!')
-    .then(() => { if (estado) $('chkTeste').checked = estado.config.dryRun; });
+  const lib = estado.liberacao;
+  const pronto = lib.numero && lib.canal && lib.loja;
+  const itens = [[lib.numero, 'Número do WhatsApp conectado'], [lib.canal, 'Canal escolhido'], [lib.loja, 'Uma loja salva e funcionando']]
+    .map(([ok, t]) => `<li class="${ok ? 'ok' : ''}">${ok ? '✅' : '⬜'} ${t}</li>`).join('');
+  const ok = await confirmar({
+    titulo: '🚀 Entrar em modo produção?',
+    html: `<p>A partir de agora as ofertas da Fila de envio <b>vão para o canal de verdade</b>.</p>
+      <ul class="checklist">${itens}</ul>
+      ${pronto ? '' : '<p class="dica" style="color:var(--vermelho)">Falta completar os itens acima no Início antes de entrar em produção.</p>'}`,
+    botao: 'Confirmar', podeConfirmar: pronto,
+  });
+  if (!ok) return;
+  await acao(e.target, () => api('/api/liberar', {}),
+    estado.bot.estado === 'ligado' ? '🚀 Modo produção!' : '🚀 Modo produção! Ligue o bot para começar a postar.');
 });
-$('btnModoTeste').addEventListener('click', (e) => acao(e.target, () => api('/api/modo-teste', {}), 'Voltou para o modo teste.'));
 $('chkInicializacao').addEventListener('change', (e) => {
   const ligar = e.target.checked;
   acao(e.target, () => api('/api/inicializacao', { ligar }), ligar ? 'Pronto: o bot vai abrir junto com o Windows.' : 'Desligado.')
@@ -1028,7 +1114,7 @@ $('resultadoProdutos').addEventListener('click', async (ev) => {
       card.querySelector('.envio').hidden = true;
       aviso('Oferta enviada pelo bot!');
     } else if (acaoBotao === 'canal') {
-      if (!confirm('Postar esta oferta no canal agora?')) return;
+      if (!(await confirmar({ titulo: 'Postar no canal?', texto: 'Esta oferta vai para o canal agora.', botao: 'Postar' }))) return;
       await pedir('canal');
       aviso('Oferta postada no canal!');
     }
@@ -1055,7 +1141,7 @@ function renderEnvio(e) {
   $('intervaloEnvio').textContent = `${fmtMin(envio.min)} a ${fmtMin(envio.max)} minutos`;
   const st = $('statusEnvio');
   if (envio.enviando) { st.textContent = 'Enviando agora...'; st.className = 'pilula verde'; }
-  else if (!b.ligado) { st.textContent = 'Bot pausado: a fila está parada'; st.className = 'pilula'; }
+  else if (!b.ligado) { st.textContent = b.estado === 'pausado' ? 'Bot pausado: a fila está parada' : 'Bot desligado: ligue para a fila andar'; st.className = 'pilula'; }
   else if (!itens.length) { st.textContent = 'Fila vazia'; st.className = 'pilula'; }
   else {
     const seg = Math.max(0, Math.round((envio.proximo - Date.now()) / 1000));
@@ -1139,11 +1225,11 @@ $('listaEnvio').addEventListener('click', async (ev) => {
     return;
   }
   if (tipo === 'excluir') {
-    if (!confirm('Excluir esta oferta da fila? Ela não volta a aparecer por alguns dias.')) return;
+    if (!(await confirmar({ titulo: 'Excluir da fila?', texto: 'Ela não volta a aparecer por alguns dias.', botao: 'Excluir', perigo: true }))) return;
     return acao(botao, () => api('/api/programadas/excluir', { id }), 'Excluída da fila.');
   }
   if (tipo === 'agora') {
-    if (!confirm(estado.config.dryRun ? 'Enviar agora? (modo teste: ela só aparece em Mensagens no Início)' : 'Enviar esta oferta para o canal agora?')) return;
+    if (!(await confirmar({ titulo: 'Enviar agora?', texto: estado.config.dryRun ? 'Modo teste: ela só aparece em Mensagens, no Início.' : 'Esta oferta vai para o canal agora.', botao: 'Enviar' }))) return;
     return acao(botao, () => api('/api/programadas/enviar-agora', { id }), estado.config.dryRun ? 'Feito (modo teste: não foi para o WhatsApp).' : 'Enviada para o canal!');
   }
 });
@@ -1174,18 +1260,262 @@ $('listaEnvio').addEventListener('dragend', () => {
   salvarOrdem(idsEnvio());
 });
 
-// ---------- texto das mensagens ----------
+// ---------- texto das mensagens: chamadas ----------
 function lerChamadas() {
   const lista = $('cfgChamadas').value.split('\n').map((l) => l.trim()).filter(Boolean);
   // Igual à padrão = guarda vazio (assim melhorias futuras nas padrão chegam até você).
   return JSON.stringify(lista) === JSON.stringify(estado?.config.chamadasPadrao) ? [] : lista;
 }
-$('btnSalvarMsgs').addEventListener('click', (e) => acao(e.target, () => api('/api/config', { chamadas: lerChamadas(), rodape: $('cfgRodape').value }), 'Salvo!'));
-$('btnPadrao').addEventListener('click', () => { $('cfgChamadas').value = estado.config.chamadasPadrao.join('\n'); aviso('Lista padrão de volta. Clique em Salvar para manter.'); });
-$('btnPrevia').addEventListener('click', (e) => acao(e.target, async () => {
-  const { textos } = await api('/api/previa', { chamadas: lerChamadas(), rodape: $('cfgRodape').value });
-  $('previa').innerHTML = textos.map((t) => `<div class="zap" style="margin-bottom:12px">${zap(t)}</div>`).join('');
-}));
+$('btnSalvarMsgs').addEventListener('click', (e) => acao(e.target, () => api('/api/config', { chamadas: lerChamadas(), rodape: $('cfgRodape').value }), 'Chamadas salvas!'));
+$('btnPadrao').addEventListener('click', () => { $('cfgChamadas').value = estado.config.chamadasPadrao.join('\n'); atualizarPrevia(); aviso('Lista padrão de volta. Clique em Salvar chamadas para manter.'); });
+$('cfgChamadas').addEventListener('input', () => atualizarPrevia());
+$('cfgRodape').addEventListener('input', () => atualizarPrevia());
+
+// ---------- texto das mensagens: editor de modelo por linhas ----------
+const editor = { id: null, linhas: [], original: '[]', sel: -1, cursor: null, carregado: false };
+const nomeCampo = (c) => estado?.modelos.campos.find((x) => x.campo === c)?.nome || c;
+const modeloAtual = () => estado?.modelos.lista.find((m) => m.id === editor.id);
+const editorSujo = () => JSON.stringify(editor.linhas) !== editor.original;
+
+function carregarModelo(id) {
+  const m = estado.modelos.lista.find((x) => x.id === id) || estado.modelos.lista[0];
+  editor.id = m.id;
+  editor.linhas = [...m.linhas];
+  editor.original = JSON.stringify(m.linhas);
+  editor.sel = -1;
+  renderEditor();
+  atualizarPrevia();
+}
+
+function renderBarraModelo() {
+  const mods = estado.modelos;
+  $('selModelo').innerHTML = mods.lista.map((m) =>
+    `<option value="${esc(m.id)}" ${m.id === editor.id ? 'selected' : ''}>${esc(m.nome)}${m.id === mods.ativo ? ' ✓' : ''}</option>`).join('');
+  const emUso = editor.id === mods.ativo;
+  $('modeloEmUso').hidden = !emUso;
+  $('btnUsarModelo').hidden = emUso;
+  const padrao = editor.id === 'padrao';
+  $('btnSalvarModelo').disabled = padrao || !editorSujo();
+  $('btnSalvarModelo').title = padrao ? 'O modelo padrão não muda: use "Salvar como novo modelo".' : '';
+  $('btnDesfazerModelo').disabled = !editorSujo();
+  $('btnRenomearModelo').hidden = padrao;
+  $('btnExcluirModelo').hidden = padrao;
+  $('avisoModelo').textContent = editorSujo()
+    ? (padrao ? '✏️ Você mudou o modelo padrão. Para guardar, use "Salvar como novo modelo".' : '✏️ Mudanças ainda não salvas.')
+    : (emUso ? 'Este é o modelo que o bot usa nas mensagens.' : 'Este modelo está guardado, mas o bot não está usando ele.');
+}
+
+function linhaEmHtml(texto) {
+  if (!texto.trim()) return '<span class="dica">(linha em branco)</span>';
+  return zap(texto).replace(/\{(\w+)\}/g, (inteiro, c) =>
+    estado?.modelos.campos.some((x) => x.campo === c.toUpperCase()) ? `<span class="chip-campo">${esc(nomeCampo(c.toUpperCase()))}</span>` : inteiro);
+}
+
+function renderEditor() {
+  $('linhasModelo').innerHTML = editor.linhas.map((l, i) => `
+    <div class="lm ${i === editor.sel ? 'selecionada' : ''}" draggable="${i === editor.sel ? 'false' : 'true'}" data-i="${i}">
+      <span class="alca" title="Arraste para mudar de lugar">⠿</span>
+      ${i === editor.sel
+        ? `<input type="text" class="lm-input" value="${esc(l)}" placeholder="Escreva o texto da linha (vazio = linha em branco)">`
+        : `<div class="lm-texto" title="Clique para editar">${linhaEmHtml(l)}</div>`}
+      <span class="lm-botoes">
+        <button data-lm="cima" ${i === 0 ? 'disabled' : ''} title="Subir">⬆</button>
+        <button data-lm="baixo" ${i === editor.linhas.length - 1 ? 'disabled' : ''} title="Descer">⬇</button>
+        <button data-lm="excluir" class="perigo" title="Excluir linha">🗑</button>
+      </span>
+    </div>`).join('') || '<div class="vazio" style="padding:10px">Nenhuma linha. Clique em "Adicionar linha".</div>';
+  const input = $('linhasModelo').querySelector('.lm-input');
+  if (input) {
+    input.focus();
+    const pos = editor.cursor ?? input.value.length;
+    input.setSelectionRange(pos, pos);
+  }
+  renderBarraModelo();
+}
+
+function mudou() {
+  renderBarraModelo();
+  atualizarPrevia();
+}
+
+function selecionar(i) {
+  editor.sel = i;
+  editor.cursor = null;
+  renderEditor();
+}
+
+function adicionarLinha(texto = '', selecionarNova = true) {
+  const pos = editor.sel >= 0 ? editor.sel + 1 : editor.linhas.length;
+  editor.linhas.splice(pos, 0, texto);
+  editor.sel = selecionarNova ? pos : -1;
+  editor.cursor = null;
+  renderEditor();
+  mudou();
+}
+
+$('linhasModelo').addEventListener('click', async (ev) => {
+  const linha = ev.target.closest('.lm');
+  if (!linha) return;
+  const i = Number(linha.dataset.i);
+  const botao = ev.target.closest('[data-lm]');
+  if (botao) {
+    const tipo = botao.dataset.lm;
+    if (tipo === 'excluir') {
+      editor.linhas.splice(i, 1);
+      editor.sel = -1;
+    } else {
+      const j = tipo === 'cima' ? i - 1 : i + 1;
+      [editor.linhas[i], editor.linhas[j]] = [editor.linhas[j], editor.linhas[i]];
+      if (editor.sel === i) editor.sel = j;
+    }
+    renderEditor();
+    return mudou();
+  }
+  if (i !== editor.sel) selecionar(i);
+});
+$('linhasModelo').addEventListener('input', (ev) => {
+  if (!ev.target.classList.contains('lm-input')) return;
+  editor.linhas[editor.sel] = ev.target.value;
+  editor.cursor = ev.target.selectionStart;
+  mudou();
+});
+$('linhasModelo').addEventListener('keyup', (ev) => { if (ev.target.classList.contains('lm-input')) editor.cursor = ev.target.selectionStart; });
+$('linhasModelo').addEventListener('mouseup', (ev) => { if (ev.target.classList.contains('lm-input')) editor.cursor = ev.target.selectionStart; });
+$('linhasModelo').addEventListener('keydown', (ev) => {
+  if (!ev.target.classList.contains('lm-input')) return;
+  if (ev.key === 'Enter') { ev.preventDefault(); adicionarLinha(''); }
+  if (ev.key === 'Escape') { editor.sel = -1; renderEditor(); }
+  if (ev.key === 'ArrowUp' && editor.sel > 0) { ev.preventDefault(); selecionar(editor.sel - 1); }
+  if (ev.key === 'ArrowDown' && editor.sel < editor.linhas.length - 1) { ev.preventDefault(); selecionar(editor.sel + 1); }
+});
+
+// Arrastar linhas
+let linhaArrastada = null;
+$('linhasModelo').addEventListener('dragstart', (ev) => {
+  linhaArrastada = ev.target.closest('.lm');
+  if (!linhaArrastada) return;
+  linhaArrastada.classList.add('arrastando');
+  ev.dataTransfer.effectAllowed = 'move';
+  ev.dataTransfer.setData('text/plain', linhaArrastada.dataset.i);
+});
+$('linhasModelo').addEventListener('dragover', (ev) => {
+  if (!linhaArrastada) return;
+  ev.preventDefault();
+  const alvo = ev.target.closest('.lm');
+  if (!alvo || alvo === linhaArrastada) return;
+  const meio = alvo.getBoundingClientRect().top + alvo.offsetHeight / 2;
+  if (ev.clientY < meio) alvo.before(linhaArrastada); else alvo.after(linhaArrastada);
+});
+$('linhasModelo').addEventListener('drop', (ev) => ev.preventDefault());
+$('linhasModelo').addEventListener('dragend', () => {
+  if (!linhaArrastada) return;
+  const ordem = [...$('linhasModelo').querySelectorAll('.lm')].map((el) => Number(el.dataset.i));
+  const selecionadaAntes = editor.sel;
+  editor.linhas = ordem.map((i) => editor.linhas[i]);
+  editor.sel = selecionadaAntes >= 0 ? ordem.indexOf(selecionadaAntes) : -1;
+  linhaArrastada = null;
+  renderEditor();
+  mudou();
+});
+
+$('btnNovaLinha').addEventListener('click', () => adicionarLinha(''));
+$('btnLinhaBranco').addEventListener('click', () => adicionarLinha('', false));
+
+function inserirNaLinha(antes, depois = '') {
+  if (editor.sel < 0) {
+    adicionarLinha(antes + depois);
+    return;
+  }
+  const input = $('linhasModelo').querySelector('.lm-input');
+  const texto = editor.linhas[editor.sel];
+  const ini = input ? input.selectionStart : editor.cursor ?? texto.length;
+  const fim = input ? input.selectionEnd : ini;
+  editor.linhas[editor.sel] = texto.slice(0, ini) + antes + texto.slice(ini, fim) + depois + texto.slice(fim);
+  editor.cursor = fim + antes.length + depois.length;
+  renderEditor();
+  mudou();
+}
+$('camposModelo').addEventListener('mousedown', (ev) => ev.preventDefault()); // não tira o foco da linha
+document.querySelectorAll('[data-formato]').forEach((b) => {
+  b.addEventListener('mousedown', (ev) => ev.preventDefault());
+  b.addEventListener('click', () => inserirNaLinha(b.dataset.formato, b.dataset.formato));
+});
+$('camposModelo').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-campo]');
+  if (b) inserirNaLinha(`{${b.dataset.campo}}`);
+});
+
+let previaTimer = null;
+function atualizarPrevia() {
+  clearTimeout(previaTimer);
+  previaTimer = setTimeout(async () => {
+    try {
+      const { textos } = await api('/api/previa', { chamadas: lerChamadas(), rodape: $('cfgRodape').value, linhas: editor.linhas });
+      $('previa').innerHTML = textos.slice(0, 3).map((t) => `<div class="zap" style="margin-bottom:12px">${zap(t)}</div>`).join('');
+    } catch (e) {
+      $('previa').innerHTML = `<div class="status erro">${esc(e.message)}</div>`;
+    }
+  }, 300);
+}
+
+async function pedirNome(titulo, valor = '') {
+  const ok = await confirmar({
+    titulo,
+    html: `<label for="modalNome">Nome do modelo</label><input type="text" id="modalNome" maxlength="60" value="${esc(valor)}" placeholder="Ex.: Meu modelo com emojis">`,
+    botao: 'Salvar',
+  });
+  return ok ? $('modalNome').value.trim() : null;
+}
+// Enter no campo de nome confirma
+document.addEventListener('keydown', (ev) => { if (ev.target.id === 'modalNome' && ev.key === 'Enter') $('modalOk').click(); });
+
+$('selModelo').addEventListener('change', async (ev) => {
+  if (editorSujo() && !(await confirmar({ titulo: 'Descartar mudanças?', texto: 'Você mudou o modelo e não salvou.', botao: 'Descartar', perigo: true }))) {
+    ev.target.value = editor.id;
+    return;
+  }
+  carregarModelo(ev.target.value);
+});
+$('btnUsarModelo').addEventListener('click', (e) => acao(e.target, async () => {
+  if (editorSujo() && editor.id !== 'padrao') await api('/api/modelos/salvar', { id: editor.id, linhas: editor.linhas });
+  else if (editorSujo()) throw new Error('Salve as mudanças como um novo modelo antes de usar.');
+  await api('/api/modelos/usar', { id: editor.id });
+  editor.original = JSON.stringify(editor.linhas);
+}, 'Pronto! O bot vai usar este modelo nas próximas mensagens.').then(renderBarraModelo));
+$('btnSalvarModelo').addEventListener('click', (e) => acao(e.target, async () => {
+  await api('/api/modelos/salvar', { id: editor.id, linhas: editor.linhas });
+  editor.original = JSON.stringify(editor.linhas);
+}, 'Modelo salvo!').then(renderBarraModelo));
+$('btnSalvarComo').addEventListener('click', async (e) => {
+  const nome = await pedirNome('Salvar como novo modelo', editor.id === 'padrao' ? 'Meu modelo' : `${modeloAtual()?.nome || 'Modelo'} (cópia)`);
+  if (!nome) return;
+  await acao(e.target, async () => {
+    const { id } = await api('/api/modelos/salvar', { nome, linhas: editor.linhas });
+    editor.id = id;
+    editor.original = JSON.stringify(editor.linhas);
+  }, `Modelo "${nome}" salvo! Clique em "Usar este modelo" para o bot usar ele.`);
+  renderBarraModelo();
+});
+$('btnDesfazerModelo').addEventListener('click', () => carregarModelo(editor.id));
+$('btnRenomearModelo').addEventListener('click', async (e) => {
+  const nome = await pedirNome('Renomear modelo', modeloAtual()?.nome);
+  if (nome) await acao(e.target, () => api('/api/modelos/renomear', { id: editor.id, nome }), 'Nome trocado!');
+  renderBarraModelo();
+});
+$('btnExcluirModelo').addEventListener('click', async (e) => {
+  const ok = await confirmar({ titulo: 'Excluir modelo?', texto: `"${modeloAtual()?.nome}" será apagado. Se ele estiver em uso, o bot volta para o padrão.`, botao: 'Excluir', perigo: true });
+  if (!ok) return;
+  await acao(e.target, () => api('/api/modelos/excluir', { id: editor.id }), 'Modelo excluído.');
+  carregarModelo(estado.modelos.ativo);
+});
+
+function iniciarEditor() {
+  if (editor.carregado || !estado?.modelos) return;
+  editor.carregado = true;
+  $('camposModelo').innerHTML = estado.modelos.campos.map((c) =>
+    `<button data-campo="${esc(c.campo)}" title="${esc(c.dica)}">＋ ${esc(c.nome)}</button>`).join('');
+  carregarModelo(estado.modelos.ativo);
+}
 
 atualizar();
 setInterval(atualizar, 2000);

@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import makeWASocket, { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } from 'baileys';
 import pino from 'pino';
+import { gravarLog } from '../sistema/log.js';
 
 /**
  * Conexão com o WhatsApp usando o Baileys (biblioteca NÃO oficial que imita o WhatsApp Web).
@@ -119,7 +120,7 @@ export class ConexaoWhatsApp extends EventEmitter {
       try {
         return await this.sock.sendMessage(canalJid, { image: { url: imagem }, caption: texto });
       } catch (erro) {
-        console.warn('[whatsapp] falhou ao enviar com imagem, mandando só texto:', erro.message);
+        gravarLog('whatsapp', `falhou ao enviar com imagem, mandando só texto: ${erro.message}`);
       }
     }
     return this.sock.sendMessage(canalJid, { text: texto });
@@ -172,12 +173,12 @@ export class ConexaoWhatsApp extends EventEmitter {
 
   mudarEstado(estado) {
     this.estado = estado;
-    console.log(`[whatsapp] ${estado}`);
+    gravarLog('whatsapp', estado);
     this.emit('estado', estado);
   }
 
   falhar(erro) {
     this.erro = erro.message;
-    console.error('[whatsapp] erro:', erro.message);
+    gravarLog('whatsapp', erro.message, 'erro');
   }
 }

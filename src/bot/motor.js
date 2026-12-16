@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.js';
+import { gravarLog } from '../sistema/log.js';
 import { buscarTodasAsOfertas } from '../lojas/index.js';
 import { filtrarOfertas } from './filtro.js';
 import { formatarMensagem } from './mensagem.js';
@@ -8,6 +9,7 @@ import { HistoricoEnvios } from './historico.js';
 import { gerarSelos } from './selos.js';
 import { FilaAprovacao } from './fila.js';
 import { FilaEnvio } from './programadas.js';
+import { opcoesMensagem } from './modelos.js';
 import { termosDeTudo } from './categorias.js';
 
 const MAX_MENSAGENS = 300;
@@ -27,6 +29,7 @@ export class Bot {
     this.relogioEnvio = null; // confere a fila de envio de tempos em tempos
     this.proximoEnvio = 0; // quando pode sair o próximo post
     this.enviando = false;
+    this.pausado = false; // pausado = parado, mas guardando a fila para continuar
     this.mensagens = this.lerMensagens();
     this.log = [];
     this.timer = null;
@@ -40,28 +43,61 @@ export class Bot {
     return this.timer !== null;
   }
 
+  /** ligado | pausado | desligado */
+  get estado() {
+    return this.timer ? 'ligado' : this.pausado ? 'pausado' : 'desligado';
+  }
+
   registrarLog(texto, nivel = 'info') {
     const linha = { quando: Date.now(), nivel, texto };
     this.log.unshift(linha);
     this.log.length = Math.min(this.log.length, MAX_LOG);
-    (nivel === 'erro' ? console.error : console.log)(`[bot] ${texto}`);
+    gravarLog('bot', texto, nivel);
   }
 
+  /** Liga o bot. Se estava pausado, continua de onde parou (mesma fila, mesma próxima busca). */
   ligar() {
     if (this.timer) return;
-    this.registrarLog(`Bot ligado. Buscando promoções a cada ${config.intervaloMinutos} min.`);
-    this.agendar(0);
+    const continuando = this.pausado;
+    this.pausado = false;
+    if (continuando) {
+      this.registrarLog('▶ Bot continuando de onde parou.');
+      this.agendar(Math.max(0, this.restanteRodada ?? 0));
+      if (this.restanteEnvio) this.proximoEnvio = Date.now() + this.restanteEnvio;
+    } else {
+      this.registrarLog(`▶ Bot ligado. Buscando promoções a cada ${config.intervaloMinutos} min.`);
+      this.agendar(0);
+    }
     this.relogioEnvio = setInterval(() => this.conferirFila(), 10 * 1000);
   }
 
+  /** Pausa: para de buscar e de postar, mas guarda a fila de envio para continuar depois. */
   pausar() {
     if (!this.timer) return;
+    this.restanteRodada = this.proximaRodada ? this.proximaRodada - Date.now() : 0;
+    this.restanteEnvio = Math.max(0, this.proximoEnvio - Date.now());
+    this.parar();
+    this.pausado = true;
+    this.registrarLog('⏸ Bot pausado. A fila de envio fica guardada.');
+  }
+
+  /** Desliga: para tudo e esvazia a fila de envio. Na próxima vez começa do zero. */
+  desligar() {
+    const tinha = this.programadas.tamanho;
+    this.parar();
+    this.pausado = false;
+    this.restanteRodada = this.restanteEnvio = null;
+    this.proximoEnvio = 0;
+    this.programadas.limpar();
+    this.registrarLog(`⏹ Bot desligado.${tinha ? ` ${tinha} oferta(s) saíram da fila de envio.` : ''}`);
+  }
+
+  parar() {
     clearTimeout(this.timer);
     clearInterval(this.relogioEnvio);
     this.timer = null;
     this.relogioEnvio = null;
     this.proximaRodada = null;
-    this.registrarLog('Bot pausado.');
   }
 
   agendar(ms) {
@@ -113,11 +149,11 @@ export class Bot {
 
       // Ofertas que precisam do seu link de afiliado (Mercado Livre) vão para a fila do painel.
       const paraFila = escolhidas.filter((o) => o.precisaLinkAfiliado);
-      const novasNaFila = paraFila.filter((o) => this.fila.adicionar(o, formatarMensagem(o, { chamadas: config.chamadas, rodape: config.rodape }))).length;
+      const novasNaFila = paraFila.filter((o) => this.fila.adicionar(o, formatarMensagem(o, opcoesMensagem()))).length;
       if (novasNaFila) this.registrarLog(`🕓 ${novasNaFila} oferta(s) do Mercado Livre na fila esperando seu link de afiliado.`);
       const paraEnviar = escolhidas.filter((o) => !o.precisaLinkAfiliado);
       const programadas = paraEnviar.filter((o) =>
-        this.programadas.adicionar(o, formatarMensagem(o, { chamadas: config.chamadas, rodape: config.rodape })),
+        this.programadas.adicionar(o, formatarMensagem(o, opcoesMensagem())),
       ).length;
       if (programadas) {
         this.registrarLog(`📤 ${programadas} oferta(s) na fila de envio (${this.programadas.tamanho} esperando).`);
@@ -134,7 +170,7 @@ export class Bot {
     const item = this.fila.pegar(id);
     if (!item) throw new Error('Essa oferta não está mais na fila.');
     const oferta = { ...item.oferta, link, precisaLinkAfiliado: false };
-    const texto = formatarMensagem(oferta, { chamadas: config.chamadas, rodape: config.rodape });
+    const texto = formatarMensagem(oferta, opcoesMensagem());
     this.fila.remover(id);
     this.programadas.remover(oferta.id);
     this.programadas.adicionar(oferta, texto, { noComeco: true });
@@ -180,7 +216,7 @@ export class Bot {
     try {
       const { oferta, texto } = item;
       if (config.dryRun) {
-        console.log(`\n----- [MODO TESTE, não enviado] -----\n${texto}\n`);
+        if (config.rodarUmaVez) console.log(`\n----- [MODO TESTE, não enviado] -----\n${texto}\n`);
         this.salvarMensagem(oferta, texto, 'teste');
         this.programadas.remover(item.id);
         return true;
@@ -226,7 +262,7 @@ export class Bot {
 
   /** Posta no canal uma oferta escolhida à mão na aba Produtos. */
   async postarNoCanal(oferta) {
-    const texto = formatarMensagem(oferta, { chamadas: config.chamadas, rodape: config.rodape });
+    const texto = formatarMensagem(oferta, opcoesMensagem());
     if (config.dryRun) throw new Error('O PromoZap está em modo teste. Libere o envio no Início para postar no canal.');
     if (this.whatsapp?.estado !== 'conectado') throw new Error('WhatsApp não está conectado.');
     if (!config.canalJid) throw new Error('Escolha o canal primeiro.');

@@ -73,6 +73,11 @@ export class FilaEnvio {
     this.salvar();
   }
 
+  limpar() {
+    this.itens = [];
+    this.salvar();
+  }
+
   limparVencidos(agora = Date.now()) {
     const antes = this.itens.length;
     this.itens = this.itens.filter((i) => agora - i.criadoEm < VALIDADE_HORAS * 3600 * 1000);

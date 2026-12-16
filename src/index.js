@@ -1,4 +1,6 @@
 import { exec } from 'node:child_process';
+import { inspect } from 'node:util';
+import { gravarLog } from './sistema/log.js';
 import { config, migrarConfig } from './config.js';
 import { Bot } from './bot/motor.js';
 
@@ -25,13 +27,20 @@ async function main() {
 
   await iniciarPainel({ bot, whatsapp, porta: config.painelPorta });
   const url = `http://localhost:${config.painelPorta}`;
-  console.log(`\n✅ Painel aberto em ${url}  (deixe esta janela aberta; fechar = desligar o bot)\n`);
+  // A janela preta fica limpa: só esta mensagem. O resto vai para o painel e para data/logs.
+  process.stdout.write(
+    `\n  ⚡ PromoZap aberto em ${url}\n\n` +
+      '  Deixe esta janela aberta (fechar = desligar o PromoZap).\n' +
+      '  Os logs ficam no painel, em Configurações › Logs.\n\n',
+  );
+  silenciarConsole();
   if (process.env.ABRIR_NAVEGADOR !== 'false') abrirNavegador(url);
 
   // Já tinha conectado antes? Reconecta sozinho.
   if (whatsapp.temSessaoSalva()) await whatsapp.iniciar();
   // Estava ligado quando fechou? Volta a rodar.
-  if (config.botLigado) bot.ligar();
+  if (config.botEstado === 'ligado') bot.ligar();
+  else if (config.botEstado === 'pausado') bot.pausado = true;
 }
 
 function abrirNavegador(url) {
@@ -40,7 +49,17 @@ function abrirNavegador(url) {
   exec(comando, () => {});
 }
 
+/** Qualquer coisa que as bibliotecas escreverem no console vai para o arquivo de log. */
+function silenciarConsole() {
+  for (const metodo of ['log', 'info', 'warn', 'error', 'debug', 'trace']) {
+    console[metodo] = (...partes) =>
+      gravarLog('sistema', partes.map((p) => (p instanceof Error ? p.message : typeof p === 'string' ? p : inspect(p, { depth: 1 }))).join(' '),
+        metodo === 'error' ? 'erro' : 'info');
+  }
+}
+
 main().catch((erro) => {
-  console.error('[bot] erro fatal:', erro.message);
+  gravarLog('sistema', `erro fatal: ${erro.message}`, 'erro');
+  process.stderr.write(`\n  ❌ O PromoZap parou: ${erro.message}\n`);
   process.exit(1);
 });
