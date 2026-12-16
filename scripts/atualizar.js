@@ -70,14 +70,19 @@ async function main() {
 
   limparAntigos();
 
-  const repo = env.BOT_REPOSITORIO || 'TheGusXdev/promobotgt';
   const cabecalhos = { 'User-Agent': 'promobotgt', Accept: 'application/vnd.github+json' };
   if (env.GITHUB_TOKEN) cabecalhos.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
 
-  const resp = await fetch(`https://api.github.com/repos/${repo}/commits/main`, {
-    headers: cabecalhos,
-    signal: AbortSignal.timeout(10000),
-  });
+  // Nome atual do repositório e, se ainda não existir, o nome antigo (o GitHub redireciona).
+  const candidatos = env.BOT_REPOSITORIO ? [env.BOT_REPOSITORIO] : ['TheGusXdev/promobotgt', 'TheGusXdev/promozap'];
+  let repo, resp;
+  for (repo of candidatos) {
+    resp = await fetch(`https://api.github.com/repos/${repo}/commits/main`, {
+      headers: cabecalhos,
+      signal: AbortSignal.timeout(10000),
+    });
+    if (resp.ok) break;
+  }
   if (!resp.ok) {
     console.log(`[atualização] não deu para verificar agora (HTTP ${resp.status}), seguindo com a versão atual.`);
     return;
