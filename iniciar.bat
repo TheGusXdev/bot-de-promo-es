@@ -53,7 +53,9 @@ echo   %ESC%[32m⚡%ESC%[0m %ESC%[1mPromoBotGT%ESC%[0m  %ESC%[2m· desenvolvido 
 echo   %ESC%[36m●%ESC%[0m Preparando os arquivos...
 call :dependencias || goto erro_npm
 echo   %ESC%[32m✓%ESC%[0m Pronto! O PromoBotGT fica no icone perto do relogio.
-start "" powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0scripts\bandeja.ps1"
+REM Abre a bandeja sem nenhuma janela (pelo PromoBotGT.exe ou, sem ele, pelo wscript).
+set "PROMOBOTGT_INICIAR_BAT=1"
+if exist "PromoBotGT.exe" (start "" "%~dp0PromoBotGT.exe") else (start "" wscript.exe "%~dp0scripts\abrir-escondido.vbs")
 exit /b 0
 
 :modo_cmd
