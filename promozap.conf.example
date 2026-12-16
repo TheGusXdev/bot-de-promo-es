@@ -1,14 +1,11 @@
 # promozap.conf: suas configurações do PromoZap (SÓ SUAS: tem senhas, não compartilhe).
 #
-# Como usar:
-#   1. Copie este arquivo e renomeie a cópia para promozap.conf
-#   2. Preencha o que tiver (campo vazio = o PromoZap não mexe)
-#   3. Deixe o promozap.conf na pasta do PromoZap (ou na sua pasta de usuário,
-#      ex.: C:\Users\voce\promozap.conf, que sobrevive a reinstalar)
-#   4. Abra o PromoZap: ele copia tudo para as configurações sozinho
+# Você NÃO precisa mexer neste arquivo: o PromoZap cria e atualiza o seu
+# promozap.conf sozinho (na sua pasta de usuário) sempre que você salva algo no painel.
 #
-# Dica: depois de configurar pelo painel, use Configurações › Automático ›
-# "Salvar no promozap.conf" para gerar este arquivo já preenchido.
+# Só se quiser preencher à mão: copie este arquivo para a sua pasta de usuário
+# (ex.: C:\Users\voce\promozap.conf) ou para a pasta do PromoZap, renomeie para
+# promozap.conf e preencha. Campo vazio = o PromoZap não mexe.
 # O promozap.conf nunca vai para o GitHub.
 
 # ---------- WhatsApp ----------

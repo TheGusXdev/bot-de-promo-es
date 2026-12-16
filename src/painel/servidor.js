@@ -9,7 +9,7 @@ import { modelos, opcoesMensagem } from '../bot/modelos.js';
 import { estadoInicializacao, definirInicializacao } from '../sistema/inicializacao.js';
 import { lerVersao } from '../sistema/versao.js';
 import { exec } from 'node:child_process';
-import { confPessoal, caminhosDoConf, exportarConf } from '../sistema/conf-pessoal.js';
+import { confPessoal, caminhosDoConf, destinosDoConf } from '../sistema/conf-pessoal.js';
 import { buscarOfertas as ofertasDeExemplo } from '../lojas/exemplo.js';
 import { LOJAS, testarLoja } from '../lojas/index.js';
 import { validarLinkAfiliado } from '../lojas/mercadolivre.js';
@@ -79,9 +79,9 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       liberacao: checarLiberacao(whatsapp),
       conf: {
         arquivos: caminhosDoConf().filter((a) => fs.existsSync(a)),
-        pasta: caminhosDoConf()[1],
+        destino: destinosDoConf()[0],
         aplicados: confPessoal.aplicados,
-        erro: confPessoal.erro ?? null,
+        erro: confPessoal.erro ?? confPessoal.erroAoSalvar ?? null,
       },
       fila: bot.fila.itens.map((i) => ({
         id: i.oferta.id,
@@ -357,14 +357,9 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     },
 
     // ---------- Arquivo pessoal (promozap.conf) ----------
-    'POST /api/conf/exportar': async () => {
-      const destino = exportarConf();
-      bot.registrarLog('💾 Configurações salvas no promozap.conf.');
-      return { destino };
-    },
     'POST /api/conf/mostrar': async () => {
       const alvo = caminhosDoConf().filter((a) => fs.existsSync(a)).pop();
-      if (!alvo) throw new Error('O promozap.conf ainda não existe. Clique em "Salvar no promozap.conf" primeiro.');
+      if (!alvo) throw new Error('O promozap.conf é criado na primeira vez que você salvar algo no painel.');
       const comando = process.platform === 'win32' ? `explorer /select,"${alvo}"`
         : process.platform === 'darwin' ? `open -R "${alvo}"` : `xdg-open "${path.dirname(alvo)}"`;
       exec(comando, () => {});

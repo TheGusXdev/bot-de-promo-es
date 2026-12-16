@@ -500,10 +500,9 @@
       </div>
       <div class="card">
         <h2>💾 Meu arquivo de configuração</h2>
-        <p class="dica" style="margin-top:0">Guarda as suas chaves de API, IDs de afiliado, canal e preferências num arquivo só seu, o <b>promozap.conf</b>. Numa instalação nova (ou em outro computador), é só colocar ele na pasta do PromoZap e abrir: tudo já vem preenchido. Ele nunca vai para o GitHub. <b>Tem senhas: não compartilhe.</b></p>
+        <p class="dica" style="margin-top:0">Tudo o que você salva aqui no painel (chaves das lojas, canal, filtros, chamadas) fica guardado sozinho no arquivo <b>promozap.conf</b>, na sua pasta de usuário. Quando você abre o PromoZap, ele lê esse arquivo e já vem tudo preenchido, mesmo se baixar o PromoZap de novo. Não precisa fazer nada. <b>Ele tem senhas: não compartilhe.</b></p>
         <p id="statusConf" class="dica"></p>
         <div class="linha">
-          <button class="principal" id="btnExportarConf">Salvar no promozap.conf</button>
           <button id="btnMostrarConf">Mostrar o arquivo</button>
         </div>
       </div>
@@ -870,18 +869,13 @@ $('chkProducao').addEventListener('change', async (e) => {
 function renderConf(c) {
   if (!c) return;
   let t = c.arquivos.length
-    ? `Arquivo em uso: ${c.arquivos.join(' e ')}.`
-    : 'Você ainda não tem um promozap.conf. Configure as lojas e clique em "Salvar no promozap.conf".';
+    ? `✅ Salvo em ${c.arquivos.join(' e ')}.`
+    : `Ainda não criado. Ele aparece em ${c.destino} na primeira vez que você salvar algo.`;
   if (c.aplicados.length) t += ` Ao abrir, ele preencheu ${c.aplicados.length} campo(s).`;
   if (c.erro) t += ` Erro ao ler: ${c.erro}`;
   $('statusConf').textContent = t;
   $('btnMostrarConf').disabled = !c.arquivos.length;
 }
-$('btnExportarConf').addEventListener('click', async (e) => {
-  const existe = estado?.conf?.arquivos.length;
-  if (existe && !(await confirmar({ titulo: 'Atualizar o promozap.conf?', texto: 'O arquivo será trocado pelo que está configurado agora no PromoZap.', botao: 'Atualizar' }))) return;
-  acao(e.target, () => api('/api/conf/exportar', {}), 'Pronto! Suas configurações estão no promozap.conf.');
-});
 $('btnMostrarConf').addEventListener('click', (e) => acao(e.target, () => api('/api/conf/mostrar', {})));
 
 $('chkInicializacao').addEventListener('change', (e) => {
