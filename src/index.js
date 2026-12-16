@@ -87,7 +87,7 @@ function lerVersao() {
 function abrirNavegador(url) {
   const comando =
     process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
-  exec(comando, () => {});
+  exec(comando, { windowsHide: true }, () => {});
 }
 
 /** Qualquer coisa que as bibliotecas escreverem no console vai para o arquivo de log. */

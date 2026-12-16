@@ -112,6 +112,7 @@ function Rodar-Escondido($programa, $argumentos, $extraEnv = @{}) {
 }
 
 function Instalar-Dependencias {
+  $script:icone.Text = 'PromoBotGT - preparando os arquivos...'
   Rodar-Escondido $env:ComSpec '/d /c npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent' | Out-Null
 }
 
@@ -128,6 +129,7 @@ function Rodar-Atualizador($extra) {
 function Instalar-Atualizacao {
   $botRodando = $script:bot -and -not $script:bot.HasExited
   if ($botRodando) { Parar-Bot $false }   # mantem o WhatsApp conectado
+  Avisar 'Instalando a atualização...'
   $r = Rodar-Atualizador @{ ATUALIZACAO_INSTALAR = '1' }
   if ($r.Codigo -eq 10) {
     Instalar-Dependencias
@@ -234,6 +236,19 @@ $script:relogio.add_Tick({
 
 # ---------- Comeco ----------
 $script:icone.Visible = $true
+# Primeira vez (ou faltando algo): prepara tudo escondido, com aviso no canto da tela.
+if (-not (Test-Path (Join-Path $raiz 'node_modules\baileys'))) {
+  Avisar 'Preparando o PromoBotGT pela primeira vez. Isso pode levar alguns minutos...'
+  Instalar-Dependencias
+  if (-not (Test-Path (Join-Path $raiz 'node_modules\baileys'))) {
+    Perguntar "Não deu para instalar os arquivos do PromoBotGT.`n`nConfira a internet e abra o iniciar.bat para ver os detalhes." 'OK' 'Error' | Out-Null
+    Fechar
+    exit 1
+  }
+}
+if (-not (Test-Path (Join-Path $raiz '.env')) -and (Test-Path (Join-Path $raiz '.env.example'))) {
+  Copy-Item (Join-Path $raiz '.env.example') (Join-Path $raiz '.env')
+}
 if (-not $Inicio) { Procurar-Atualizacao $false }
 Iniciar-Bot (-not $Inicio)
 if (-not $Inicio) { Avisar 'O PromoBotGT está rodando aqui. Clique com o botão direito no ícone para ver as opções.' }

@@ -1,9 +1,8 @@
 // PromoBotGT.exe: abre o PromoBotGT com dois cliques, sem janela preta.
 //
-// Fica na pasta do bot. Se já estiver tudo instalado, abre direto o ícone da
-// bandeja (scripts\bandeja.ps1) escondido. Na primeira vez (ou se faltar o
-// Node.js ou as dependências), abre o iniciar.bat, que instala tudo e mostra
-// o andamento.
+// Fica na pasta do bot e abre direto o ícone da bandeja (scripts\bandeja.ps1),
+// escondido. Só se faltar o Node.js abre o iniciar.bat, que instala o Node e
+// mostra o andamento.
 //
 // Compilar (em qualquer sistema): veja launcher/LEIA-ME.md
 package main
@@ -60,12 +59,11 @@ func main() {
 		os.Rename(filepath.Join(pasta, "iniciar.bat.novo"), filepath.Join(pasta, "iniciar.bat"))
 	}
 
+	// Só precisa do iniciar.bat (com janela) se faltar o Node.js, que ele instala.
+	// O resto (dependências, .env) a bandeja prepara escondida, com aviso no canto da tela.
 	_, semNode := exec.LookPath("node")
-	// Aberto pelo próprio iniciar.bat (que acabou de instalar tudo): vai direto para a bandeja.
-	pronto := os.Getenv("PROMOBOTGT_INICIAR_BAT") == "1" || semNode == nil &&
-		existe(filepath.Join(pasta, "node_modules", "baileys")) &&
-		existe(filepath.Join(pasta, ".env")) &&
-		existe(filepath.Join(pasta, "scripts", "bandeja.ps1"))
+	pronto := os.Getenv("PROMOBOTGT_INICIAR_BAT") == "1" ||
+		semNode == nil && existe(filepath.Join(pasta, "scripts", "bandeja.ps1"))
 
 	var cmd *exec.Cmd
 	if pronto {

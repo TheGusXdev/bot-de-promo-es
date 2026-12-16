@@ -164,11 +164,11 @@ async function main() {
   // Instalado com git clone? Então é só puxar as novidades.
   if (fs.existsSync(path.join(RAIZ, '.git'))) {
     try {
-      execFileSync('git', ['fetch', '-q'], { cwd: RAIZ, stdio: 'ignore' });
-      const log = execFileSync('git', ['log', '--format=%s', 'HEAD..@{u}'], { cwd: RAIZ, encoding: 'utf8' }).trim();
+      execFileSync('git', ['fetch', '-q'], { cwd: RAIZ, stdio: 'ignore', windowsHide: true });
+      const log = execFileSync('git', ['log', '--format=%s', 'HEAD..@{u}'], { cwd: RAIZ, encoding: 'utf8', windowsHide: true }).trim();
       if (!log) return tela.ok('Você já está na versão mais nova');
       if (!(await querAtualizar(sempre, log.split('\n')))) return;
-      execFileSync('git', ['pull', '--ff-only'], { cwd: RAIZ, stdio: 'inherit' });
+      execFileSync('git', ['pull', '--ff-only'], { cwd: RAIZ, stdio: 'inherit', windowsHide: true });
       process.exitCode = 10; // atualizou
     } catch {
       tela.aviso('Não deu para atualizar pelo git. Abrindo a versão atual.');
@@ -262,7 +262,7 @@ async function main() {
     const pasta = path.join(tmp, 'x');
     fs.mkdirSync(pasta);
     // "tar" já vem no Windows 10/11, no Mac e no Linux
-    execFileSync('tar', ['-xzf', arquivoTar, '-C', pasta]);
+    execFileSync('tar', ['-xzf', arquivoTar, '-C', pasta], { windowsHide: true });
     const origem = path.join(pasta, fs.readdirSync(pasta)[0]);
     const arquivosNovos = listarArquivos(origem).filter((rel) => !NAO_MEXER.has(rel.split('/')[0]));
 
