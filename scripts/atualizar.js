@@ -148,6 +148,23 @@ async function lerFeed(repo) {
   }).filter((c) => c.sha);
 }
 
+/**
+ * Versões publicadas (github.com/.../releases.atom), da mais nova à mais velha.
+ * null = repositório não encontrado; [] = ainda sem versões.
+ */
+async function lerVersoes(repo) {
+  const resp = await fetch(`https://github.com/${repo}/releases.atom`, {
+    headers: { 'User-Agent': 'promobotgt', Accept: 'application/atom+xml' },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!resp.ok) return null;
+  const xml = await resp.text();
+  return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => ({
+    tag: desfazer(e.match(/\/releases\/tag\/([^"]+)"/)?.[1] ?? ''),
+    titulo: desfazer(e.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '').trim(),
+  })).filter((v) => v.tag);
+}
+
 async function main() {
   if (!process.env.ATUALIZACAO_INSTALAR) tela.cabecalho();
   const env = lerEnv();
@@ -192,10 +209,23 @@ async function main() {
     /* primeira vez */
   }
 
-  // 1º caminho: o feed de commits do site do GitHub (sem o limite de 60 consultas
-  // por hora da API). 2º: a API, se o feed falhar (ou com GITHUB_TOKEN).
-  let repo, sha, novidades;
+  // 1º caminho: as versões publicadas (GitHub Releases: v1.0.0, v1.0.1...).
+  // Sem nenhuma versão publicada: o feed de commits; e, por último, a API.
+  // (O feed e o site não têm o limite de 60 consultas por hora da API.)
+  let repo, sha, tag, novidades;
   if (!env.GITHUB_TOKEN) {
+    for (repo of candidatos) {
+      const versoes = await lerVersoes(repo).catch(() => null);
+      if (!versoes) continue; // repositório não achado com esse nome
+      if (!versoes.length) break; // ainda sem versões publicadas
+      tag = versoes[0].tag;
+      if (atual.tag === tag) return tela.ok(`Você já está na versão mais nova (${tag})`);
+      const ate = versoes.findIndex((v) => v.tag === atual.tag);
+      novidades = (ate >= 0 ? versoes.slice(0, ate) : versoes.slice(0, 1)).map((v) => `${v.tag}: ${v.titulo}`);
+      break;
+    }
+  }
+  if (!tag && !env.GITHUB_TOKEN) {
     for (repo of candidatos) {
       const feed = await lerFeed(repo).catch(() => null);
       if (!feed?.length) continue;
@@ -205,7 +235,7 @@ async function main() {
       break;
     }
   }
-  if (!sha) {
+  if (!tag && !sha) {
     let resp;
     for (repo of candidatos) {
       resp = await fetch(`https://api.github.com/repos/${repo}/commits/main`, {
@@ -243,14 +273,15 @@ async function main() {
       }
     }
   }
-  if (atual.sha === sha) return tela.ok('Você já está na versão mais nova');
-  if (!novidades.length) novidades = [sha.slice(0, 7)];
+  if (!tag && atual.sha === sha) return tela.ok('Você já está na versão mais nova');
+  if (!novidades.length) novidades = [tag ?? sha.slice(0, 7)];
   if (!(await querAtualizar(sempre, novidades))) return;
 
   tela.passo('Baixando a versão nova...');
   // Download pelo codeload (também sem o limite da API); com token, pela API.
   const tar = await fetch(
-    env.GITHUB_TOKEN ? `https://api.github.com/repos/${repo}/tarball/${sha}` : `https://codeload.github.com/${repo}/tar.gz/${sha}`,
+    env.GITHUB_TOKEN ? `https://api.github.com/repos/${repo}/tarball/${sha}`
+      : `https://codeload.github.com/${repo}/tar.gz/${tag ? `refs/tags/${tag}` : sha}`,
     { headers: cabecalhos, signal: AbortSignal.timeout(120000) },
   );
   if (!tar.ok) throw new Error(`download falhou (HTTP ${tar.status})`);
@@ -291,8 +322,8 @@ async function main() {
       }
     }
     fs.mkdirSync(path.dirname(arquivoVersao), { recursive: true });
-    fs.writeFileSync(arquivoVersao, JSON.stringify({ sha, quando: new Date().toISOString(), arquivos: arquivosNovos }));
-    tela.ok('PromoBotGT atualizado!');
+    fs.writeFileSync(arquivoVersao, JSON.stringify({ tag, sha, quando: new Date().toISOString(), arquivos: arquivosNovos }));
+    tela.ok(tag ? `PromoBotGT atualizado para a ${tag}!` : 'PromoBotGT atualizado!');
     process.exitCode = 10; // atualizou (quem chamou pode reabrir)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

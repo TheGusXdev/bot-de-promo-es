@@ -2,21 +2,23 @@
 
 **Encontra promoções na Shopee, no AliExpress e no Mercado Livre e publica sozinho no seu Canal do WhatsApp**, com seu link de afiliado e mensagens caprichadas. Tudo controlado por um painel no navegador.
 
-## ⬇️ Baixar e abrir
+## ⬇️ Baixar e instalar
 
-### [👉 Clique aqui para baixar o PromoBotGT (ZIP)](https://github.com/TheGusXdev/promobotgt/archive/refs/heads/main.zip)
+### [👉 Baixar o instalador do PromoBotGT (Windows)](https://github.com/TheGusXdev/promobotgt/releases/latest/download/PromoBotGT-Setup.exe)
 
-1. Extraia o ZIP (botão direito > **Extrair tudo**).
-2. Abra a pasta e dê dois cliques em **`PromoBotGT.exe`** (o ícone verde com o raio). No Mac/Linux: `./iniciar.sh`.
-3. Na primeira vez ele instala tudo sozinho. Depois abre o **painel no navegador**.
+1. Abra o **PromoBotGT-Setup.exe** e clique em **Instalar**. Ele baixa tudo sozinho (não precisa instalar o Node.js nem nada antes).
+2. No fim, o PromoBotGT abre e o **painel aparece no navegador**. Ele também cria atalhos na Área de Trabalho e no Menu Iniciar.
+3. Para desinstalar: **Configurações do Windows › Aplicativos instalados › PromoBotGT › Desinstalar**.
 
-No Windows, o PromoBotGT fica no **ícone ⚡ perto do relógio** (sem janela preta). Clique com o botão direito no ícone para:
+Já usava o PromoBotGT numa pasta (ZIP)? O instalador traz o seu WhatsApp conectado e as suas configurações sozinho. Depois é só apagar a pasta antiga.
 
-- **Abrir painel** (ou dê dois cliques no ícone)
-- **Procurar atualizações**: mostra o que mudou e pergunta se você quer instalar
-- **Encerrar**: pergunta se quer desconectar o WhatsApp ou manter conectado
+<details><summary>Sem instalador (ZIP, ou no Mac/Linux)</summary>
 
-Para abrir outro dia, é o mesmo arquivo. Quando sair uma versão nova, ele mostra o que mudou e pergunta se você quer atualizar (sempre na mesma pasta). O `iniciar.bat` continua funcionando também. Se preferir o jeito antigo, com a janela preta, abra com `iniciar.bat /cmd`.
+[Baixe o ZIP](https://github.com/TheGusXdev/promobotgt/archive/refs/heads/main.zip), extraia e dê dois cliques em **`PromoBotGT.exe`** (no Mac/Linux: `./iniciar.sh`). Na primeira vez ele instala o que falta.
+
+</details>
+
+Para abrir outro dia, use o atalho **PromoBotGT**. Quando sair uma versão nova, ele mostra o que mudou e pergunta se você quer atualizar.
 
 > Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações > Executar assim mesmo**.
 

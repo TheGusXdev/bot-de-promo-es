@@ -1,6 +1,6 @@
 {
   "name": "promobotgt",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "PromoBotGT: encontra promoções (Shopee, Mercado Livre) e publica no seu Canal do WhatsApp",
   "type": "module",
   "main": "src/index.js",
