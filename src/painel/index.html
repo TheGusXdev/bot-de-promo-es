@@ -5,12 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PromoBotGT · Painel</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<script>
+  // Tema salvo (claro/escuro). Sem escolha salva, segue o tema do sistema.
+  (function () {
+    var t = localStorage.getItem('tema');
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+    document.documentElement.dataset.tema = t;
+  })();
+</script>
 <style>
   :root {
     --bg: #f4f6f5; --card: #fff; --texto: #1d2521; --suave: #66736c; --borda: #e2e7e4;
     --verde: #128c4b; --verde-claro: #e3f5ea; --amarelo: #a86b00; --amarelo-claro: #fff4dc;
     --vermelho: #c0392b; --vermelho-claro: #fdeaea; --cinza-claro: #eef1ef; --zap: #e7f6dc;
+    --campo: #fff; --foto: #fafafa; --inverso: #fff; --zap-borda: #cfe6bd; --lm-hover: #fafcfb;
+    --chip-campo: #dff0ff; --chip-campo-texto: #0b5394; --trilho: #c9ced0;
+    color-scheme: light;
   }
+  html[data-tema="escuro"] {
+    --bg: #111614; --card: #1a201d; --texto: #e6ece8; --suave: #9aa8a0; --borda: #2c3531;
+    --verde: #25b366; --verde-claro: #16301f; --amarelo: #e0a43a; --amarelo-claro: #33280f;
+    --vermelho: #ef6b5e; --vermelho-claro: #3a1d1a; --cinza-claro: #242c28; --zap: #1f3324;
+    --campo: #141a17; --foto: #232a26; --inverso: #111614; --zap-borda: #2f4a33; --lm-hover: #202723;
+    --chip-campo: #17324a; --chip-campo-texto: #8cc4f5; --trilho: #3d4742;
+    color-scheme: dark;
+  }
+  nav #btnTema { margin-left: auto; align-self: center; border: 1px solid var(--borda); border-radius: 8px; padding: 5px 10px; font-size: 16px; line-height: 1; }
+  nav #btnTema:hover { background: var(--cinza-claro); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--texto); }
@@ -19,7 +40,7 @@
   .marca { margin-right: auto; display: flex; align-items: baseline; gap: 10px; }
   .marca h1 { font-size: 20px; margin: 0; letter-spacing: -.3px; }
   .marca h1 span { color: var(--verde); }
-  .marca h1 .gt { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 5px; background: var(--texto); color: #fff; font-size: 14px; vertical-align: 2px; letter-spacing: .5px; }
+  .marca h1 .gt { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 5px; background: var(--texto); color: var(--inverso); font-size: 14px; vertical-align: 2px; letter-spacing: .5px; }
   .rodape-app { text-align: center; color: var(--suave); font-size: 12.5px; padding: 18px 0 26px; }
   .marca small { color: var(--suave); font-size: 13px; }
   nav { display: flex; gap: 4px; margin-top: 10px; }
@@ -30,7 +51,7 @@
   .modos input { margin-top: 3px; }
   .item-fila { display: grid; grid-template-columns: 120px 1fr; gap: 16px; border-top: 1px solid var(--borda); padding: 16px 0; }
   .item-fila:first-child { border-top: 0; }
-  .item-fila img { width: 120px; height: 120px; object-fit: contain; background: #fafafa; border-radius: 8px; }
+  .item-fila img { width: 120px; height: 120px; object-fit: contain; background: var(--foto); border-radius: 8px; }
   nav button.ativa { color: var(--texto); border-bottom-color: var(--verde); }
   main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 40px; }
   .aba { display: none; }
@@ -40,7 +61,7 @@
   .coluna { display: grid; gap: 20px; }
   .card { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 18px 20px; }
   .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
-  .passo { background: var(--texto); color: #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; display: inline-grid; place-items: center; flex: none; }
+  .passo { background: var(--texto); color: var(--inverso); border-radius: 50%; width: 22px; height: 22px; font-size: 12px; display: inline-grid; place-items: center; flex: none; }
   .passo.ok { background: var(--verde); }
   p.dica, .dica { color: var(--suave); font-size: 13px; margin: 6px 0 10px; }
   .pilula { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--cinza-claro); color: var(--suave); }
@@ -67,7 +88,7 @@
   .rodape-app a { color: var(--suave); }
   button:disabled { opacity: .5; cursor: default; }
   label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
-  input[type=text], input[type=number], input[type=password], input[type=tel] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; }
+  input[type=text], input[type=number], input[type=password], input[type=tel] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--campo); color: var(--texto); }
   textarea { width: 100%; font-family: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; resize: vertical; }
   .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
@@ -110,7 +131,7 @@
   .status.erro { background: var(--vermelho-claro); color: var(--vermelho); }
   .produtos { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
   .produto { border: 1px solid var(--borda); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-  .produto img { width: 100%; height: 150px; object-fit: contain; background: #fafafa; border-radius: 8px; }
+  .produto img { width: 100%; height: 150px; object-fit: contain; background: var(--foto); border-radius: 8px; }
   .produto .nome { font-weight: 600; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .produto .preco { font-size: 18px; font-weight: 700; }
   .produto .preco s { color: var(--suave); font-size: 13px; font-weight: 400; margin-right: 6px; }
@@ -140,9 +161,9 @@
   ul.feito li { padding: 4px 0 4px 24px; position: relative; font-size: 14px; }
   ul.feito li::before { content: "✔"; color: var(--verde); position: absolute; left: 2px; }
   @media (max-width: 600px) { .marca small { display: none; } header { padding: 10px 14px 0; } main { padding: 14px; } }
-  select { font: inherit; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; }
+  select { font: inherit; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--campo); color: var(--texto); }
   .filtros-produtos { margin-top: 14px; gap: 12px; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin: 0; padding: 5px 10px; border: 1px solid var(--borda); border-radius: 999px; background: #fff; cursor: pointer; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin: 0; padding: 5px 10px; border: 1px solid var(--borda); border-radius: 999px; background: var(--card); cursor: pointer; }
   .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
   .acoes button { padding: 6px 8px; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .acoes a { align-self: center; text-align: center; }
@@ -154,7 +175,7 @@
   .interruptor { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; color: var(--amarelo); background: var(--amarelo-claro); padding: 5px 12px 5px 6px; border-radius: 999px; cursor: pointer; user-select: none; }
   .interruptor.real { color: var(--verde); background: var(--verde-claro); }
   .interruptor input { position: absolute; opacity: 0; width: 0; height: 0; }
-  .interruptor .trilho { width: 34px; height: 20px; border-radius: 999px; background: #c9ced0; position: relative; transition: background .15s; flex: none; }
+  .interruptor .trilho { width: 34px; height: 20px; border-radius: 999px; background: var(--trilho); position: relative; transition: background .15s; flex: none; }
   .interruptor .trilho::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
   .interruptor input:checked + .trilho { background: var(--verde); }
   .interruptor input:checked + .trilho::after { transform: translateX(14px); }
@@ -166,7 +187,7 @@
   .item-envio.alvo { box-shadow: inset 0 3px 0 var(--verde); }
   .item-envio .alca { cursor: grab; color: var(--suave); font-size: 20px; line-height: 1; padding-top: 4px; text-align: center; user-select: none; }
   .item-envio .pos { font-weight: 700; color: var(--suave); padding-top: 4px; text-align: center; }
-  .item-envio img, .item-envio .sem-foto { width: 72px; height: 72px; object-fit: contain; background: #fafafa; border-radius: 8px; }
+  .item-envio img, .item-envio .sem-foto { width: 72px; height: 72px; object-fit: contain; background: var(--foto); border-radius: 8px; }
   .item-envio .titulo { font-weight: 600; }
   .item-envio .acoes-envio { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .item-envio .acoes-envio button { padding: 5px 10px; font-size: 13px; }
@@ -190,9 +211,9 @@
   .modal button.perigo-cheio { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
   .previa-fixa { position: sticky; top: 120px; }
   .linhas-modelo { border: 1px solid var(--borda); border-radius: 10px; overflow: hidden; }
-  .lm { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--borda); background: #fff; min-height: 40px; }
+  .lm { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--borda); background: var(--card); min-height: 40px; }
   .lm:first-child { border-top: 0; }
-  .lm:hover { background: #fafcfb; }
+  .lm:hover { background: var(--lm-hover); }
   .lm.selecionada { background: var(--verde-claro); box-shadow: inset 3px 0 0 var(--verde); }
   .lm.editando { background: var(--verde-claro); }
   .lm.arrastando { opacity: .4; }
@@ -203,12 +224,12 @@
   .lm .lm-botoes { display: flex; gap: 4px; }
   .cx-chamada { background: var(--verde-claro); border-radius: 8px; padding: 8px 10px; font-weight: 600; }
   .lm .lm-botoes button { padding: 3px 8px; font-size: 12px; }
-  .chip-campo { display: inline-block; background: #dff0ff; color: #0b5394; border-radius: 6px; padding: 0 6px; font-size: 12.5px; font-weight: 600; font-style: normal; }
+  .chip-campo { display: inline-block; background: var(--chip-campo); color: var(--chip-campo-texto); border-radius: 6px; padding: 0 6px; font-size: 12.5px; font-weight: 600; font-style: normal; }
   #camposModelo button, #marcadoresChamada button { padding: 5px 10px; font-size: 13px; }
-  .editor-zap { background: var(--zap); border: 1px solid #cfe6bd; border-radius: 10px; padding: 12px 14px; min-height: 280px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; outline: none; cursor: text; }
+  .editor-zap { background: var(--zap); border: 1px solid var(--zap-borda); border-radius: 10px; padding: 12px 14px; min-height: 280px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; outline: none; cursor: text; }
   .editor-zap:focus { border-color: var(--verde); box-shadow: 0 0 0 3px rgba(18, 140, 75, .15); }
   .editor-zap .chip-campo { margin: 0 1px; cursor: default; user-select: all; }
-  #aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texto); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 5; }
+  #aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texto); color: var(--inverso); padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 5; }
   #aviso.mostrar { opacity: 1; }
   #aviso.erro { background: var(--vermelho); }
   #offline { display: none; background: var(--vermelho); color: #fff; text-align: center; padding: 8px; font-size: 14px; }
@@ -233,6 +254,7 @@
     <button data-aba="envio">📤 Fila de envio <span class="contador verde" id="badgeEnvio" hidden></span></button>
     <button data-aba="fila" id="navFila">🕓 Aprovar ML <span class="contador" id="badgeFila" hidden></span></button>
     <button data-aba="config">⚙️ Configurações</button>
+    <button id="btnTema" type="button" title="Alternar modo claro/escuro">🌙</button>
   </nav>
 </header>
 
@@ -590,14 +612,14 @@ function abrirAba(destino) {
   if (['lojas', 'mensagens'].includes(nome)) { sub = nome; nome = 'config'; }
   if (!document.getElementById(`aba-${nome}`)) nome = 'inicio';
   if (nome === 'config' && document.getElementById(`sub-${sub}`)) subAtual = sub;
-  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === nome));
+  document.querySelectorAll('nav button[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === nome));
   document.querySelectorAll('.aba').forEach((a) => a.classList.toggle('ativa', a.id === `aba-${nome}`));
   document.querySelectorAll('.submenu button').forEach((b) => b.classList.toggle('ativa', b.dataset.sub === subAtual));
   document.querySelectorAll('.sub').forEach((el) => el.classList.toggle('ativa', el.id === `sub-${subAtual}`));
   history.replaceState(null, '', nome === 'config' ? `#config/${subAtual}` : `#${nome}`);
   window.scrollTo({ top: 0 });
 }
-document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.aba)));
+document.querySelectorAll('nav button[data-aba]').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.aba)));
 document.querySelectorAll('.submenu button[data-sub]').forEach((b) => b.addEventListener('click', () => abrirAba(`config/${b.dataset.sub}`)));
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.ir)));
 abrirAba(location.hash.slice(1) || 'inicio');
@@ -834,6 +856,20 @@ function render(e) {
     ? e.log.map((l) => `<div class="${l.nivel === 'erro' ? 'erro' : ''}"><time>${hora(l.quando)}</time>${esc(l.texto)}</div>`).join('')
     : '<div class="vazio">Sem atividade ainda.</div>';
 }
+
+// ---------- modo claro / escuro ----------
+function mostrarTema() {
+  const escuro = document.documentElement.dataset.tema === 'escuro';
+  $('btnTema').textContent = escuro ? '☀️' : '🌙';
+  $('btnTema').title = escuro ? 'Mudar para o modo claro' : 'Mudar para o modo escuro';
+}
+$('btnTema').addEventListener('click', () => {
+  const novo = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro';
+  document.documentElement.dataset.tema = novo;
+  localStorage.setItem('tema', novo);
+  mostrarTema();
+});
+mostrarTema();
 
 let instanciaServidor = null;
 async function atualizar() {
