@@ -153,12 +153,12 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     },
 
     // Mostra como ficam as mensagens com as ofertas de exemplo (não envia nada).
-    'POST /api/previa': async ({ chamadas, rodape, linhas }) => {
+    'POST /api/previa': async ({ chamadas, linhas }) => {
       const lista = Array.isArray(chamadas) && chamadas.length ? chamadas.map(String) : config.chamadas;
       const modelo = Array.isArray(linhas) ? linhas.map(String) : modelos.linhasAtivas;
       const ofertas = await ofertasDeExemplo();
       return {
-        textos: ofertas.map((o) => formatarMensagem(o, { chamadas: lista, rodape: rodape ?? config.rodape, linhas: modelo })),
+        textos: ofertas.map((o) => formatarMensagem(o, { chamadas: lista, linhas: modelo })),
       };
     },
 

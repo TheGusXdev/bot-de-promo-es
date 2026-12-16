@@ -91,7 +91,7 @@ export class Modelos {
 
 export const modelos = new Modelos();
 
-/** Opções de mensagem atuais (chamadas, linha extra e o modelo em uso). */
+/** Opções de mensagem atuais (chamadas e o modelo em uso). O texto do fim fica no próprio modelo. */
 export function opcoesMensagem() {
-  return { chamadas: config.chamadas, rodape: config.rodape, linhas: modelos.linhasAtivas };
+  return { chamadas: config.chamadas, linhas: modelos.linhasAtivas };
 }
