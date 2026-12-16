@@ -2,6 +2,7 @@
 // Os detalhes técnicos ficam no arquivo de log e no painel (Configurações › Logs).
 
 import { config } from '../config.js';
+import { encerrar } from './encerrar.js';
 
 const cor = {
   reset: '\x1b[0m',
@@ -35,7 +36,8 @@ function tempo(ms) {
 }
 const hora = (d) => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-function montarTela({ bot, whatsapp, url, versao, inicio }) {
+function montarTela(info) {
+  const { bot, whatsapp, url, versao, inicio } = info;
   const [corBot, nomeBot] = ESTADOS_BOT[bot.estado] ?? ['vermelho', bot.estado];
   const [corWa, nomeWa] = ESTADOS_WHATS[whatsapp.estado] ?? ['amarelo', whatsapp.estado];
   const numero = whatsapp.estado === 'conectado' && whatsapp.numero ? pinta('fraco', `  (+${whatsapp.numero})`) : '';
@@ -56,7 +58,7 @@ function montarTela({ bot, whatsapp, url, versao, inicio }) {
   if (testes) envios += pinta('fraco', ` · ${testes} de teste`);
   if (erros) envios += ` · ${pinta('vermelho', `${erros} com erro`)}`;
 
-  const modo = config.dryRun ? pinta('amarelo', 'Modo teste (nada vai para o canal)') : pinta('verde', 'Produção (postando no canal)');
+  const modo = config.dryRun ? pinta('amarelo', 'Modo teste') : pinta('verde', 'Produção');
   const linha = pinta('fraco', '─'.repeat(52));
   const rotulo = (t) => pinta('fraco', t.padEnd(11));
 
@@ -73,8 +75,17 @@ function montarTela({ bot, whatsapp, url, versao, inicio }) {
     `  ${linha}`,
     pinta('fraco', `  Aberto desde ${hora(inicio)} · atualizado ${hora(Date.now())}`),
     '',
-    pinta('fraco', '  Para usar, abra o painel no navegador.'),
-    pinta('fraco', '  Feche esta janela para desligar o PromoBotGT.'),
+    ...(info.perguntando
+      ? [
+          `  ${pinta('negrito', 'Deseja encerrar o PromoBotGT?')}`,
+          `  ${pinta('verde', '[S]')} Sim, e desconectar o WhatsApp`,
+          `  ${pinta('amarelo', '[M]')} Sim, mas manter o WhatsApp conectado`,
+          `  ${pinta('fraco', '[N]')} Não, continuar rodando`,
+        ]
+      : [
+          pinta('fraco', '  Para usar, abra o painel no navegador.'),
+          pinta('fraco', '  Para encerrar, aperte Q.'),
+        ]),
     '',
   ].map((l) => `${l}\x1b[K`).join('\n');
 }
@@ -102,4 +113,20 @@ export function iniciarJanela(dados) {
   relogio.unref();
   info.whatsapp.on?.('estado', desenhar);
   process.on('exit', () => process.stdout.write('\x1b[?25h'));
+
+  // Teclas: Q (ou Ctrl+C) pergunta se quer encerrar.
+  if (process.stdin.isTTY) {
+    process.stdin.setRawMode(true);
+    process.stdin.setEncoding('utf8');
+    process.stdin.on('data', (tecla) => {
+      const t = tecla.toLowerCase();
+      if (!info.perguntando) {
+        if (t === 'q' || tecla === '\u0003') { info.perguntando = true; desenhar(); }
+        return;
+      }
+      if (t === 's') return encerrar({ desconectar: true, motivo: 'tecla na janela' });
+      if (t === 'm') return encerrar({ desconectar: false, motivo: 'tecla na janela' });
+      if (t === 'n' || tecla === '\u001b') { info.perguntando = false; desenhar(); }
+    });
+  }
 }

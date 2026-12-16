@@ -130,6 +130,10 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       await whatsapp.iniciar();
     },
     'POST /api/whatsapp/codigo': async ({ numero }) => ({ codigo: await whatsapp.pedirCodigo(numero) }),
+    'POST /api/encerrar': async ({ desconectar }) => {
+      const { encerrar } = await import('../sistema/encerrar.js');
+      setTimeout(() => encerrar({ desconectar: Boolean(desconectar), motivo: 'botão no painel' }), 300);
+    },
     'POST /api/whatsapp/sair': async () => {
       if (bot.ligado) bot.pausar();
       atualizarConfig({ botEstado: bot.estado });

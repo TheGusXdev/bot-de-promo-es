@@ -31,7 +31,7 @@ test('AliExpress: sem a API avançada, a busca sem palavra usa a busca normal', 
   const original = globalThis.fetch;
   globalThis.fetch = async (_url, { body }) => {
     const p = new URLSearchParams(body);
-    metodos.push([p.get('method'), p.get('keywords')]);
+    if (!p.get('method').includes('link.generate')) metodos.push([p.get('method'), p.get('keywords')]);
     const json = p.get('method').includes('hotproduct')
       ? { error_response: { code: 'InsufficientPermission', msg: 'App does not have permission to access this api' } }
       : { aliexpress_affiliate_product_query_response: { resp_result: { resp_code: 200, result: { products: { product: [{ product_id: 1, product_title: 'X', target_sale_price: '10' }] } } } } };
@@ -45,6 +45,25 @@ test('AliExpress: sem a API avançada, a busca sem palavra usa a busca normal', 
     assert.ok(metodos[1][1], 'usa uma categoria como palavra');
     await buscarPorPalavra('');
     assert.equal(metodos[2][0], 'aliexpress.affiliate.product.query'); // não tenta a avançada de novo
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('AliExpress: troca o link longo pelo link curto do link.generate', async () => {
+  const { config } = await import('../src/config.js');
+  const { encurtarLinks, montarOferta } = await import('../src/lojas/aliexpress.js');
+  Object.assign(config.aliexpress, { appKey: 'k', appSecret: 's', trackingId: 'default' });
+  const o = montarOferta({ product_id: 7, product_title: 'X', target_sale_price: '5', promotion_link: 'https://s.click.aliexpress.com/s/' + 'A'.repeat(500), product_detail_url: 'https://www.aliexpress.com/item/7.html' });
+  const original = globalThis.fetch;
+  globalThis.fetch = async (_u, { body }) => {
+    const p = new URLSearchParams(body);
+    assert.equal(p.get('method'), 'aliexpress.affiliate.link.generate');
+    return { ok: true, json: async () => ({ aliexpress_affiliate_link_generate_response: { resp_result: { resp_code: 200, result: { promotion_links: { promotion_link: [{ source_value: 'https://www.aliexpress.com/item/7.html', promotion_link: 'https://s.click.aliexpress.com/e/_curto' }] } } } } }) };
+  };
+  try {
+    const [r] = await encurtarLinks([o]);
+    assert.equal(r.link, 'https://s.click.aliexpress.com/e/_curto');
   } finally {
     globalThis.fetch = original;
   }
