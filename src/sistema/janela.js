@@ -1,0 +1,105 @@
+// Tela da janela preta (cmd): um painel de status limpo, que se atualiza sozinho.
+// Os detalhes técnicos ficam no arquivo de log e no painel (Configurações › Logs).
+
+import { config } from '../config.js';
+
+const cor = {
+  reset: '\x1b[0m',
+  negrito: '\x1b[1m',
+  fraco: '\x1b[2m',
+  verde: '\x1b[32m',
+  amarelo: '\x1b[33m',
+  vermelho: '\x1b[31m',
+  ciano: '\x1b[36m',
+};
+const pinta = (c, t) => `${cor[c]}${t}${cor.reset}`;
+const bolinha = (c) => pinta(c, '●');
+
+const ESTADOS_BOT = {
+  ligado: ['verde', 'Ligado'],
+  pausado: ['amarelo', 'Pausado'],
+  desligado: ['vermelho', 'Desligado'],
+};
+const ESTADOS_WHATS = {
+  conectado: ['verde', 'Conectado'],
+  conectando: ['amarelo', 'Conectando...'],
+  aguardando_leitura: ['amarelo', 'Esperando ler o QR Code no painel'],
+  desligado: ['vermelho', 'Desconectado'],
+};
+
+function tempo(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
+}
+const hora = (d) => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+function montarTela({ bot, whatsapp, url, versao, inicio }) {
+  const [corBot, nomeBot] = ESTADOS_BOT[bot.estado] ?? ['vermelho', bot.estado];
+  const [corWa, nomeWa] = ESTADOS_WHATS[whatsapp.estado] ?? ['amarelo', whatsapp.estado];
+  const numero = whatsapp.estado === 'conectado' && whatsapp.numero ? pinta('fraco', `  (+${whatsapp.numero})`) : '';
+
+  const naFila = bot.programadas.tamanho;
+  let fila = naFila ? `${naFila} oferta(s) esperando` : 'vazia';
+  if (naFila && bot.estado === 'ligado' && bot.proximoEnvio) {
+    const falta = bot.proximoEnvio - Date.now();
+    fila += pinta('fraco', falta > 0 ? `  · próxima em ${tempo(falta)}` : '  · enviando...');
+  }
+
+  const meiaNoite = new Date().setHours(0, 0, 0, 0);
+  const hoje = bot.mensagens.filter((m) => m.quando >= meiaNoite);
+  const enviadas = hoje.filter((m) => m.status === 'enviada').length;
+  const testes = hoje.filter((m) => m.status === 'teste').length;
+  const erros = hoje.filter((m) => m.status === 'erro').length;
+  let envios = `${enviadas} enviada(s)`;
+  if (testes) envios += pinta('fraco', ` · ${testes} de teste`);
+  if (erros) envios += ` · ${pinta('vermelho', `${erros} com erro`)}`;
+
+  const modo = config.dryRun ? pinta('amarelo', 'Modo teste (nada vai para o canal)') : pinta('verde', 'Produção (postando no canal)');
+  const linha = pinta('fraco', '─'.repeat(52));
+  const rotulo = (t) => pinta('fraco', t.padEnd(11));
+
+  return [
+    '',
+    `  ${pinta('verde', '⚡')} ${pinta('negrito', 'PromoZap')}  ${pinta('fraco', `v${versao}`)}`,
+    `  ${linha}`,
+    `  ${rotulo('Painel')}${pinta('ciano', url)}`,
+    `  ${rotulo('Bot')}${bolinha(corBot)} ${nomeBot}`,
+    `  ${rotulo('WhatsApp')}${bolinha(corWa)} ${nomeWa}${numero}`,
+    `  ${rotulo('Envio')}${modo}`,
+    `  ${rotulo('Fila')}${fila}`,
+    `  ${rotulo('Hoje')}${envios}`,
+    `  ${linha}`,
+    pinta('fraco', `  Aberto desde ${hora(inicio)} · atualizado ${hora(Date.now())}`),
+    '',
+    pinta('fraco', '  Para usar, abra o painel no navegador.'),
+    pinta('fraco', '  Feche esta janela para desligar o PromoZap.'),
+    '',
+  ].map((l) => `${l}\x1b[K`).join('\n');
+}
+
+/** Mostra a tela de status e redesenha a cada poucos segundos. */
+export function iniciarJanela(dados) {
+  const info = { ...dados, inicio: Date.now() };
+  // Sem terminal de verdade (ex.: rodando em segundo plano): só uma linha simples.
+  if (!process.stdout.isTTY) {
+    process.stdout.write(`PromoZap aberto em ${info.url}\n`);
+    return;
+  }
+  if (process.platform === 'win32') process.stdout.write('\x1b]0;PromoZap\x07'); // título da janela
+  const desenhar = () => {
+    try {
+      // Volta ao topo e redesenha por cima (sem piscar a tela).
+      process.stdout.write(`\x1b[?25l\x1b[H${montarTela(info)}\x1b[J`);
+    } catch {
+      /* se der erro ao desenhar, não derruba o bot */
+    }
+  };
+  process.stdout.write('\x1b[2J');
+  desenhar();
+  const relogio = setInterval(desenhar, 5000);
+  relogio.unref();
+  info.whatsapp.on?.('estado', desenhar);
+  process.on('exit', () => process.stdout.write('\x1b[?25h'));
+}

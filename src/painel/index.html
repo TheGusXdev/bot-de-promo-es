@@ -179,10 +179,11 @@
   .lm { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--borda); background: #fff; min-height: 40px; }
   .lm:first-child { border-top: 0; }
   .lm:hover { background: #fafcfb; }
-  .lm.selecionada { background: var(--verde-claro); }
+  .lm.selecionada { background: var(--verde-claro); box-shadow: inset 3px 0 0 var(--verde); }
+  .lm.editando { background: var(--verde-claro); }
   .lm.arrastando { opacity: .4; }
   .lm .alca { cursor: grab; color: var(--suave); text-align: center; user-select: none; }
-  .lm .lm-texto { cursor: text; white-space: pre-wrap; word-break: break-word; font-size: 14px; padding: 4px 2px; }
+  .lm .lm-texto { cursor: pointer; white-space: pre-wrap; word-break: break-word; font-size: 14px; padding: 4px 2px; }
   .lm .lm-texto .dica { margin: 0; font-style: italic; }
   .lm input { padding: 6px 8px; font-size: 14px; }
   .lm .lm-botoes { display: flex; gap: 4px; }
@@ -193,7 +194,6 @@
   .editor-zap { background: var(--zap); border: 1px solid #cfe6bd; border-radius: 10px; padding: 12px 14px; min-height: 280px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; outline: none; cursor: text; }
   .editor-zap:focus { border-color: var(--verde); box-shadow: 0 0 0 3px rgba(18, 140, 75, .15); }
   .editor-zap .chip-campo { margin: 0 1px; cursor: default; user-select: all; }
-  .lm.selecionada .lm-texto { display: none; }
   #aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texto); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 5; }
   #aviso.mostrar { opacity: 1; }
   #aviso.erro { background: var(--vermelho); }
@@ -454,7 +454,7 @@
               </div>
               <div class="card">
                 <h2>💬 Chamadas</h2>
-                <p class="dica" style="margin-top:0">A primeira linha da mensagem (campo <b>Chamada</b>). O bot sorteia uma para cada oferta. Use ✏️ para editar, ✔ para salvar e 🗑 para excluir. Enter salva e já cria a próxima. Uma chamada com informação do produto (azul) só é usada quando a oferta tem essa informação.</p>
+                <p class="dica" style="margin-top:0">A primeira linha da mensagem (campo <b>Chamada</b>). O bot sorteia uma para cada oferta. Clique para selecionar, arraste pelo ⠿ para mudar a ordem, ✏️ para editar e 🗑 para excluir. Na edição, Enter salva e já cria a próxima. Uma chamada com informação do produto (azul) só é usada quando a oferta tem essa informação.</p>
                 <div id="listaChamadas" class="linhas-modelo"></div>
                 <div class="linha" style="margin-top:8px;gap:6px">
                   <button id="btnNovaChamada">＋ Nova chamada</button>
@@ -1265,7 +1265,7 @@ $('listaEnvio').addEventListener('dragend', () => {
 
 // ---------- texto das mensagens: chamadas (lista editável) ----------
 const MARCADORES_CHAMADA = [['MARCA', 'Marca'], ['DESCONTO', 'Desconto'], ['PARCELADO', 'PARCELADO'], ['PARCELAS', 'Parcelas']];
-const chamadasEd = { lista: [], sel: -1, rascunho: '', nova: false, carregado: false };
+const chamadasEd = { lista: [], sel: -1, marcada: -1, rascunho: '', nova: false, carregado: false, arrastando: null };
 
 function chamadaEmHtml(t) {
   return zap(t).replace(/\{(\w+)\}/g, (inteiro, c) => {
@@ -1282,6 +1282,7 @@ function lerChamadas(comRascunho = true) {
 function carregarChamadas(lista) {
   chamadasEd.lista = [...lista];
   chamadasEd.sel = -1;
+  chamadasEd.marcada = -1;
   chamadasEd.nova = false;
   renderChamadas();
 }
@@ -1291,7 +1292,8 @@ const chamadaMudou = () => editandoChamada() && chamadasEd.rascunho.trim() !== (
 function renderChamadas(cursor) {
   $('listaChamadas').innerHTML = chamadasEd.lista.map((t, i) => {
     if (i === chamadasEd.sel) return `
-    <div class="lm selecionada" data-i="${i}" style="grid-template-columns:1fr auto">
+    <div class="lm editando" data-i="${i}">
+      <span class="alca" style="visibility:hidden">⠿</span>
       <input type="text" class="lm-input" value="${esc(chamadasEd.rascunho)}" placeholder="Ex.: OLHA O PREÇO DESSA {MARCA} 👀">
       <span class="lm-botoes">
         <button data-ch="salvar" class="principal" title="Salvar esta chamada (Enter)">✔</button>
@@ -1299,7 +1301,8 @@ function renderChamadas(cursor) {
       </span>
     </div>`;
     return `
-    <div class="lm" data-i="${i}" style="grid-template-columns:1fr auto">
+    <div class="lm ${i === chamadasEd.marcada ? 'selecionada' : ''}" data-i="${i}" draggable="true">
+      <span class="alca" title="Arraste para mudar a ordem">⠿</span>
       <div class="lm-texto">${chamadaEmHtml(t)}</div>
       <span class="lm-botoes">
         <button data-ch="editar" title="Editar chamada">✏️</button>
@@ -1326,6 +1329,7 @@ async function fecharChamada(salvar) {
   const i = chamadasEd.sel, texto = chamadasEd.rascunho.trim();
   const mudou = chamadaMudou();
   chamadasEd.sel = -1;
+  chamadasEd.marcada = i;
   if (salvar && texto) {
     chamadasEd.lista[i] = texto;
     chamadasEd.nova = false;
@@ -1334,7 +1338,7 @@ async function fecharChamada(salvar) {
     if (mudou) await gravarChamadas('Chamada salva!');
     return;
   }
-  if (chamadasEd.nova || !chamadasEd.lista[i]?.trim()) chamadasEd.lista.splice(i, 1); // nova e vazia/cancelada some
+  if (chamadasEd.nova || !chamadasEd.lista[i]?.trim()) { chamadasEd.lista.splice(i, 1); chamadasEd.marcada = -1; } // nova e vazia/cancelada some
   chamadasEd.nova = false;
   renderChamadas();
   atualizarPrevia();
@@ -1359,16 +1363,16 @@ async function editarChamada(i) {
   const atual = chamadasEd.lista[i];
   if (!(await sairDaChamada())) return;
   const novoI = chamadasEd.lista.indexOf(atual) >= 0 && chamadasEd.lista[i] !== atual ? chamadasEd.lista.indexOf(atual) : i;
-  chamadasEd.sel = novoI;
+  chamadasEd.sel = chamadasEd.marcada = novoI;
   chamadasEd.rascunho = chamadasEd.lista[novoI];
   renderChamadas();
 }
 async function novaChamada() {
-  const depois = chamadasEd.sel;
+  const depois = chamadasEd.sel >= 0 ? chamadasEd.sel : chamadasEd.marcada;
   if (!(await sairDaChamada())) return;
   const pos = depois >= 0 ? Math.min(depois + 1, chamadasEd.lista.length) : chamadasEd.lista.length;
   chamadasEd.lista.splice(pos, 0, '');
-  chamadasEd.sel = pos;
+  chamadasEd.sel = chamadasEd.marcada = pos;
   chamadasEd.rascunho = '';
   chamadasEd.nova = true;
   renderChamadas();
@@ -1380,7 +1384,14 @@ $('listaChamadas').addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-ch]')?.dataset.ch;
   if (b === 'salvar') return fecharChamada(true);
   if (b === 'cancelar') return fecharChamada(false);
-  if (b === 'editar' || (!b && i !== chamadasEd.sel)) return editarChamada(i);
+  if (b === 'editar') return editarChamada(i);
+  if (!b && i !== chamadasEd.sel) { // clique simples: só seleciona
+    const atual = chamadasEd.lista[i];
+    if (!(await sairDaChamada())) return;
+    const j = chamadasEd.lista.indexOf(atual);
+    chamadasEd.marcada = j === chamadasEd.marcada ? -1 : j;
+    return renderChamadas();
+  }
   if (b === 'excluir') {
     const texto = chamadasEd.lista[i];
     if (!(await sairDaChamada())) return;
@@ -1392,6 +1403,7 @@ $('listaChamadas').addEventListener('click', async (ev) => {
     if (!ok) return;
     const j = chamadasEd.lista.indexOf(texto);
     if (j >= 0) chamadasEd.lista.splice(j, 1);
+    chamadasEd.marcada = -1;
     renderChamadas();
     atualizarPrevia();
     await gravarChamadas('Chamada excluída.');
@@ -1410,9 +1422,42 @@ $('listaChamadas').addEventListener('keydown', async (ev) => {
 // Clicou fora da chamada em edição: pergunta se salva (se mudou algo).
 document.addEventListener('mousedown', (ev) => {
   if (!editandoChamada() || !$('modal').hidden) return;
-  if (ev.target.closest('#listaChamadas .lm.selecionada, #marcadoresChamada, #modal')) return;
+  if (ev.target.closest('#listaChamadas .lm.editando, #marcadoresChamada, #modal')) return;
   if (ev.target.closest('#listaChamadas .lm, #btnNovaChamada')) return; // esses já tratam no clique
   sairDaChamada();
+});
+// Arrastar para mudar a ordem (salva sozinho ao soltar)
+$('listaChamadas').addEventListener('dragstart', (ev) => {
+  const item = ev.target.closest('.lm[draggable=true]');
+  if (!item || editandoChamada()) return ev.preventDefault();
+  chamadasEd.arrastando = item;
+  item.classList.add('arrastando');
+  ev.dataTransfer.effectAllowed = 'move';
+  ev.dataTransfer.setData('text/plain', item.dataset.i);
+});
+$('listaChamadas').addEventListener('dragover', (ev) => {
+  const arr = chamadasEd.arrastando;
+  if (!arr) return;
+  ev.preventDefault();
+  const alvo = ev.target.closest('.lm');
+  if (!alvo || alvo === arr) return;
+  const meio = alvo.getBoundingClientRect().top + alvo.offsetHeight / 2;
+  if (ev.clientY < meio) alvo.before(arr); else alvo.after(arr);
+});
+$('listaChamadas').addEventListener('drop', (ev) => ev.preventDefault());
+$('listaChamadas').addEventListener('dragend', async () => {
+  const arr = chamadasEd.arrastando;
+  if (!arr) return;
+  arr.classList.remove('arrastando');
+  chamadasEd.arrastando = null;
+  const ordem = [...$('listaChamadas').querySelectorAll('.lm')].map((el) => Number(el.dataset.i));
+  const marcadaTexto = chamadasEd.lista[chamadasEd.marcada];
+  const nova = ordem.map((i) => chamadasEd.lista[i]);
+  const mudou = JSON.stringify(nova) !== JSON.stringify(chamadasEd.lista);
+  chamadasEd.lista = nova;
+  chamadasEd.marcada = marcadaTexto === undefined ? -1 : nova.indexOf(marcadaTexto);
+  renderChamadas();
+  if (mudou) { atualizarPrevia(); await gravarChamadas('Ordem das chamadas salva!'); }
 });
 $('btnNovaChamada').addEventListener('click', novaChamada);
 $('marcadoresChamada').innerHTML = MARCADORES_CHAMADA.map(([k, n]) => `<button data-marcador="${k}">＋ ${esc(n)}</button>`).join('');
