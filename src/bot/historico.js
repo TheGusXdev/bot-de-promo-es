@@ -1,3 +1,4 @@
+import { gravarLog } from '../sistema/log.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -9,7 +10,7 @@ function lerJson(arquivo) {
   try {
     return fs.existsSync(arquivo) ? JSON.parse(fs.readFileSync(arquivo, 'utf8')) : {};
   } catch {
-    console.warn(`[historico] não consegui ler ${arquivo}, começando do zero.`);
+    gravarLog('historico', `não consegui ler ${arquivo}, começando do zero.`);
     return {};
   }
 }

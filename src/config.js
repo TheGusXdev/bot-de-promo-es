@@ -39,7 +39,10 @@ export const config = {
   canalJid: process.env.WHATSAPP_CHANNEL_JID?.trim() || '',
   canalNome: process.env.WHATSAPP_CHANNEL_NOME?.trim() || '',
   dryRun: booleano(process.env.DRY_RUN, true),
-  botLigado: booleano(process.env.BOT_LIGADO, false),
+  // ligado | pausado | desligado (BOT_LIGADO é o nome antigo)
+  botEstado: ['ligado', 'pausado', 'desligado'].includes(process.env.BOT_ESTADO?.trim())
+    ? process.env.BOT_ESTADO.trim()
+    : booleano(process.env.BOT_LIGADO, false) ? 'ligado' : 'desligado',
   rodarUmaVez: booleano(process.env.RUN_ONCE, false),
   painelPorta: numero(process.env.PAINEL_PORTA, 3000),
 
@@ -99,7 +102,7 @@ const CAMPOS = {
   canalJid: ['WHATSAPP_CHANNEL_JID', 'texto'],
   canalNome: ['WHATSAPP_CHANNEL_NOME', 'texto'],
   dryRun: ['DRY_RUN', 'booleano'],
-  botLigado: ['BOT_LIGADO', 'booleano'],
+  botEstado: ['BOT_ESTADO', 'texto'],
   intervaloMinutos: ['INTERVALO_MINUTOS', 'numero'],
   maxPorRodada: ['MAX_POR_RODADA', 'numero'],
   esperaMinMinutos: ['ESPERA_MIN_MINUTOS', 'numero'],
@@ -175,7 +178,7 @@ export function configPublica() {
     canalJid: config.canalJid,
     canalNome: config.canalNome,
     dryRun: config.dryRun,
-    botLigado: config.botLigado,
+    botEstado: config.botEstado,
     intervaloMinutos: config.intervaloMinutos,
     maxPorRodada: config.maxPorRodada,
     esperaMinMinutos: config.esperaMinMinutos,

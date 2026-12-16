@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { atualizarConfig, configPublica, config } from '../config.js';
-import { formatarMensagem } from '../bot/mensagem.js';
+import { formatarMensagem, CAMPOS_MENSAGEM } from '../bot/mensagem.js';
+import { modelos, opcoesMensagem } from '../bot/modelos.js';
 import { estadoInicializacao, definirInicializacao } from '../sistema/inicializacao.js';
 import { lerVersao } from '../sistema/versao.js';
 import { buscarOfertas as ofertasDeExemplo } from '../lojas/exemplo.js';
@@ -55,6 +56,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       },
       bot: {
         ligado: bot.ligado,
+        estado: bot.estado,
         rodando: bot.rodando,
         ultimaRodada: bot.ultimaRodada,
         proximaRodada: bot.proximaRodada,
@@ -105,6 +107,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         min: config.esperaMinMinutos,
         max: config.esperaMaxMinutos,
       },
+      modelos: { ativo: modelos.ativo, lista: modelos.lista, campos: CAMPOS_MENSAGEM },
       automacao: { inicializacao: estadoInicializacao(), versao: lerVersao() },
       totais: {
         enviadas: bot.mensagens.filter((m) => m.status === 'enviada').length,
@@ -120,8 +123,8 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     },
     'POST /api/whatsapp/codigo': async ({ numero }) => ({ codigo: await whatsapp.pedirCodigo(numero) }),
     'POST /api/whatsapp/sair': async () => {
-      bot.pausar();
-      atualizarConfig({ botLigado: false });
+      if (bot.ligado) bot.pausar();
+      atualizarConfig({ botEstado: bot.estado });
       await whatsapp.sair();
     },
 
@@ -134,25 +137,43 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     'POST /api/canal/teste': async () => bot.enviarTeste(),
 
     'POST /api/bot/ligar': async () => {
-      atualizarConfig({ botLigado: true });
       bot.ligar();
+      atualizarConfig({ botEstado: 'ligado' });
     },
     'POST /api/bot/pausar': async () => {
-      atualizarConfig({ botLigado: false });
       bot.pausar();
+      atualizarConfig({ botEstado: bot.estado });
+    },
+    'POST /api/bot/desligar': async () => {
+      bot.desligar();
+      atualizarConfig({ botEstado: 'desligado' });
     },
     'POST /api/bot/rodar': async () => {
       bot.rodada().catch((e) => bot.registrarLog(`Erro na rodada: ${e.message}`, 'erro'));
     },
 
     // Mostra como ficam as mensagens com as ofertas de exemplo (não envia nada).
-    'POST /api/previa': async ({ chamadas, rodape }) => {
+    'POST /api/previa': async ({ chamadas, rodape, linhas }) => {
       const lista = Array.isArray(chamadas) && chamadas.length ? chamadas.map(String) : config.chamadas;
+      const modelo = Array.isArray(linhas) ? linhas.map(String) : modelos.linhasAtivas;
       const ofertas = await ofertasDeExemplo();
       return {
-        textos: ofertas.map((o) => formatarMensagem(o, { chamadas: lista, rodape: rodape ?? config.rodape })),
+        textos: ofertas.map((o) => formatarMensagem(o, { chamadas: lista, rodape: rodape ?? config.rodape, linhas: modelo })),
       };
     },
+
+    // ---------- Modelos de mensagem ----------
+    'POST /api/modelos/salvar': async ({ id, nome, linhas }) => {
+      const novoId = modelos.salvar({ id, nome, linhas });
+      bot.registrarLog(`Modelo de mensagem salvo: ${modelos.pegar(novoId).nome}`);
+      return { id: novoId };
+    },
+    'POST /api/modelos/usar': async ({ id }) => {
+      modelos.usar(id);
+      bot.registrarLog(`Modelo de mensagem em uso: ${modelos.pegar(id).nome}`);
+    },
+    'POST /api/modelos/renomear': async ({ id, nome }) => modelos.renomear(id, nome),
+    'POST /api/modelos/excluir': async ({ id }) => modelos.excluir(id),
 
     'POST /api/inicializacao': async ({ ligar }) => definirInicializacao(Boolean(ligar)),
 
@@ -216,7 +237,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
             precisaLinkAfiliado: Boolean(o.precisaLinkAfiliado),
             selos: o.avisos,
             passa: passam.has(o.id),
-            texto: formatarMensagem(o, { chamadas: config.chamadas, rodape: config.rodape }),
+            texto: formatarMensagem(o, opcoesMensagem()),
           })),
       };
     },
@@ -274,7 +295,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
           produto: o.produto || o.link,
           precisaLinkAfiliado: Boolean(o.precisaLinkAfiliado),
           selos: o.avisos,
-          texto: formatarMensagem(o, { chamadas: config.chamadas, rodape: config.rodape }),
+          texto: formatarMensagem(o, opcoesMensagem()),
         })),
       };
     },
@@ -286,7 +307,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       if (original.precisaLinkAfiliado && String(link ?? '').trim()) {
         oferta = { ...original, link: validarLinkAfiliado(link), precisaLinkAfiliado: false };
       }
-      const texto = formatarMensagem(oferta, { chamadas: config.chamadas, rodape: config.rodape });
+      const texto = formatarMensagem(oferta, opcoesMensagem());
       if (destino === 'texto') return { texto, link: oferta.link };
       if (LOJAS[original.lojaNome]?.soTeste) throw new Error('Esta é uma oferta de exemplo (falsa): não dá para enviar.');
       if (oferta.precisaLinkAfiliado) throw new Error('Cole seu link de afiliado do Mercado Livre antes de enviar.');
@@ -317,15 +338,14 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       if (!c.numero) throw new Error('Conecte o número do WhatsApp primeiro.');
       if (!c.canal) throw new Error('Escolha o canal primeiro.');
       if (!c.loja) throw new Error('Teste pelo menos uma loja (Shopee, AliExpress ou Mercado Livre) na aba "Lojas e afiliados".');
-      atualizarConfig({ dryRun: false, botLigado: true });
+      atualizarConfig({ dryRun: false });
       // Ofertas de exemplo que estavam na fila de envio saem antes de começar a postar de verdade.
       for (const item of [...bot.programadas.itens]) if (item.id.startsWith('exemplo:')) bot.programadas.remover(item.id);
-      bot.registrarLog('🚀 Envio liberado! O bot vai publicar no canal de verdade.');
-      bot.ligar();
+      bot.registrarLog('🚀 Modo produção: o bot publica no canal de verdade.');
     },
     'POST /api/modo-teste': async () => {
       atualizarConfig({ dryRun: true });
-      bot.registrarLog('Voltou para o modo teste: nada será enviado ao WhatsApp.');
+      bot.registrarLog('🧪 Modo teste: nada será enviado ao WhatsApp.');
     },
 
     'POST /api/config': async (campos) => {

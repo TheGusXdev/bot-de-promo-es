@@ -78,46 +78,87 @@ function sorteio(texto, n) {
 }
 
 /**
- * Monta o texto da mensagem que vai para o canal. Exemplo:
+ * Campos que podem ir nas linhas do modelo de mensagem.
+ * Uma linha em que TODOS os campos ficam vazios some da mensagem
+ * (ex.: "DE ~{PRECO_DE}~" quando não tem preço antigo).
+ */
+export const CAMPOS_MENSAGEM = [
+  { campo: 'CHAMADA', nome: 'Chamada', dica: 'Frase sorteada da lista de chamadas' },
+  { campo: 'TITULO', nome: 'Título', dica: 'Nome do produto' },
+  { campo: 'PRECO', nome: 'Preço', dica: 'Preço com desconto, ex.: R$ 509,00' },
+  { campo: 'PRECO_DE', nome: 'Preço antigo', dica: 'Preço antes do desconto (some se não tiver)' },
+  { campo: 'PARCELAMENTO', nome: 'Parcelamento', dica: 'ex.: " em até 8x de R$ 63,63 sem juros"' },
+  { campo: 'DESCONTO', nome: 'Desconto %', dica: 'ex.: 48' },
+  { campo: 'MARCA', nome: 'Marca', dica: 'ex.: WAP' },
+  { campo: 'AVISOS', nome: 'Selos e avisos', dica: 'Frete grátis, FULL, menor preço... uma por linha' },
+  { campo: 'LINK', nome: 'Link', dica: 'Seu link de afiliado' },
+  { campo: 'LOJA', nome: 'Loja', dica: 'ex.: Loja Oficial do ML' },
+];
+
+/** O modelo que sempre existiu no PromoZap (não dá para apagar). */
+export const LINHAS_PADRAO = [
+  '*{CHAMADA}*',
+  '',
+  '✅ {TITULO}',
+  '',
+  'DE ~{PRECO_DE}~',
+  '🔥*POR {PRECO}*{PARCELAMENTO} 🔥',
+  '',
+  '{AVISOS}',
+  '',
+  '🔗 {LINK}',
+  '{LOJA}',
+];
+
+function camposDaOferta(oferta, { chamadas, rodape }) {
+  const p = oferta.parcelas;
+  const avisos = [...(oferta.avisos ?? [])];
+  if (rodape) avisos.push(rodape);
+  return {
+    CHAMADA: escolherChamada(oferta, chamadas?.length ? chamadas : CHAMADAS_PADRAO),
+    TITULO: oferta.titulo ?? '',
+    PRECO: Number.isFinite(oferta.preco) ? reais(oferta.preco) : '',
+    PRECO_DE: oferta.precoOriginal && oferta.precoOriginal > oferta.preco ? reais(oferta.precoOriginal) : '',
+    PARCELAMENTO: p && p.quantidade > 1 && p.valor ? ` em até ${p.quantidade}x de ${reais(p.valor)}${p.semJuros ? ' sem juros' : ''}` : '',
+    DESCONTO: oferta.desconto >= 1 ? String(Math.round(oferta.desconto)) : '',
+    MARCA: oferta.marca ? String(oferta.marca).toUpperCase() : '',
+    AVISOS: avisos.join('\n'),
+    LINK: oferta.link ?? '',
+    LOJA: oferta.loja ?? '',
+  };
+}
+
+/**
+ * Monta o texto da mensagem a partir das linhas do modelo. Exemplo com o padrão:
  *
- *   PREÇÃO PARCELADO NESSA WAP
+ *   *PREÇÃO PARCELADO NESSA WAP*
  *
  *   ✅ Lavadora De Alta Pressão Wap Ousada Ultra 110V
  *
- *   DE R$ 978,00
- *   🔥POR R$ 509,00 em até 8x de R$ 63,63 sem juros 🔥
+ *   DE ~R$ 978,00~
+ *   🔥*POR R$ 509,00* em até 8x de R$ 63,63 sem juros 🔥
  *
  *   ⚠ Oferta exclusiva Meli+
  *
  *   🔗 https://...
  *   Loja Oficial do ML
  *
- * O WhatsApp entende *negrito*, _itálico_ e ~riscado~.
+ * Regras: uma linha cujos campos ficaram todos vazios some; linhas em branco
+ * repetidas viram uma só. O WhatsApp entende *negrito*, _itálico_ e ~riscado~.
  */
-export function formatarMensagem(oferta, { chamadas, rodape } = {}) {
-  const linhas = [];
-
-  const chamada = escolherChamada(oferta, chamadas?.length ? chamadas : CHAMADAS_PADRAO);
-  if (chamada) linhas.push(`*${chamada}*`, '');
-
-  linhas.push(`✅ ${oferta.titulo}`, '');
-
-  if (oferta.precoOriginal && oferta.precoOriginal > oferta.preco) {
-    linhas.push(`DE ~${reais(oferta.precoOriginal)}~`);
+export function formatarMensagem(oferta, { chamadas, rodape, linhas } = {}) {
+  const valores = camposDaOferta(oferta, { chamadas, rodape });
+  const modelo = Array.isArray(linhas) && linhas.length ? linhas : LINHAS_PADRAO;
+  const saida = [];
+  for (const linha of modelo) {
+    const campos = [...String(linha).matchAll(/\{(\w+)\}/g)].map((m) => m[1].toUpperCase()).filter((c) => c in valores);
+    if (campos.length && campos.every((c) => !valores[c])) continue;
+    const texto = String(linha).replace(/\{(\w+)\}/g, (inteiro, c) => (c.toUpperCase() in valores ? valores[c.toUpperCase()] : inteiro));
+    saida.push(...texto.split('\n'));
   }
-  let por = `🔥*POR ${reais(oferta.preco)}*`;
-  const p = oferta.parcelas;
-  if (p && p.quantidade > 1 && p.valor) {
-    por += ` em até ${p.quantidade}x de ${reais(p.valor)}${p.semJuros ? ' sem juros' : ''}`;
-  }
-  linhas.push(`${por} 🔥`);
-
-  const avisos = [...(oferta.avisos ?? [])];
-  if (rodape) avisos.push(rodape);
-  if (avisos.length) linhas.push('', ...avisos);
-
-  linhas.push('', `🔗 ${oferta.link}`);
-  if (oferta.loja) linhas.push(oferta.loja);
-
-  return linhas.join('\n');
+  // Sem linhas em branco repetidas, nem no começo ou no fim.
+  const limpo = saida.filter((l, i) => l.trim() || (i > 0 && saida[i - 1].trim()));
+  while (limpo.length && !limpo[0].trim()) limpo.shift();
+  while (limpo.length && !limpo[limpo.length - 1].trim()) limpo.pop();
+  return limpo.join('\n');
 }

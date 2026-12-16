@@ -1,3 +1,4 @@
+import { gravarLog } from '../sistema/log.js';
 import * as exemplo from './exemplo.js';
 import * as shopee from './shopee.js';
 import * as mercadolivre from './mercadolivre.js';
@@ -18,7 +19,7 @@ function erroAmigavel(erro, loja) {
 }
 
 /** Busca em todas as lojas marcadas, com todas as palavras-chave. Erros viram aviso no log. */
-export async function buscarTodasAsOfertas(nomes, palavras, avisar = console.warn) {
+export async function buscarTodasAsOfertas(nomes, palavras, avisar = (t) => gravarLog('lojas', t, 'erro')) {
   const ofertas = [];
   for (const nome of nomes) {
     const loja = LOJAS[nome];
