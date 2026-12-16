@@ -10,7 +10,7 @@
 2. Abra a pasta e dê dois cliques em **`iniciar.bat`** (no Mac/Linux: `./iniciar.sh`).
 3. Na primeira vez ele instala tudo sozinho. Depois abre o **painel no navegador**.
 
-Para abrir outro dia, é o mesmo arquivo. Ele também se atualiza sozinho.
+Para abrir outro dia, é o mesmo arquivo. Quando sair uma versão nova, ele mostra o que mudou e pergunta se você quer atualizar (sempre na mesma pasta).
 
 > Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações > Executar assim mesmo**.
 

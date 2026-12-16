@@ -1,12 +1,16 @@
 /**
- * Atualização automática: roda sozinho toda vez que você abre o bot (iniciar.bat / iniciar.sh).
+ * Atualização: roda toda vez que você abre o bot (iniciar.bat / iniciar.sh).
  *
- * Confere se saiu versão nova no GitHub e, se saiu, baixa e substitui os arquivos do bot.
+ * Confere se saiu versão nova no GitHub e, se saiu, mostra o que mudou e PERGUNTA
+ * se você quer atualizar agora. Sim: baixa e troca os arquivos na mesma pasta.
+ * Não: abre a versão que você já tem (e pergunta de novo na próxima vez).
  * NUNCA mexe em: .env e promobotgt.conf (suas configurações), auth/ (login do WhatsApp), data/ (histórico).
  *
  * Também apaga arquivos de versões antigas que não existem mais.
  *
- * - Desligar: ATUALIZACAO_AUTOMATICA=false no .env
+ * ATUALIZACAO_AUTOMATICA no .env:
+ *   perguntar (padrão) | sempre (atualiza sem perguntar) | nunca
+ * Aberto junto com o Windows (sem ninguém para responder): não atualiza, só avisa na próxima vez.
  * - (Opcional) GITHUB_TOKEN=... no .env só se um dia o repositório voltar a ser privado.
  *
  * Este script não usa nenhuma dependência (roda antes do npm install).
@@ -16,6 +20,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import readline from 'node:readline';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NAO_MEXER = new Set(['.env', 'promobotgt.conf', 'promozap.conf', 'auth', 'data', 'node_modules', '.git']);
@@ -54,13 +59,49 @@ function lerEnv() {
   return { ...env, ...process.env };
 }
 
+/** Pergunta S/N no terminal. Sem resposta em `segundos`, fica com `padrao`. */
+function perguntar(texto, { segundos = 60, padrao = false } = {}) {
+  if (!process.stdin.isTTY) return Promise.resolve(padrao);
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const timer = setTimeout(() => { rl.close(); console.log(''); resolve(padrao); }, segundos * 1000);
+    rl.question(texto, (resposta) => {
+      clearTimeout(timer);
+      rl.close();
+      const r = resposta.trim().toLowerCase();
+      resolve(r ? ['s', 'sim', 'y', 'yes'].includes(r) : padrao);
+    });
+  });
+}
+
+/** Mostra o que mudou e pergunta se quer atualizar. */
+async function querAtualizar(modo, novidades) {
+  if (modo === 'sempre') return true;
+  if (process.env.ABRIR_NAVEGADOR === 'false' || !process.stdin.isTTY) {
+    console.log('[atualização] tem versão nova: abra o iniciar.bat para atualizar.');
+    return false;
+  }
+  console.log('\n  ⚡ Saiu uma versão nova do PromoBotGT!\n');
+  for (const n of novidades.slice(0, 8)) console.log(`   • ${n}`);
+  if (novidades.length > 8) console.log(`   • ... e mais ${novidades.length - 8} melhorias`);
+  console.log('');
+  const sim = await perguntar('  Atualizar agora? (S = sim / N = não, abrir a versão atual): ', { padrao: false });
+  console.log(sim ? '' : '  Ok, abrindo a versão atual. Pergunto de novo na próxima vez.\n');
+  return sim;
+}
+
 async function main() {
   const env = lerEnv();
-  if (String(env.ATUALIZACAO_AUTOMATICA).toLowerCase() === 'false') return;
+  const modo = String(env.ATUALIZACAO_AUTOMATICA ?? '').trim().toLowerCase();
+  if (['false', 'nunca', 'nao', 'não'].includes(modo)) return;
+  const sempre = modo === 'sempre' ? 'sempre' : 'perguntar'; // "true" (antigo) também pergunta
 
   // Instalado com git clone? Então é só puxar as novidades.
   if (fs.existsSync(path.join(RAIZ, '.git'))) {
     try {
+      execFileSync('git', ['fetch', '-q'], { cwd: RAIZ, stdio: 'ignore' });
+      const log = execFileSync('git', ['log', '--format=%s', 'HEAD..@{u}'], { cwd: RAIZ, encoding: 'utf8' }).trim();
+      if (!log || !(await querAtualizar(sempre, log.split('\n')))) return;
       execFileSync('git', ['pull', '--ff-only'], { cwd: RAIZ, stdio: 'inherit' });
     } catch {
       console.log('[atualização] não consegui atualizar pelo git, seguindo com a versão atual.');
@@ -99,6 +140,24 @@ async function main() {
   if (atual.sha === sha) {
     return;
   }
+
+  // O que mudou desde a sua versão (títulos dos commits).
+  let novidades = [(commit?.message?.split('\n')[0] ?? sha.slice(0, 7)).replace(/ \(#\d+\)$/, '')];
+  if (atual.sha) {
+    try {
+      const cmp = await fetch(`https://api.github.com/repos/${repo}/compare/${atual.sha}...${sha}`, {
+        headers: cabecalhos,
+        signal: AbortSignal.timeout(10000),
+      });
+      if (cmp.ok) {
+        const lista = ((await cmp.json()).commits ?? []).map((c) => c.commit.message.split('\n')[0].replace(/ \(#\d+\)$/, '')).reverse();
+        if (lista.length) novidades = lista;
+      }
+    } catch {
+      /* sem lista: mostra só a última */
+    }
+  }
+  if (!(await querAtualizar(sempre, novidades))) return;
 
   console.log(`[atualização] baixando versão nova: ${commit?.message?.split('\n')[0] ?? sha.slice(0, 7)}`);
   const tar = await fetch(`https://api.github.com/repos/${repo}/tarball/${sha}`, {
