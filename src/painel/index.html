@@ -56,7 +56,7 @@
   details.ajuda { margin: 2px 0 8px; }
   details.ajuda summary { color: var(--suave); font-size: 13px; cursor: pointer; }
   .pe-zap { display: flex; justify-content: flex-end; margin-top: 6px; }
-  .pe-zap.esquerda { justify-content: flex-start; }
+  .pe-zap.topo { margin: 8px 0 6px; }
   summary .mini { margin-left: 10px; padding: 3px 10px; font-size: 12.5px; border-radius: 999px; }
   .pe-zap .mini { padding: 3px 10px; font-size: 12.5px; border-radius: 999px; }
   button.redondo { border-radius: 999px; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
@@ -832,9 +832,20 @@ function render(e) {
     : '<div class="vazio">Sem atividade ainda.</div>';
 }
 
+let instanciaServidor = null;
 async function atualizar() {
   try {
     estado = await api('/api/estado');
+    // Se o programa foi reiniciado (ex.: depois de uma atualização pelo cmd),
+    // recarrega a página para carregar a versão nova do painel.
+    const instancia = estado.servidor?.instancia;
+    if (instancia) {
+      if (instanciaServidor && instancia !== instanciaServidor) {
+        location.reload();
+        return;
+      }
+      instanciaServidor = instancia;
+    }
     $('offline').style.display = 'none';
     render(estado);
   } catch {
@@ -1174,7 +1185,7 @@ function renderProdutos() {
           <input type="tel" placeholder="Número da pessoa (DDD + número)" style="flex:1">
           <button class="principal" data-acao="bot-enviar">Enviar</button>
         </div>
-        <details><summary>Ver mensagem</summary><div class="zap">${zap(o.texto)}</div><div class="pe-zap esquerda"><button class="mini" data-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></div></details>
+        <details><summary>Ver mensagem</summary><div class="pe-zap topo"><button class="mini" data-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></div><div class="zap">${zap(o.texto)}</div></details>
       </div>`).join('')}</div>`;
 }
 
