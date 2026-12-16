@@ -56,7 +56,10 @@
   details.ajuda { margin: 2px 0 8px; }
   details.ajuda summary { color: var(--suave); font-size: 13px; cursor: pointer; }
   .pe-zap { display: flex; justify-content: flex-end; margin-top: 6px; }
-  .pe-zap.topo { margin: 8px 0 6px; }
+  details.msg-produto > summary { line-height: 26px; white-space: nowrap; }
+  details.msg-produto > summary::after { content: ""; display: block; clear: both; }
+  details.msg-produto summary .trocar-direita { float: right; margin-left: 6px; padding: 3px 9px; font-size: 12px; }
+  details.msg-produto:not([open]) summary .trocar-direita { display: none; }
   summary .mini { margin-left: 10px; padding: 3px 10px; font-size: 12.5px; border-radius: 999px; }
   .pe-zap .mini { padding: 3px 10px; font-size: 12.5px; border-radius: 999px; }
   button.redondo { border-radius: 999px; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
@@ -1185,7 +1188,7 @@ function renderProdutos() {
           <input type="tel" placeholder="Número da pessoa (DDD + número)" style="flex:1">
           <button class="principal" data-acao="bot-enviar">Enviar</button>
         </div>
-        <details><summary>Ver mensagem</summary><div class="pe-zap topo"><button class="mini" data-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></div><div class="zap">${zap(o.texto)}</div></details>
+        <details class="msg-produto"><summary><button class="mini trocar-direita" data-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button>Ver mensagem</summary><div class="zap">${zap(o.texto)}</div></details>
       </div>`).join('')}</div>`;
 }
 
