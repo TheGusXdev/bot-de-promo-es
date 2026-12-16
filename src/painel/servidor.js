@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import QRCode from 'qrcode';
+import gerarQr from 'qrcode-generator';
 import { atualizarConfig, configPublica, config } from '../config.js';
 import { formatarMensagem, sortearChamada, CAMPOS_MENSAGEM } from '../bot/mensagem.js';
 import { modelos, opcoesMensagem } from '../bot/modelos.js';
@@ -46,6 +46,15 @@ const PAGINA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.ht
 // Resultados da última busca da aba Produtos (para enviar sem confiar no que vem do navegador)
 const ultimaBusca = new Map();
 
+/** QR Code como imagem (data URL) com uns 280 px, para o painel mostrar. */
+function qrComoImagem(texto) {
+  const qr = gerarQr(0, 'M');
+  qr.addData(texto);
+  qr.make();
+  const tamanho = Math.max(2, Math.floor(280 / (qr.getModuleCount() + 2)));
+  return qr.createDataURL(tamanho, tamanho);
+}
+
 export function iniciarPainel({ bot, whatsapp, porta }) {
   const rotas = {
     'GET /api/estado': async () => ({
@@ -54,7 +63,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         numero: whatsapp.numero,
         erro: whatsapp.erro,
         codigoPareamento: whatsapp.codigoPareamento,
-        qrImagem: whatsapp.qr ? await QRCode.toDataURL(whatsapp.qr, { margin: 1, width: 280 }) : null,
+        qrImagem: whatsapp.qr ? qrComoImagem(whatsapp.qr) : null,
       },
       bot: {
         ligado: bot.ligado,
@@ -287,6 +296,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
           ofertas.push(o);
         }
       });
+      bot.historico.salvarPrecos();
       bot.registrarLog(`Busca de produtos "${busca}": ${ofertas.length} resultados.`);
       return {
         termo: busca,
