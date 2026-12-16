@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { exec } from 'node:child_process';
 import { inspect } from 'node:util';
 import { gravarLog } from './sistema/log.js';
@@ -27,13 +28,10 @@ async function main() {
 
   await iniciarPainel({ bot, whatsapp, porta: config.painelPorta });
   const url = `http://localhost:${config.painelPorta}`;
-  // A janela preta fica limpa: só esta mensagem. O resto vai para o painel e para data/logs.
-  process.stdout.write(
-    `\n  ⚡ PromoZap aberto em ${url}\n\n` +
-      '  Deixe esta janela aberta (fechar = desligar o PromoZap).\n' +
-      '  Os logs ficam no painel, em Configurações › Logs.\n\n',
-  );
+  // A janela preta mostra só um painel de status. O resto vai para o painel e para data/logs.
   silenciarConsole();
+  const { iniciarJanela } = await import('./sistema/janela.js');
+  iniciarJanela({ bot, whatsapp, url, versao: lerVersao() });
   if (process.env.ABRIR_NAVEGADOR !== 'false') abrirNavegador(url);
 
   // Já tinha conectado antes? Reconecta sozinho.
@@ -41,6 +39,14 @@ async function main() {
   // Estava ligado quando fechou? Volta a rodar.
   if (config.botEstado === 'ligado') bot.ligar();
   else if (config.botEstado === 'pausado') bot.pausado = true;
+}
+
+function lerVersao() {
+  try {
+    return JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+  } catch {
+    return '';
+  }
 }
 
 function abrirNavegador(url) {
