@@ -73,6 +73,8 @@ cls
 node src\index.js
 REM 3 = atualizou pela tecla U: reabre na versao nova.
 if "%errorlevel%"=="3" (cls & goto abrir)
+REM 4 = ja estava aberto (so abriu o painel da outra janela).
+if "%errorlevel%"=="4" exit
 REM Encerrou pelo painel ou pela tecla Q: fecha a janela. Deu erro: espera para mostrar.
 if errorlevel 1 pause
 exit
