@@ -22,3 +22,30 @@ test('AliExpress: produto da API vira oferta com link de afiliado', () => {
   assert.equal(o.nota, 4.8);
   assert.equal(o.loja, 'AliExpress · Loja X');
 });
+
+test('AliExpress: sem a API avançada, a busca sem palavra usa a busca normal', async () => {
+  const { config } = await import('../src/config.js');
+  const { buscarPorPalavra } = await import('../src/lojas/aliexpress.js');
+  Object.assign(config.aliexpress, { appKey: 'k', appSecret: 's', trackingId: 'default' });
+  const metodos = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (_url, { body }) => {
+    const p = new URLSearchParams(body);
+    metodos.push([p.get('method'), p.get('keywords')]);
+    const json = p.get('method').includes('hotproduct')
+      ? { error_response: { code: 'InsufficientPermission', msg: 'App does not have permission to access this api' } }
+      : { aliexpress_affiliate_product_query_response: { resp_result: { resp_code: 200, result: { products: { product: [{ product_id: 1, product_title: 'X', target_sale_price: '10' }] } } } } };
+    return { ok: true, json: async () => json };
+  };
+  try {
+    const ofertas = await buscarPorPalavra('');
+    assert.equal(ofertas.length, 1);
+    assert.equal(metodos[0][0], 'aliexpress.affiliate.hotproduct.query');
+    assert.equal(metodos[1][0], 'aliexpress.affiliate.product.query');
+    assert.ok(metodos[1][1], 'usa uma categoria como palavra');
+    await buscarPorPalavra('');
+    assert.equal(metodos[2][0], 'aliexpress.affiliate.product.query'); // não tenta a avançada de novo
+  } finally {
+    globalThis.fetch = original;
+  }
+});

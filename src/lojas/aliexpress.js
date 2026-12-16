@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { config } from '../config.js';
+import { categoriaAleatoria } from '../bot/categorias.js';
 
 /**
  * AliExpress: usa a API oficial de afiliados (AliExpress Open Platform).
@@ -101,10 +102,27 @@ export function montarOferta(p) {
   };
 }
 
+// Alguns apps só têm a Affiliates API padrão: "hotproduct.query" (destaques) é
+// da API avançada e responde "App does not have permission to access this api".
+// Nesses casos a busca sem palavra usa a busca normal com uma categoria popular.
+let semDestaques = false;
+const semPermissao = (e) => /permission|InsufficientPermission|not have.*access/i.test(e?.message ?? '');
+
 export async function buscarPorPalavra(palavra) {
   if (!configurada()) throw new Error('Preencha o App Key, o App Secret e o Tracking ID do AliExpress.');
-  // Sem palavra: produtos em destaque (hot products) de todas as categorias.
-  const result = await chamar(palavra ? 'aliexpress.affiliate.product.query' : 'aliexpress.affiliate.hotproduct.query', {
+  if (!palavra && !semDestaques) {
+    try {
+      return await consultar('aliexpress.affiliate.hotproduct.query');
+    } catch (e) {
+      if (!semPermissao(e)) throw e;
+      semDestaques = true; // não tenta de novo até reabrir o app
+    }
+  }
+  return consultar('aliexpress.affiliate.product.query', palavra || categoriaAleatoria());
+}
+
+async function consultar(metodo, palavra) {
+  const result = await chamar(metodo, {
     keywords: palavra || undefined,
     tracking_id: config.aliexpress.trackingId,
     target_currency: 'BRL',
