@@ -25,7 +25,15 @@ function atalhosAntigos() {
 
 /** Quem tinha o atalho com o nome antigo ganha o atalho novo (continua abrindo junto com o Windows). */
 export function migrarAtalhoAntigo() {
-  if (!caminhoAtalho() || fs.existsSync(caminhoAtalho())) return;
+  const atalho = caminhoAtalho();
+  if (!atalho) return;
+  if (fs.existsSync(atalho)) {
+    // Atalho antigo (abria o iniciar.bat): passa a abrir o PromoBotGT.exe, sem janela.
+    if (fs.existsSync(path.join(RAIZ, 'PromoBotGT.exe')) && !fs.readFileSync(atalho, 'utf8').includes('PromoBotGT.exe')) {
+      definirInicializacao(true);
+    }
+    return;
+  }
   if (atalhosAntigos().some((a) => fs.existsSync(a))) definirInicializacao(true);
 }
 
@@ -40,10 +48,11 @@ export function definirInicializacao(ligar) {
   if (!atalho) throw new Error('Disponível só no Windows. No Mac/Linux, veja "Deixar rodando 24h" no README.');
   for (const a of atalhosAntigos()) fs.rmSync(a, { force: true });
   if (ligar) {
-    fs.writeFileSync(
-      atalho,
-      ['@echo off', `cd /d "${RAIZ}"`, 'set ABRIR_NAVEGADOR=false', 'start "PromoBotGT" /min cmd /c iniciar.bat', ''].join('\r\n'),
-    );
+    const exe = path.join(RAIZ, 'PromoBotGT.exe');
+    const abrir = fs.existsSync(exe)
+      ? `start "" "${exe}" --inicio` // ícone na bandeja, sem navegador
+      : 'start "PromoBotGT" /min cmd /c iniciar.bat';
+    fs.writeFileSync(atalho, ['@echo off', `cd /d "${RAIZ}"`, 'set ABRIR_NAVEGADOR=false', abrir, ''].join('\r\n'));
   } else {
     fs.rmSync(atalho, { force: true });
   }

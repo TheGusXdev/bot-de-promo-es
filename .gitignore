@@ -9,3 +9,4 @@ auth/
 data/*.json
 *.novo
 data/logs/
+launcher/*.syso

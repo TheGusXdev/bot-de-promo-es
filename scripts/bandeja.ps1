@@ -13,6 +13,9 @@ Add-Type -AssemblyName System.Drawing
 $raiz = Split-Path -Parent $PSScriptRoot
 Set-Location $raiz
 if ($env:ABRIR_NAVEGADOR -eq 'false') { $Inicio = $true }
+# Atualizacao trouxe um PromoBotGT.exe novo enquanto ele estava aberto? Troca agora.
+$exeNovo = Join-Path $raiz 'PromoBotGT.exe.novo'
+if (Test-Path $exeNovo) { try { Move-Item -Force $exeNovo (Join-Path $raiz 'PromoBotGT.exe') } catch {} }
 $titulo = 'PromoBotGT'
 $arquivoLog = Join-Path $raiz 'data\bandeja.log'
 New-Item -ItemType Directory -Force -Path (Join-Path $raiz 'data') | Out-Null
