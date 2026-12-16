@@ -42,6 +42,13 @@ async function main() {
 
   await iniciarPainel({ bot, whatsapp, porta: config.painelPorta });
   const url = `http://localhost:${config.painelPorta}`;
+  // Endereço do painel para o ícone da bandeja do Windows (Abrir painel / Encerrar).
+  try {
+    fs.mkdirSync('data', { recursive: true });
+    fs.writeFileSync('data/painel.json', JSON.stringify({ url, pid: process.pid }));
+  } catch {
+    /* sem problema: a bandeja usa a porta padrão */
+  }
   // A janela preta mostra só um painel de status. O resto vai para o painel e para data/logs.
   silenciarConsole();
   const { iniciarJanela } = await import('./sistema/janela.js');

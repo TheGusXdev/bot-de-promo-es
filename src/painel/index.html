@@ -877,7 +877,7 @@ let instanciaServidor = null;
 async function atualizar() {
   try {
     estado = await api('/api/estado');
-    // Se o programa foi reiniciado (ex.: depois de uma atualização pelo cmd),
+    // Se o programa foi reiniciado (ex.: depois de uma atualização),
     // recarrega a página para carregar a versão nova do painel.
     const instancia = estado.servidor?.instancia;
     if (instancia) {

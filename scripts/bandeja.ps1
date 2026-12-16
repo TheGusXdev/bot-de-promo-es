@@ -1,0 +1,211 @@
+﻿# PromoBotGT - icone na bandeja do Windows (perto do relogio).
+# Roda o bot escondido (sem janela preta) e oferece no clique direito:
+#   Abrir painel | Procurar atualizacoes | Encerrar
+# Usa so o que ja vem no Windows (PowerShell + Windows Forms).
+param([switch]$Inicio)  # -Inicio: aberto junto com o Windows (nao abre o navegador nem pergunta de atualizacao)
+
+$ErrorActionPreference = 'Continue'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+$raiz = Split-Path -Parent $PSScriptRoot
+Set-Location $raiz
+if ($env:ABRIR_NAVEGADOR -eq 'false') { $Inicio = $true }
+$titulo = 'PromoBotGT'
+$arquivoLog = Join-Path $raiz 'data\bandeja.log'
+New-Item -ItemType Directory -Force -Path (Join-Path $raiz 'data') | Out-Null
+
+function Endereco-Painel {
+  try { return (Get-Content (Join-Path $raiz 'data\painel.json') -Raw | ConvertFrom-Json).url } catch {}
+  $porta = 3000
+  try {
+    $linha = Select-String -Path (Join-Path $raiz '.env') -Pattern '^\s*PAINEL_PORTA\s*=\s*(\d+)' | Select-Object -First 1
+    if ($linha) { $porta = $linha.Matches[0].Groups[1].Value }
+  } catch {}
+  return "http://localhost:$porta"
+}
+
+# ---------- So um PromoBotGT por vez: se ja estiver aberto, so abre o painel ----------
+$novo = $false
+$trava = New-Object System.Threading.Mutex($true, 'Local\PromoBotGT-bandeja', [ref]$novo)
+if (-not $novo) {
+  if (-not $Inicio) { Start-Process (Endereco-Painel) }
+  exit 0
+}
+
+# ---------- Janelinhas ----------
+# Dono invisivel "sempre na frente": as janelinhas nao ficam escondidas atras de outras.
+$script:dono = New-Object System.Windows.Forms.Form
+$script:dono.TopMost = $true
+$script:dono.ShowInTaskbar = $false
+function Perguntar($texto, $botoes = 'YesNo', $icone = 'Question') {
+  return [System.Windows.Forms.MessageBox]::Show($script:dono, $texto, $titulo,
+    [System.Windows.Forms.MessageBoxButtons]::$botoes, [System.Windows.Forms.MessageBoxIcon]::$icone)
+}
+function Avisar($texto, $icone = 'Info') {
+  $script:icone.BalloonTipTitle = $titulo
+  $script:icone.BalloonTipText = $texto
+  $script:icone.BalloonTipIcon = [System.Windows.Forms.ToolTipIcon]::$icone
+  $script:icone.ShowBalloonTip(5000)
+}
+
+# ---------- O bot (node), escondido ----------
+$script:bot = $null
+$script:parando = $false
+function Iniciar-Bot([bool]$abrirNavegador) {
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = $env:ComSpec
+  # A saida vai para data\bandeja.log (os detalhes ficam no painel, em Configuracoes > Logs).
+  $psi.Arguments = '/d /c node src\index.js > "' + $arquivoLog + '" 2>&1'
+  $psi.WorkingDirectory = $raiz
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  $psi.EnvironmentVariables['PROMOBOTGT_BANDEJA'] = '1'
+  $psi.EnvironmentVariables['ABRIR_NAVEGADOR'] = $(if ($abrirNavegador) { 'true' } else { 'false' })
+  $script:parando = $false
+  $script:bot = [System.Diagnostics.Process]::Start($psi)
+}
+
+function Parar-Bot([bool]$desconectar) {
+  if (-not $script:bot -or $script:bot.HasExited) { return }
+  $script:parando = $true
+  $corpo = '{"desconectar":' + $(if ($desconectar) { 'true' } else { 'false' }) + '}'
+  try {
+    Invoke-RestMethod -Method Post -Uri ((Endereco-Painel) + '/api/encerrar') -ContentType 'application/json' -Body $corpo -TimeoutSec 5 | Out-Null
+  } catch {}
+  if (-not $script:bot.WaitForExit(20000)) {
+    # Nao respondeu: fecha na marra (node e o cmd em volta).
+    & taskkill /PID $script:bot.Id /T /F 2>$null | Out-Null
+  }
+}
+
+# ---------- Atualizacao ----------
+function Rodar-Atualizador($extra) {
+  foreach ($k in $extra.Keys) { Set-Item -Path "env:$k" -Value $extra[$k] }
+  $env:ATUALIZACAO_JSON = '1'
+  $saida = & node scripts/atualizar.js 2>&1
+  $codigo = $LASTEXITCODE
+  foreach ($k in $extra.Keys) { Remove-Item -Path "env:$k" -ErrorAction SilentlyContinue }
+  Remove-Item env:ATUALIZACAO_JSON -ErrorAction SilentlyContinue
+  $info = $null
+  $linha = $saida | Where-Object { "$_" -like '@@PROMOBOTGT *' } | Select-Object -Last 1
+  if ($linha) { try { $info = ("$linha").Substring(13) | ConvertFrom-Json } catch {} }
+  return @{ Codigo = $codigo; Info = $info }
+}
+
+function Instalar-Atualizacao {
+  $botRodando = $script:bot -and -not $script:bot.HasExited
+  if ($botRodando) { Parar-Bot $false }   # mantem o WhatsApp conectado
+  $r = Rodar-Atualizador @{ ATUALIZACAO_INSTALAR = '1' }
+  if ($r.Codigo -eq 10) {
+    & $env:ComSpec /d /c "npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul 2>nul"
+    Avisar 'PromoBotGT atualizado! O painel aberto recarrega sozinho.'
+  } else {
+    $msg = if ($r.Info -and $r.Info.mensagem) { $r.Info.mensagem } else { 'Nao deu para atualizar agora.' }
+    Perguntar ("Não deu para instalar a atualização.`n`n" + $msg) 'OK' 'Warning' | Out-Null
+  }
+  if ($botRodando) { Iniciar-Bot $false }
+}
+
+# $naHora: pedido pelo menu (sempre procura e sempre responde algo).
+function Procurar-Atualizacao([bool]$naHora) {
+  $extra = @{ ATUALIZACAO_SO_VERIFICAR = '1' }
+  if ($naHora) { $extra.ATUALIZACAO_MANUAL = '1' }
+  $r = Rodar-Atualizador $extra
+  if ($r.Codigo -eq 10) {
+    # ATUALIZACAO_AUTOMATICA=sempre: ja instalou sozinho.
+    & $env:ComSpec /d /c "npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul 2>nul"
+    return
+  }
+  if ($r.Codigo -eq 11 -and $r.Info) {
+    $lista = @($r.Info.novidades) | Select-Object -First 8 | ForEach-Object { "  - $_" }
+    $texto = "Atualização disponível`n`nAlterações nesta versão:`n" + ($lista -join "`n") + "`n`nInstalar a atualização agora?"
+    if ((Perguntar $texto 'YesNo' 'Question') -eq 'Yes') { Instalar-Atualizacao }
+    return
+  }
+  if ($naHora) {
+    $msg = if ($r.Info -and $r.Info.mensagem) { $r.Info.mensagem } else { 'Não deu para procurar atualizações agora.' }
+    $tipo = if ($r.Info -and $r.Info.aviso) { 'Warning' } else { 'Information' }
+    Perguntar $msg 'OK' $tipo | Out-Null
+  }
+}
+
+# ---------- Icone e menu ----------
+$script:icone = New-Object System.Windows.Forms.NotifyIcon
+$arquivoIcone = Join-Path $raiz 'assets\promobotgt.ico'
+if (Test-Path $arquivoIcone) { $script:icone.Icon = New-Object System.Drawing.Icon($arquivoIcone) }
+else { $script:icone.Icon = [System.Drawing.SystemIcons]::Application }
+$script:icone.Text = 'PromoBotGT'
+
+$menu = New-Object System.Windows.Forms.ContextMenuStrip
+$itemAbrir = $menu.Items.Add('Abrir painel')
+$itemAbrir.Font = New-Object System.Drawing.Font($itemAbrir.Font, [System.Drawing.FontStyle]::Bold)
+$itemAtualizar = $menu.Items.Add('Procurar atualizações')
+$menu.Items.Add('-') | Out-Null
+$itemEncerrar = $menu.Items.Add('Encerrar')
+$script:icone.ContextMenuStrip = $menu
+
+$itemAbrir.add_Click({ Start-Process (Endereco-Painel) })
+$script:icone.add_MouseDoubleClick({ Start-Process (Endereco-Painel) })
+$script:icone.add_BalloonTipClicked({ Start-Process (Endereco-Painel) })
+$itemAtualizar.add_Click({ Procurar-Atualizacao $true })
+$itemEncerrar.add_Click({
+  $texto = "Deseja encerrar o PromoBotGT?`n`nSim: encerrar e desconectar o WhatsApp`nNão: encerrar e manter o WhatsApp conectado`nCancelar: continuar rodando"
+  $resp = Perguntar $texto 'YesNoCancel' 'Question'
+  if ($resp -eq 'Cancel') { return }
+  Parar-Bot ($resp -eq 'Yes')
+  Fechar
+})
+
+function Fechar {
+  $script:relogio.Stop()
+  $script:icone.Visible = $false
+  $script:icone.Dispose()
+  [System.Windows.Forms.Application]::Exit()
+}
+
+# ---------- Acompanha o bot: reinicio, erro e WhatsApp ----------
+$script:ultimoWhats = $null
+$script:contagem = 0
+$script:relogio = New-Object System.Windows.Forms.Timer
+$script:relogio.Interval = 1000
+$script:relogio.add_Tick({
+  if ($script:bot -and $script:bot.HasExited) {
+    $codigo = $script:bot.ExitCode
+    $script:bot = $null
+    if ($script:parando) { return }               # parado por nos (atualizacao/encerrar)
+    if ($codigo -eq 3) { Iniciar-Bot $false; return }   # pediu para reabrir
+    if ($codigo -eq 0) { Fechar; return }          # encerrado pelo painel
+    $script:relogio.Stop()
+    $r = Perguntar "O PromoBotGT parou por causa de um erro.`n`nQuer abrir o arquivo com os detalhes?" 'YesNo' 'Error'
+    if ($r -eq 'Yes') { Start-Process notepad.exe $arquivoLog }
+    Fechar
+    return
+  }
+  # A cada 15 s: atualiza a dica do icone e avisa se o WhatsApp cair.
+  $script:contagem++
+  if ($script:contagem % 15 -ne 0 -or -not $script:bot) { return }
+  try {
+    $estado = Invoke-RestMethod -Uri ((Endereco-Painel) + '/api/estado') -TimeoutSec 3
+    $nomesBot = @{ ligado = 'ligado'; pausado = 'pausado'; desligado = 'desligado' }
+    $nomesWa = @{ conectado = 'conectado'; conectando = 'conectando'; aguardando_leitura = 'esperando o QR Code'; desligado = 'desconectado' }
+    $dica = "PromoBotGT`nBot " + $nomesBot[$estado.bot.estado] + ' · WhatsApp ' + $nomesWa[$estado.whatsapp.estado]
+    if ($dica.Length -gt 63) { $dica = $dica.Substring(0, 63) }
+    $script:icone.Text = $dica
+    if ($script:ultimoWhats -eq 'conectado' -and $estado.whatsapp.estado -eq 'desligado') {
+      Avisar 'O WhatsApp desconectou. Clique aqui para abrir o painel e conectar de novo.' 'Warning'
+    }
+    $script:ultimoWhats = $estado.whatsapp.estado
+  } catch {}
+})
+
+# ---------- Comeco ----------
+$script:icone.Visible = $true
+if (-not $Inicio) { Procurar-Atualizacao $false }
+Iniciar-Bot (-not $Inicio)
+if (-not $Inicio) { Avisar 'O PromoBotGT está rodando aqui. Clique com o botão direito no ícone para ver as opções.' }
+$script:relogio.Start()
+[System.Windows.Forms.Application]::Run()
+$trava.ReleaseMutex()
