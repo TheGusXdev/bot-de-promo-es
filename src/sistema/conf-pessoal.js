@@ -103,6 +103,9 @@ const SECOES = [
   ['Lojas e busca', ['FONTES', 'LOJAS_TESTADAS', 'BUSCA_MODO', 'PALAVRAS_CHAVE']],
   ['Ritmo e filtros', ['INTERVALO_MINUTOS', 'ESPERA_MIN_MINUTOS', 'ESPERA_MAX_MINUTOS', 'MAX_POR_RODADA', 'DESCONTO_MINIMO', 'PRECO_MAXIMO', 'NAO_REPETIR_HORAS']],
   ['Mensagens', ['CHAMADAS']],
+  ['Horário de postar', ['HORARIO_ATIVO', 'HORARIO_INICIO', 'HORARIO_FIM']],
+  ['Onde postar (canais, grupos e Telegram)', ['CANAL_FILTRO', 'DESTINOS', 'TELEGRAM_TOKEN']],
+  ['Marca na foto', ['MARCA_ATIVA', 'MARCA_TEXTO', 'MARCA_POSICAO', 'MARCA_TAMANHO']],
 ];
 
 /** Onde salvar: na pasta de usuário, e também em qualquer outro promobotgt.conf que já exista. */

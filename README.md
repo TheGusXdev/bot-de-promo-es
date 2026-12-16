@@ -56,6 +56,13 @@ Deixe o computador ligado e o PromoBotGT aberto (o ícone perto do relógio). El
 
 **Mercado Livre:** como o ML não tem API para gerar link de afiliado, as ofertas dele vão para a aba **Aprovar ML**. Você gera o link no Gerador de links do ML, cola e clica em **Aprovar e enviar**. A Shopee e o AliExpress são 100% automáticos.
 
+### Extras (opcionais)
+
+- **Horário de postar** (Configurações › Busca e filtros): ex.: só das 08:00 às 23:00. Fora dele a fila espera.
+- **Onde postar** (Configurações › Onde postar): poste em mais canais e grupos do WhatsApp e no Telegram. Cada destino pode receber só alguns temas (ex.: um canal só de Informática, outro só de Roupas). Sem tema, recebe de tudo.
+- **Telegram**: crie um bot no [@BotFather](https://t.me/BotFather), cole o token em Onde postar, coloque o bot como administrador do canal e adicione o @ do canal.
+- **Marca na foto** (Configurações › Marca na foto): ligue a chave, envie a sua logo e escreva o seu @. O bot coloca um selo num canto da foto de cada oferta. A logo fica salva (também na sua pasta de usuário, como `promobotgt-logo.png`).
+
 > ⚠️ Use um **número de WhatsApp só para o bot**. O PromoBotGT se conecta como o WhatsApp Web, e o WhatsApp pode bloquear números que enviam mensagens demais.
 
 ## 💾 Suas configurações ficam guardadas
@@ -68,6 +75,8 @@ Tudo o que você salva no painel (chaves da Shopee, AliExpress e Mercado Livre, 
 - O [promobotgt.conf.example](promobotgt.conf.example) mostra os campos, caso queira preencher à mão.
 
 > 🔒 O promobotgt.conf tem as suas senhas: ele nunca vai para o GitHub e você não deve compartilhar com ninguém.
+
+Ideias para as próximas versões: [ROADMAP.md](ROADMAP.md).
 
 ## Problemas comuns
 

@@ -114,6 +114,17 @@ function Rodar-Escondido($programa, $argumentos, $extraEnv = @{}) {
   return @{ Codigo = $p.ExitCode; Saida = $saida }
 }
 
+# true quando falta alguma dependencia do package.json (ex.: uma nova, depois de atualizar)
+function Faltam-Dependencias {
+  try {
+    $pacote = Get-Content (Join-Path $raiz 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($nome in $pacote.dependencies.PSObject.Properties.Name) {
+      if (-not (Test-Path (Join-Path $raiz ('node_modules\' + $nome + '\package.json')))) { return $true }
+    }
+    return $false
+  } catch { return -not (Test-Path (Join-Path $raiz 'node_modules\baileys')) }
+}
+
 function Instalar-Dependencias {
   $script:icone.Text = 'PromoBotGT - preparando os arquivos...'
   Rodar-Escondido $env:ComSpec '/d /c npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent' | Out-Null
@@ -211,7 +222,7 @@ $script:relogio.add_Tick({
     $codigo = $script:bot.ExitCode
     $script:bot = $null
     if ($script:parando) { return }               # parado por nos (atualizacao/encerrar)
-    if ($codigo -eq 3) { Iniciar-Bot $false; return }   # pediu para reabrir
+    if ($codigo -eq 3) { if (Faltam-Dependencias) { Instalar-Dependencias }; Iniciar-Bot $false; return }   # pediu para reabrir
     if ($codigo -eq 0) { Fechar; return }          # encerrado pelo painel
     if ($codigo -eq 4) { Fechar; return }          # ja estava aberto em outra janela: so abriu o painel
     $script:relogio.Stop()
@@ -240,7 +251,7 @@ $script:relogio.add_Tick({
 # ---------- Comeco ----------
 $script:icone.Visible = $true
 # Primeira vez (ou faltando algo): prepara tudo escondido, com aviso no canto da tela.
-if (-not (Test-Path (Join-Path $raiz 'node_modules\baileys'))) {
+if (Faltam-Dependencias) {
   Avisar 'Preparando o PromoBotGT pela primeira vez. Isso pode levar alguns minutos...'
   Instalar-Dependencias
   if (-not (Test-Path (Join-Path $raiz 'node_modules\baileys'))) {

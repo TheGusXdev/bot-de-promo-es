@@ -11,6 +11,9 @@ import { FilaAprovacao } from './fila.js';
 import { FilaEnvio } from './programadas.js';
 import { opcoesMensagem } from './modelos.js';
 import { termosDeTudo } from './categorias.js';
+import { dentroDoHorario, textoHorario } from './horario.js';
+import { destinos, destinosDaOferta, problemaParaPostar, publicar } from './publicar.js';
+import { termosDosDestinos, girar } from './temas.js';
 
 const MAX_MENSAGENS = 300;
 const MAX_LOG = 200;
@@ -116,10 +119,9 @@ export class Bot {
     try {
       const modoTeste = config.dryRun;
       if (!modoTeste) {
-        if (this.whatsapp?.estado !== 'conectado') {
-          return this.registrarLog('WhatsApp não está conectado: rodada pulada.', 'erro');
-        }
-        if (!config.canalJid) return this.registrarLog('Nenhum canal escolhido: rodada pulada.', 'erro');
+        const problema = problemaParaPostar(this.whatsapp);
+        if (problema) return this.registrarLog(`${problema[0].toUpperCase()}${problema.slice(1)}: rodada pulada.`, 'erro');
+        if (!dentroDoHorario()) return this.registrarLog(`🌙 Fora do horário de postar (${textoHorario()}): rodada pulada.`);
       }
 
       // Ofertas de exemplo são falsas: nunca vão para o canal de verdade.
@@ -129,8 +131,15 @@ export class Bot {
       }
 
       this.registrarLog('Buscando promoções...');
-      const termos = config.buscaModo === 'palavras' ? config.palavrasChave : termosDeTudo(this.contadorRodadas++);
-      if (config.buscaModo !== 'palavras') this.registrarLog(`Buscando de tudo: destaques + ${termos.filter(Boolean).join(', ')}.`);
+      const rodadaAtual = this.contadorRodadas++;
+      const base = config.buscaModo === 'palavras' ? config.palavrasChave : termosDeTudo(rodadaAtual);
+      // Destinos com tema (ex.: um canal só de Informática): busca também ofertas desses temas.
+      const listaDestinos = destinos();
+      const temTema = listaDestinos.some((d) => d.filtro?.temas?.length || d.filtro?.palavras?.length);
+      const recebeTudo = listaDestinos.some((d) => !d.filtro?.temas?.length && !d.filtro?.palavras?.length);
+      const extras = girar(termosDosDestinos(listaDestinos.map((d) => d.filtro)), rodadaAtual, recebeTudo ? 3 : 5);
+      const termos = [...new Set([...(temTema && !recebeTudo ? (config.buscaModo === 'palavras' ? [] : ['']) : base), ...extras])];
+      if (config.buscaModo !== 'palavras' || extras.length) this.registrarLog(`Buscando: ${termos.map((t) => t || 'destaques').join(', ')}.`);
       const ofertas = await buscarTodasAsOfertas(fontes, termos, (texto) => this.registrarLog(texto, 'erro'));
       // Guarda o menor preço de tudo o que viu e cria os selos automáticos.
       for (const oferta of ofertas) {
@@ -144,7 +153,7 @@ export class Bot {
         ofertas.filter((o) => !this.fila.tem(o.id) && !this.programadas.tem(o.id)),
         config,
         this.historico,
-      );
+      ).filter((o) => modoTeste && !listaDestinos.length ? true : destinosDaOferta(o, listaDestinos).length > 0);
       this.registrarLog(`${ofertas.length} ofertas encontradas, ${escolhidas.length} passaram no filtro.`);
 
       // Ofertas que precisam do seu link de afiliado (Mercado Livre) vão para a fila do painel.
@@ -190,6 +199,13 @@ export class Bot {
   async conferirFila() {
     if (!this.ligado || this.enviando || !this.programadas.tamanho) return;
     if (Date.now() < this.proximoEnvio) return;
+    // Fora do horário de postar: a fila espera (o botão "Enviar agora" ainda funciona).
+    if (!config.dryRun && !dentroDoHorario()) {
+      if (!this.avisouHorario) this.registrarLog(`🌙 Fora do horário de postar (${textoHorario()}). A fila espera.`);
+      this.avisouHorario = true;
+      return;
+    }
+    this.avisouHorario = false;
     const enviou = await this.enviarItem(this.programadas.primeiro());
     if (enviou) this.proximoEnvio = Date.now() + this.sortearEspera();
   }
@@ -227,7 +243,15 @@ export class Bot {
         this.programadas.remover(item.id);
         return false;
       }
-      const problema = this.whatsapp?.estado !== 'conectado' ? 'WhatsApp não está conectado' : !config.canalJid ? 'nenhum canal escolhido' : null;
+      const alvos = destinosDaOferta(oferta);
+      const problema = problemaParaPostar(this.whatsapp, alvos.length ? alvos : destinos()) ?? (alvos.length ? null : 'a oferta não combina com os temas de nenhum destino');
+      if (problema && alvos.length === 0 && destinos().length) {
+        // Os temas mudaram e a oferta não serve mais para ninguém: sai da fila.
+        this.programadas.remover(item.id);
+        this.registrarLog(`Fora dos temas dos destinos, saiu da fila: ${oferta.titulo}`);
+        if (lancarErro) throw new Error('Essa oferta não combina com os temas de nenhum destino.');
+        return false;
+      }
       if (problema) {
         if (lancarErro) throw new Error(`Não deu para enviar: ${problema}.`);
         this.registrarLog(`Fila de envio parada: ${problema}.`, 'erro');
@@ -235,10 +259,10 @@ export class Bot {
         return false;
       }
       try {
-        await this.whatsapp.enviarParaCanal(config.canalJid, texto, oferta.imagem);
+        const { enviados, erros } = await publicar(this.whatsapp, texto, oferta.imagem, { lista: alvos });
         this.historico.registrar(oferta.id);
-        this.salvarMensagem(oferta, texto, 'enviada');
-        this.registrarLog(`Enviada: ${oferta.titulo}`);
+        this.salvarMensagem(oferta, texto, 'enviada', erros.length ? erros.map((e) => `${e.nome}: ${e.erro}`).join(' · ') : undefined, enviados);
+        this.registrarLog(`Enviada${alvos.length > 1 ? ` (${enviados.join(', ')})` : ''}: ${oferta.titulo}`);
       } catch (erro) {
         this.salvarMensagem(oferta, texto, 'erro', erro.message);
         this.registrarLog(`Erro ao enviar "${oferta.titulo}": ${erro.message}`, 'erro');
@@ -265,12 +289,15 @@ export class Bot {
   async postarNoCanal(oferta) {
     const texto = formatarMensagem(oferta, opcoesMensagem());
     if (config.dryRun) throw new Error('O PromoBotGT está em modo teste. Libere o envio no Início para postar no canal.');
-    if (this.whatsapp?.estado !== 'conectado') throw new Error('WhatsApp não está conectado.');
-    if (!config.canalJid) throw new Error('Escolha o canal primeiro.');
-    await this.whatsapp.enviarParaCanal(config.canalJid, texto, oferta.imagem);
+    const problema = problemaParaPostar(this.whatsapp);
+    if (problema) throw new Error(`Não deu para postar: ${problema}.`);
+    // Postada à mão: vai para os destinos do tema dela; se não combinar com nenhum, vai para todos.
+    const lista = destinosDaOferta(oferta);
+    const { enviados, erros } = await publicar(this.whatsapp, texto, oferta.imagem, { lista: lista.length ? lista : destinos() });
     this.historico.registrar(oferta.id);
-    this.salvarMensagem(oferta, texto, 'enviada');
-    this.registrarLog(`Postada à mão no canal: ${oferta.titulo}`);
+    this.salvarMensagem(oferta, texto, 'enviada', erros.length ? erros.map((e) => `${e.nome}: ${e.erro}`).join(' · ') : undefined, enviados);
+    this.registrarLog(`Postada à mão (${enviados.join(', ')}): ${oferta.titulo}`);
+    return { enviados, erros };
   }
 
   descartarDaFila(id) {
@@ -284,14 +311,16 @@ export class Bot {
 
   /** Mensagem de teste para conferir se o canal está certo. */
   async enviarTeste() {
-    if (!config.canalJid) throw new Error('Escolha um canal primeiro.');
-    const texto = '✅ Teste do PromoBotGT: se você está vendo isto, o bot consegue publicar neste canal.';
-    await this.whatsapp.enviarParaCanal(config.canalJid, texto);
-    this.salvarMensagem({ titulo: 'Mensagem de teste', loja: '-', link: '' }, texto, 'enviada');
-    this.registrarLog('Mensagem de teste enviada ao canal.');
+    const lista = destinos();
+    if (!lista.length) throw new Error('Escolha um canal primeiro.');
+    const texto = '✅ Teste do PromoBotGT: se você está vendo isto, o bot consegue publicar aqui.';
+    const { enviados, erros } = await publicar(this.whatsapp, texto, null, { lista });
+    this.salvarMensagem({ titulo: 'Mensagem de teste', loja: '-', link: '' }, texto, 'enviada', erros.length ? erros.map((e) => `${e.nome}: ${e.erro}`).join(' · ') : undefined, enviados);
+    this.registrarLog(`Mensagem de teste enviada (${enviados.join(', ')}).`);
+    return { enviados, erros };
   }
 
-  salvarMensagem(oferta, texto, status, erro) {
+  salvarMensagem(oferta, texto, status, erro, destinos) {
     this.mensagens.unshift({
       quando: Date.now(),
       status, // enviada | teste | erro
@@ -302,6 +331,7 @@ export class Bot {
       link: oferta.link,
       texto,
       erro,
+      destinos,
     });
     this.mensagens.length = Math.min(this.mensagens.length, MAX_MENSAGENS);
     fs.mkdirSync(path.dirname(this.arquivoMensagens), { recursive: true });

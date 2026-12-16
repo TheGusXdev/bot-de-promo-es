@@ -147,7 +147,7 @@ export class ConexaoWhatsApp extends EventEmitter {
     if (this.estado !== 'conectado') throw new Error('WhatsApp não está conectado.');
     if (imagem) {
       try {
-        return await this.sock.sendMessage(canalJid, { image: { url: imagem }, caption: texto });
+        return await this.sock.sendMessage(canalJid, { image: Buffer.isBuffer(imagem) ? imagem : { url: imagem }, caption: texto });
       } catch (erro) {
         gravarLog('whatsapp', `falhou ao enviar com imagem, mandando só texto: ${erro.message}`);
       }
@@ -171,6 +171,22 @@ export class ConexaoWhatsApp extends EventEmitter {
       if (erro.message === 'Esse número não tem WhatsApp.') throw erro;
     }
     return this.enviarParaCanal(jid, texto, imagem);
+  }
+
+  /** Grupos em que o número do bot está: [{ id, nome, participantes, admin }]. */
+  async listarGrupos() {
+    if (this.estado !== 'conectado') throw new Error('Conecte o WhatsApp primeiro.');
+    const grupos = await this.sock.groupFetchAllParticipating();
+    const eu = String(this.sock.user?.id ?? '').split(':')[0].split('@')[0];
+    return Object.values(grupos ?? {})
+      .map((g) => ({
+        id: g.id,
+        nome: g.subject || g.id,
+        participantes: g.participants?.length ?? 0,
+        admin: Boolean(g.participants?.some((p) => String(p.id ?? p.phoneNumber ?? '').startsWith(eu) && p.admin)),
+        soAdmins: Boolean(g.announce),
+      }))
+      .sort((a, b) => a.nome.localeCompare(b.nome));
   }
 
   /** Descobre { id, nome } do canal a partir do link de convite. */

@@ -16,6 +16,45 @@ import { validarLinkAfiliado } from '../lojas/mercadolivre.js';
 import { linkAutorizacao, concluirConexao } from '../lojas/mercadolivre-conta.js';
 import { gerarSelos } from '../bot/selos.js';
 import { filtrarOfertas } from '../bot/filtro.js';
+import { listaDeTemas, TEMAS } from '../bot/temas.js';
+import { destinos as listarDestinos, publicar } from '../bot/publicar.js';
+import { testarTelegram } from '../bot/telegram.js';
+import { salvarMarca, removerMarca, restaurarMarca, logoSalva, temSelo } from '../bot/marca.js';
+import { dentroDoHorario, textoHorario } from '../bot/horario.js';
+
+// Campos que o painel não pode mudar pelo /api/config (têm rota própria, com conferência).
+const SO_ROTA_PROPRIA = new Set(['destinos', 'canalFiltro', 'telegramToken']);
+const LOJAS_VALIDAS = ['shopee', 'aliexpress', 'mercadolivre'];
+
+/** Limpa o filtro de um destino (o que veio do navegador). */
+function limparFiltro(f = {}) {
+  const textos = (v, max) => (Array.isArray(v) ? v : String(v ?? '').split(','))
+    .map((x) => String(x).replace(/[\r\n]/g, ' ').trim()).filter(Boolean).slice(0, max);
+  return {
+    temas: textos(f.temas, 30).filter((t) => TEMAS[t]),
+    palavras: textos(f.palavras, 50).map((p) => p.slice(0, 60)),
+    lojas: textos(f.lojas, 5).filter((l) => LOJAS_VALIDAS.includes(l)),
+    descontoMinimo: Math.min(99, Math.max(0, Number(f.descontoMinimo) || 0)),
+    marca: f.marca !== false,
+  };
+}
+
+function limparDestino(d = {}) {
+  const tipo = d.tipo === 'telegram' ? 'telegram' : 'whatsapp';
+  let id = String(d.id ?? '').trim();
+  if (tipo === 'telegram') {
+    // Aceita @canal, -100123..., ou o link t.me/canal
+    id = id.replace(/^(https?:\/\/)?t\.me\//i, '').replace(/\/+$/, '');
+    if (/^[A-Za-z][\w]{3,}$/.test(id)) id = `@${id}`;
+    if (!/^(@[A-Za-z][\w]{3,}|-?\d{5,})$/.test(id)) throw new Error(`Telegram: "${d.id}" não parece um @canal ou ID de grupo.`);
+  } else if (!/^[\w.-]+@(newsletter|g\.us)$/.test(id)) throw new Error(`Destino do WhatsApp inválido: ${d.nome || id}`);
+  return {
+    tipo, id,
+    nome: String(d.nome ?? '').replace(/[\r\n]/g, ' ').trim().slice(0, 80) || id,
+    ativo: d.ativo !== false,
+    ...limparFiltro(d),
+  };
+}
 
 // Campos de chave de cada loja (nome no painel -> campo da configuração)
 const CHAVES = {
@@ -31,7 +70,7 @@ function checarLiberacao(whatsapp) {
   );
   return {
     numero: whatsapp.estado === 'conectado',
-    canal: Boolean(config.canalJid),
+    canal: listarDestinos().length > 0,
     loja: lojasProntas.length > 0,
     liberado: !config.dryRun,
   };
@@ -59,6 +98,7 @@ function qrComoImagem(texto) {
 }
 
 export function iniciarPainel({ bot, whatsapp, porta }) {
+  restaurarMarca(); // baixou de novo? a logo volta da pasta de usuário
   const rotas = {
     'GET /api/estado': async () => ({
       whatsapp: {
@@ -89,6 +129,9 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         ]),
       ),
       liberacao: checarLiberacao(whatsapp),
+      temas: listaDeTemas(),
+      horario: { dentro: dentroDoHorario(), texto: textoHorario() },
+      marca: { selo: temSelo() },
       servidor: { instancia: INSTANCIA, pasta: process.cwd() }, // pasta: o modo portátil usa para trazer a instalação antiga
       conf: {
         arquivos: caminhosDoConf().filter((a) => fs.existsSync(a)),
@@ -398,7 +441,60 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       exec(comando, { windowsHide: true }, () => {});
     },
 
+    // ---------- Onde postar: destinos, temas e Telegram ----------
+    'POST /api/destinos/salvar': async ({ canalFiltro, destinos }) => {
+      const novos = {};
+      if (canalFiltro !== undefined) novos.canalFiltro = limparFiltro(canalFiltro);
+      if (destinos !== undefined) {
+        if (!Array.isArray(destinos) || destinos.length > 50) throw new Error('Lista de destinos inválida.');
+        const lista = destinos.map(limparDestino);
+        const vistos = new Set();
+        novos.destinos = lista.filter((d) => !vistos.has(d.id) && vistos.add(d.id) && d.id !== config.canalJid);
+      }
+      atualizarConfig(novos);
+      bot.registrarLog('Destinos salvos.');
+    },
+    'POST /api/whatsapp/grupos': async () => ({ grupos: await whatsapp.listarGrupos() }),
+    'POST /api/destinos/canal': async ({ link }) => whatsapp.descobrirCanal(link),
+    'POST /api/destinos/testar': async ({ id }) => {
+      const alvo = listarDestinos().find((d) => d.id === id);
+      if (!alvo) throw new Error('Salve o destino antes de testar.');
+      const texto = '✅ Teste do PromoBotGT: se você está vendo isto, o bot consegue publicar aqui.';
+      await publicar(whatsapp, texto, null, { lista: [alvo] });
+      bot.registrarLog(`Mensagem de teste enviada para ${alvo.nome}.`);
+    },
+    'POST /api/telegram/salvar': async ({ token }) => {
+      const t = String(token ?? '').trim();
+      if (t && !/^\d{5,}:[\w-]{20,}$/.test(t)) throw new Error('Esse token não parece certo. Ele tem o formato 123456789:ABC... (copie do @BotFather).');
+      if (t) await testarTelegram(t, []); // confere com o Telegram antes de salvar
+      atualizarConfig({ telegramToken: t });
+      bot.registrarLog(t ? 'Telegram: token do bot salvo.' : 'Telegram: token removido.');
+    },
+    'POST /api/telegram/testar': async ({ chat }) => {
+      if (!config.telegramToken) throw new Error('Salve o token do bot do Telegram primeiro.');
+      const id = limparDestino({ tipo: 'telegram', id: chat }).id;
+      const r = await testarTelegram(config.telegramToken, [id]);
+      if (!r.resultados[0].ok) throw new Error(r.resultados[0].erro);
+      return { bot: r.bot, id };
+    },
+
+    // ---------- Marca na foto ----------
+    'POST /api/marca/logo': async () => ({ logo: logoSalva() }),
+    'POST /api/marca/salvar': async ({ logo, selo, ...campos }) => {
+      if (logo !== undefined || selo !== undefined) salvarMarca({ logo, selo });
+      const permitidos = ['marcaAtiva', 'marcaTexto', 'marcaPosicao', 'marcaTamanho'];
+      const novos = Object.fromEntries(Object.entries(campos).filter(([c]) => permitidos.includes(c)));
+      if (Object.keys(novos).length) atualizarConfig(novos);
+      bot.registrarLog('Marca na foto salva.');
+    },
+    'POST /api/marca/remover': async () => {
+      removerMarca();
+      atualizarConfig({ marcaAtiva: false });
+      bot.registrarLog('Logo da marca removida.');
+    },
+
     'POST /api/config': async (campos) => {
+      for (const c of Object.keys(campos)) if (SO_ROTA_PROPRIA.has(c)) delete campos[c];
       const intervaloAntes = config.intervaloMinutos;
       atualizarConfig(campos);
       if (config.esperaMinMinutos > config.esperaMaxMinutos) {
@@ -440,7 +536,10 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       let corpo = {};
       if (req.method === 'POST') {
         let dados = '';
-        for await (const parte of req) dados += parte;
+        for await (const parte of req) {
+          dados += parte;
+          if (dados.length > 15 * 1024 * 1024) throw new Error('Arquivo grande demais.');
+        }
         corpo = dados ? JSON.parse(dados) : {};
       }
       const resultado = (await rota(corpo)) ?? { ok: true };
