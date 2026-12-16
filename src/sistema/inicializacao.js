@@ -44,7 +44,7 @@ export function estadoInicializacao() {
 
 export function definirInicializacao(ligar) {
   const atalho = caminhoAtalho();
-  if (!atalho) throw new Error('Disponível só no Windows. No Mac/Linux, veja "Deixar rodando 24h" no README.');
+  if (!atalho) throw new Error('Disponível só no Windows. No Mac/Linux, abra pelo atalho do PromoBotGT.');
   for (const a of atalhosAntigos()) fs.rmSync(a, { force: true });
   if (ligar) {
     const conteudo = atalho.endsWith('.vbs')

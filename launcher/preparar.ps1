@@ -1,9 +1,13 @@
-﻿# PromoBotGT - instalador (aberto pelo PromoBotGT-Setup.exe).
-# Baixa a versao mais nova do PromoBotGT (GitHub Releases) e um Node.js proprio,
-# instala em %LOCALAPPDATA%\Programs\PromoBotGT (sem precisar de administrador),
-# cria os atalhos e o registro em "Aplicativos instalados".
+﻿# PromoBotGT portatil - preparacao (aberta pelo PromoBotGT.exe na primeira vez).
+# Baixa a versao mais nova do PromoBotGT e um Node.js proprio para a pasta
+# "PromoBotGT-arquivos", ao lado do PromoBotGT.exe (nada e instalado no Windows).
 # Se ja existir um PromoBotGT em outra pasta, traz o .env, a sessao do WhatsApp (auth) e o historico (data).
-param([string]$Repo = 'TheGusXdev/promobotgt')
+# No fim, abre o PromoBotGT.exe de novo.
+param(
+  [Parameter(Mandatory = $true)][string]$Destino,
+  [Parameter(Mandatory = $true)][string]$Exe,
+  [string]$Repo = 'TheGusXdev/promobotgt'
+)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -13,17 +17,16 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $aqui = $PSScriptRoot
-$destino = Join-Path $env:LOCALAPPDATA 'Programs\PromoBotGT'
+$destino = $Destino
 $app = Join-Path $destino 'app'
 $pastaNode = Join-Path $destino 'node'
 $temp = Join-Path $env:TEMP ('PromoBotGT-instalando-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-$jaInstalado = Test-Path (Join-Path $app 'src\index.js')
 $verde = [System.Drawing.Color]::FromArgb(18, 140, 75)
 $cinza = [System.Drawing.Color]::FromArgb(102, 115, 108)
 
 # ---------- Janela ----------
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'Instalar o PromoBotGT'
+$form.Text = 'PromoBotGT'
 $form.ClientSize = New-Object System.Drawing.Size(520, 350)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -50,30 +53,21 @@ $nome.Font = New-Object System.Drawing.Font('Segoe UI', 18, [System.Drawing.Font
 $autor = Novo Label 99 60 380 22 'desenvolvido por GT'
 $autor.ForeColor = $cinza
 
-$textoInfo = if ($jaInstalado) {
-  'O PromoBotGT já está instalado. Instalar de novo atualiza para a versão mais nova e mantém suas configurações e o WhatsApp conectado.'
-} else {
-  'Promoções da Shopee, AliExpress e Mercado Livre no seu Canal do WhatsApp, no automático. O instalador baixa tudo o que precisa da internet.'
-}
+$textoInfo = 'Preparando o PromoBotGT para o primeiro uso. Ele baixa o que precisa da internet (só desta vez) e guarda tudo na pasta abaixo, ao lado do PromoBotGT.exe.'
 $info = Novo Label 28 100 464 48 $textoInfo
 $pasta = Novo Label 28 152 464 20 "Pasta: $destino"
 $pasta.ForeColor = $cinza
 $pasta.Font = New-Object System.Drawing.Font('Segoe UI', 8.5)
-$chkArea = Novo CheckBox 28 182 464 24 'Criar atalho na Área de Trabalho'
-$chkArea.Checked = $true
-$chkAbrir = Novo CheckBox 28 208 464 24 'Abrir o PromoBotGT ao terminar'
-$chkAbrir.Checked = $true
 $barra = Novo ProgressBar 28 248 464 14
-$barra.Visible = $false
 $status = Novo Label 28 266 464 22 ''
 $status.ForeColor = $cinza
 $btnCancelar = Novo Button 284 300 100 34 'Cancelar'
-$btnInstalar = Novo Button 392 300 100 34 $(if ($jaInstalado) { 'Reinstalar' } else { 'Instalar' })
-$btnInstalar.BackColor = $verde
-$btnInstalar.ForeColor = [System.Drawing.Color]::White
-$btnInstalar.FlatStyle = 'Flat'
-$btnInstalar.FlatAppearance.BorderSize = 0
-$form.AcceptButton = $btnInstalar
+$btnTentar = Novo Button 392 300 100 34 'Tentar de novo'
+$btnTentar.BackColor = $verde
+$btnTentar.ForeColor = [System.Drawing.Color]::White
+$btnTentar.FlatStyle = 'Flat'
+$btnTentar.FlatAppearance.BorderSize = 0
+$btnTentar.Visible = $false
 $form.CancelButton = $btnCancelar
 
 function Mostrar($texto, $porcento) {
@@ -99,7 +93,7 @@ function Em-Segundo-Plano([scriptblock]$bloco, [object[]]$argumentos = @()) {
 # Baixa um arquivo mostrando o andamento na barra (de $de% ate $ate%).
 function Baixar($url, $arquivo, $texto, $de, $ate) {
   $wc = New-Object System.Net.WebClient
-  $wc.Headers.Add('User-Agent', 'PromoBotGT-Setup')
+  $wc.Headers.Add('User-Agent', 'PromoBotGT')
   $tarefa = $wc.DownloadFileTaskAsync($url, $arquivo)
   $total = 0
   while (-not $tarefa.IsCompleted) {
@@ -123,7 +117,7 @@ function Versao-Mais-Nova {
   try {
     $req = [System.Net.HttpWebRequest]::Create("https://github.com/$Repo/releases/latest")
     $req.AllowAutoRedirect = $false
-    $req.UserAgent = 'PromoBotGT-Setup'
+    $req.UserAgent = 'PromoBotGT'
     $resp = $req.GetResponse()
     $local = $resp.Headers['Location']
     $resp.Close()
@@ -172,17 +166,6 @@ function Fechar-PromoBotGT {
     try { Invoke-RestMethod -Uri 'http://localhost:3000/api/estado' -TimeoutSec 1 | Out-Null } catch { break }
   }
   Start-Sleep -Seconds 2
-}
-
-function Criar-Atalho($caminho, $alvo, $argumentos = '') {
-  $shell = New-Object -ComObject WScript.Shell
-  $lnk = $shell.CreateShortcut($caminho)
-  $lnk.TargetPath = $alvo
-  $lnk.Arguments = $argumentos
-  $lnk.WorkingDirectory = $app
-  $lnk.IconLocation = (Join-Path $app 'assets\promobotgt.ico') + ',0'
-  $lnk.Description = 'PromoBotGT - promoções no seu Canal do WhatsApp'
-  $lnk.Save()
 }
 
 function Instalar {
@@ -273,65 +256,43 @@ function Instalar {
   while (-not $p.HasExited) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
   if (-not (Test-Path (Join-Path $app 'node_modules\baileys'))) { throw 'Não deu para baixar os arquivos do PromoBotGT (npm). Confira a internet e tente de novo.' }
 
-  # 7. Atalhos
-  Mostrar 'Criando os atalhos...' 94
-  $exe = Join-Path $app 'PromoBotGT.exe'
-  Criar-Atalho (Join-Path ([Environment]::GetFolderPath('Programs')) 'PromoBotGT.lnk') $exe
-  if ($chkArea.Checked) { Criar-Atalho (Join-Path ([Environment]::GetFolderPath('Desktop')) 'PromoBotGT.lnk') $exe }
-  # Ja abria junto com o Windows? Continua, agora pela instalacao nova.
+  # 7. Ja abria junto com o Windows? Continua, agora por esta pasta.
+  $exeApp = Join-Path $app 'PromoBotGT.exe'
   $inicializar = [Environment]::GetFolderPath('Startup')
   $antigos = 'PromoBotGT.cmd', 'PromoBotGT.vbs', 'PromoZap.cmd', 'Bot de Promocoes.cmd' | ForEach-Object { Join-Path $inicializar $_ } | Where-Object { Test-Path $_ }
-  if ($antigos) {
+  if ($antiga -and $antigos) {
     $antigos | Remove-Item -Force
-    $vbs = "Set shell = CreateObject(""WScript.Shell"")`r`nshell.CurrentDirectory = ""$app""`r`nshell.Run """"""$exe"""" --inicio"", 0, False`r`n"
+    $vbs = "Set shell = CreateObject(""WScript.Shell"")`r`nshell.CurrentDirectory = ""$app""`r`nshell.Run """"""$exeApp"""" --inicio"", 0, False`r`n"
     [System.IO.File]::WriteAllText((Join-Path $inicializar 'PromoBotGT.vbs'), $vbs, [System.Text.Encoding]::Unicode)
   }
 
-  # 8. "Aplicativos instalados" (com Desinstalar)
-  $chave = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PromoBotGT'
-  New-Item -Path $chave -Force | Out-Null
-  $tamanho = [int]((Get-ChildItem $destino -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1KB)
-  $valores = @{
-    DisplayName = 'PromoBotGT'; Publisher = 'GT'; DisplayIcon = (Join-Path $app 'assets\promobotgt.ico')
-    DisplayVersion = $(if ($tag) { $tag.TrimStart('v') } else { '0' }); InstallLocation = $destino
-    UninstallString = """$exe"" --desinstalar"; URLInfoAbout = "https://github.com/$Repo"
-  }
-  foreach ($k in $valores.Keys) { Set-ItemProperty -Path $chave -Name $k -Value $valores[$k] }
-  foreach ($k in 'NoModify', 'NoRepair') { Set-ItemProperty -Path $chave -Name $k -Value 1 -Type DWord }
-  Set-ItemProperty -Path $chave -Name 'EstimatedSize' -Value $tamanho -Type DWord
-  @{ versao = $tag; pasta = $destino; quando = (Get-Date).ToString('o') } | ConvertTo-Json | Set-Content (Join-Path $destino 'instalacao.json') -Encoding UTF8
-
-  Mostrar $(if ($antiga) { "Pronto! O PromoBotGT foi instalado e trouxe as configurações de: $antiga" } else { 'Pronto! O PromoBotGT foi instalado.' }) 100
+  Mostrar $(if ($antiga) { "Pronto! Trouxe o WhatsApp e as configurações de: $antiga" } else { 'Pronto! Abrindo o PromoBotGT...' }) 100
   return $antiga
 }
 
-$script:instalado = $false
-$btnCancelar.add_Click({ $form.Close() })
-$btnInstalar.add_Click({
-  if ($script:instalado) {
-    if ($chkAbrir.Checked) { Start-Process (Join-Path $app 'PromoBotGT.exe') -WorkingDirectory $app }
-    $form.Close()
-    return
-  }
-  foreach ($c in $btnInstalar, $btnCancelar, $chkArea) { $c.Enabled = $false }
-  $barra.Visible = $true
+function Preparar {
+  $btnTentar.Visible = $false
   try {
     $antiga = Instalar
-    $script:instalado = $true
-    $btnInstalar.Text = 'Concluir'
-    $btnInstalar.Enabled = $true
-    $form.AcceptButton = $btnInstalar
     if ($antiga) {
-      $info.Text = "Tudo certo! Suas configurações e o WhatsApp vieram da pasta antiga. Depois de conferir que está funcionando, pode apagar a pasta antiga."
+      $info.Text = 'Tudo certo! O WhatsApp e as configurações vieram da pasta antiga. Depois de conferir que está funcionando, pode apagar a pasta antiga.'
+      Start-Sleep -Seconds 3
     } else {
-      $info.Text = 'Tudo certo! Daqui em diante, abra o PromoBotGT pelo atalho na Área de Trabalho ou no Menu Iniciar.'
+      Start-Sleep -Seconds 1
     }
+    Start-Process $Exe
+    $form.Close()
   } catch {
-    Mostrar 'A instalação não terminou.' 0
-    Caixa ("Não deu para instalar o PromoBotGT:`n`n" + $_.Exception.Message + "`n`nConfira a internet e tente de novo.") 'OK' 'Error' | Out-Null
-    foreach ($c in $btnInstalar, $btnCancelar, $chkArea) { $c.Enabled = $true }
+    Mostrar 'Não terminou de preparar.' 0
+    Caixa ("Não deu para preparar o PromoBotGT:`n`n" + $_.Exception.Message + "`n`nConfira a internet e tente de novo.") 'OK' 'Error' | Out-Null
+    Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
+    $btnTentar.Visible = $true
   }
-})
+}
+$btnCancelar.add_Click({ $form.Close() })
+$btnTentar.add_Click({ Preparar })
+# Comeca sozinho assim que a janela aparece.
+$form.add_Shown({ $form.Activate(); Preparar })
 
 [void]$form.ShowDialog()
 Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue

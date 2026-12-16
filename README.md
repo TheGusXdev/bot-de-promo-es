@@ -2,23 +2,42 @@
 
 **Encontra promoções na Shopee, no AliExpress e no Mercado Livre e publica sozinho no seu Canal do WhatsApp**, com seu link de afiliado e mensagens caprichadas. Tudo controlado por um painel no navegador.
 
-## ⬇️ Baixar e instalar
+## ⬇️ Baixar e abrir
 
-### [👉 Baixar o instalador do PromoBotGT (Windows)](https://github.com/TheGusXdev/promobotgt/releases/latest/download/PromoBotGT-Setup.exe)
+O PromoBotGT é **portátil**: não instala nada no computador. Ele baixa o que precisa (inclusive um Node.js só dele) para uma pasta, e para remover é só apagar essa pasta.
 
-1. Abra o **PromoBotGT-Setup.exe** e clique em **Instalar**. Ele baixa tudo sozinho (não precisa instalar o Node.js nem nada antes).
-2. No fim, o PromoBotGT abre e o **painel aparece no navegador**. Ele também cria atalhos na Área de Trabalho e no Menu Iniciar.
-3. Para desinstalar: **Configurações do Windows › Aplicativos instalados › PromoBotGT › Desinstalar**.
+### 🪟 Windows
 
-Já usava o PromoBotGT numa pasta (ZIP)? O instalador traz o seu WhatsApp conectado e as suas configurações sozinho. Depois é só apagar a pasta antiga.
+**[👉 Baixar o PromoBotGT.exe](https://github.com/TheGusXdev/promobotgt/raw/main/PromoBotGT.exe)**
 
-<details><summary>Sem instalador (ZIP, ou no Mac/Linux)</summary>
+1. Coloque o **PromoBotGT.exe** numa pasta que você vai manter (ex.: Documentos) e dê dois cliques.
+2. Na primeira vez ele baixa tudo sozinho para a pasta **PromoBotGT-arquivos**, ao lado dele. Depois abre o **painel no navegador**.
+3. Ele fica no **ícone ⚡ perto do relógio** (sem janela preta). Clique com o botão direito no ícone para:
+   - **Abrir painel** (ou dê dois cliques no ícone)
+   - **Procurar atualizações**: mostra o que mudou e pergunta se você quer instalar
+   - **Encerrar**: pergunta se quer desconectar o WhatsApp ou manter conectado
 
-[Baixe o ZIP](https://github.com/TheGusXdev/promobotgt/archive/refs/heads/main.zip), extraia e dê dois cliques em **`PromoBotGT.exe`** (no Mac/Linux: `./iniciar.sh`). Na primeira vez ele instala o que falta.
+Para abrir outro dia, é o mesmo **PromoBotGT.exe**. Já usava o PromoBotGT numa pasta (ZIP)? Na primeira vez, o .exe traz o seu WhatsApp conectado e as suas configurações sozinho.
 
-</details>
+### 🍎 Mac
 
-Para abrir outro dia, use o atalho **PromoBotGT**. Quando sair uma versão nova, ele mostra o que mudou e pergunta se você quer atualizar.
+Abra o **Terminal** (Aplicativos › Utilitários › Terminal), cole a linha abaixo e aperte Enter:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/TheGusXdev/promobotgt/main/scripts/baixar.sh | bash
+```
+
+Ele baixa tudo para a pasta **PromoBotGT** (na sua pasta de usuário), cria o atalho **PromoBotGT.command** na Mesa e já abre. Para abrir outro dia, dê dois cliques nesse atalho e deixe a janela do Terminal aberta enquanto o bot roda.
+
+### 🐧 Linux
+
+No terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/TheGusXdev/promobotgt/main/scripts/baixar.sh | bash
+```
+
+Ele baixa tudo para `~/PromoBotGT`, cria o atalho **PromoBotGT** no menu de aplicativos e já abre. Para abrir outro dia, use o atalho ou rode `~/PromoBotGT/app/iniciar.sh`.
 
 > Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações > Executar assim mesmo**.
 
@@ -54,7 +73,7 @@ Tudo o que você salva no painel (chaves da Shopee, AliExpress e Mercado Livre, 
 
 - **O painel não abriu**: abra `http://localhost:3000` no navegador.
 - **"A porta 3000 já está em uso"**: o PromoBotGT já está aberto (veja o ícone perto do relógio; ele pode estar na setinha ^ dos ícones escondidos).
-- **O ícone sumiu de repente**: o PromoBotGT parou. Abra o `PromoBotGT.exe` de novo; os detalhes do erro ficam em `data\bandeja.log`.
+- **O ícone sumiu de repente**: o PromoBotGT parou. Abra o `PromoBotGT.exe` de novo; os detalhes do erro ficam em `PromoBotGT-arquivos\app\data\bandeja.log`.
 - **WhatsApp desconectado**: clique em **Conectar WhatsApp** e leia o QR de novo.
 - **Não posta no canal**: confira se o modo teste está desligado e se o número é dono ou admin do canal.
 

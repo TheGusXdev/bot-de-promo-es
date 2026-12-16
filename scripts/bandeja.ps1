@@ -20,7 +20,7 @@ try {
 
 $raiz = Split-Path -Parent $PSScriptRoot
 Set-Location $raiz
-# Instalado pelo PromoBotGT-Setup.exe: usa o Node.js proprio (pasta node ao lado da pasta app).
+# Portatil: usa o Node.js proprio (pasta node ao lado da pasta app).
 $nodeProprio = Join-Path (Split-Path -Parent $raiz) 'node'
 if (Test-Path (Join-Path $nodeProprio 'node.exe')) { $env:PATH = "$nodeProprio;$env:PATH" }
 if ($env:ABRIR_NAVEGADOR -eq 'false') { $Inicio = $true }
