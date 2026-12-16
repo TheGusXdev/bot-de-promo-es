@@ -1,5 +1,7 @@
 node_modules/
 .env
+# Seu arquivo pessoal com chaves de API (só seu)
+promozap.conf
 # Sessão do WhatsApp (equivale a estar logado no seu número: nunca suba isso pro GitHub)
 auth/
 # Histórico de promoções já enviadas

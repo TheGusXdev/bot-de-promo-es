@@ -1,0 +1,52 @@
+# promozap.conf: suas configurações do PromoZap (SÓ SUAS: tem senhas, não compartilhe).
+#
+# Como usar:
+#   1. Copie este arquivo e renomeie a cópia para promozap.conf
+#   2. Preencha o que tiver (campo vazio = o PromoZap não mexe)
+#   3. Deixe o promozap.conf na pasta do PromoZap (ou na sua pasta de usuário,
+#      ex.: C:\Users\voce\promozap.conf, que sobrevive a reinstalar)
+#   4. Abra o PromoZap: ele copia tudo para as configurações sozinho
+#
+# Dica: depois de configurar pelo painel, use Configurações › Automático ›
+# "Salvar no promozap.conf" para gerar este arquivo já preenchido.
+# O promozap.conf nunca vai para o GitHub.
+
+# ---------- WhatsApp ----------
+WHATSAPP_CHANNEL_JID=
+WHATSAPP_CHANNEL_NOME=
+
+# ---------- Shopee (Afiliados > Open API) ----------
+SHOPEE_APP_ID=
+SHOPEE_SECRET=
+
+# ---------- AliExpress (Portals > API) ----------
+ALIEXPRESS_APP_KEY=
+ALIEXPRESS_APP_SECRET=
+ALIEXPRESS_TRACKING_ID=
+
+# ---------- Mercado Livre ----------
+MERCADOLIVRE_APP_ID=
+MERCADOLIVRE_SECRET=
+MERCADOLIVRE_REDIRECT_URI=
+MERCADOLIVRE_MODO=
+MERCADOLIVRE_MATT_WORD=
+MERCADOLIVRE_MATT_TOOL=
+
+# ---------- Lojas e busca ----------
+# Ex.: shopee,aliexpress,mercadolivre
+FONTES=
+LOJAS_TESTADAS=
+BUSCA_MODO=
+PALAVRAS_CHAVE=
+
+# ---------- Ritmo e filtros ----------
+INTERVALO_MINUTOS=
+ESPERA_MIN_MINUTOS=
+ESPERA_MAX_MINUTOS=
+MAX_POR_RODADA=
+DESCONTO_MINIMO=
+PRECO_MAXIMO=
+NAO_REPETIR_HORAS=
+
+# ---------- Mensagens ----------
+CHAMADAS=

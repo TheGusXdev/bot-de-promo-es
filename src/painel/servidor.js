@@ -8,6 +8,8 @@ import { formatarMensagem, CAMPOS_MENSAGEM } from '../bot/mensagem.js';
 import { modelos, opcoesMensagem } from '../bot/modelos.js';
 import { estadoInicializacao, definirInicializacao } from '../sistema/inicializacao.js';
 import { lerVersao } from '../sistema/versao.js';
+import { exec } from 'node:child_process';
+import { confPessoal, caminhosDoConf, exportarConf } from '../sistema/conf-pessoal.js';
 import { buscarOfertas as ofertasDeExemplo } from '../lojas/exemplo.js';
 import { LOJAS, testarLoja } from '../lojas/index.js';
 import { validarLinkAfiliado } from '../lojas/mercadolivre.js';
@@ -75,6 +77,12 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         ]),
       ),
       liberacao: checarLiberacao(whatsapp),
+      conf: {
+        arquivos: caminhosDoConf().filter((a) => fs.existsSync(a)),
+        pasta: caminhosDoConf()[1],
+        aplicados: confPessoal.aplicados,
+        erro: confPessoal.erro ?? null,
+      },
       fila: bot.fila.itens.map((i) => ({
         id: i.oferta.id,
         criadoEm: i.criadoEm,
@@ -346,6 +354,20 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     'POST /api/modo-teste': async () => {
       atualizarConfig({ dryRun: true });
       bot.registrarLog('🧪 Modo teste: nada será enviado ao WhatsApp.');
+    },
+
+    // ---------- Arquivo pessoal (promozap.conf) ----------
+    'POST /api/conf/exportar': async () => {
+      const destino = exportarConf();
+      bot.registrarLog('💾 Configurações salvas no promozap.conf.');
+      return { destino };
+    },
+    'POST /api/conf/mostrar': async () => {
+      const alvo = caminhosDoConf().filter((a) => fs.existsSync(a)).pop();
+      if (!alvo) throw new Error('O promozap.conf ainda não existe. Clique em "Salvar no promozap.conf" primeiro.');
+      const comando = process.platform === 'win32' ? `explorer /select,"${alvo}"`
+        : process.platform === 'darwin' ? `open -R "${alvo}"` : `xdg-open "${path.dirname(alvo)}"`;
+      exec(comando, () => {});
     },
 
     'POST /api/config': async (campos) => {

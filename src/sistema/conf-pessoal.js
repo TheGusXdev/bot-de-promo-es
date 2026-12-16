@@ -1,0 +1,125 @@
+// Seu arquivo pessoal de configuração: promozap.conf
+//
+// Guarde nele as suas chaves de API, IDs de afiliado e preferências. Ao abrir,
+// o PromoZap copia o que estiver preenchido nele para o .env. Assim, numa
+// instalação nova (ou outro computador), é só colocar o promozap.conf e abrir.
+//
+// Onde ele procura (o da pasta do PromoZap vale mais):
+//   1. na sua pasta de usuário (ex.: C:\Users\voce\promozap.conf): sobrevive a reinstalar
+//   2. na pasta do PromoZap
+//
+// O promozap.conf NUNCA vai para o GitHub (está no .gitignore).
+// Este módulo roda antes de tudo: ele ajusta o .env e depois carrega o .env.
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import dotenv from 'dotenv';
+
+const NOME = 'promozap.conf';
+const ARQUIVO_ENV = '.env';
+const ARQUIVO_APLICADO = path.join('data', 'conf-aplicada.json');
+// Coisas que o próprio PromoZap controla: não vêm do arquivo pessoal.
+const IGNORAR = new Set(['CONFIG_VERSAO', 'BOT_ESTADO', 'BOT_LIGADO']);
+
+export const confPessoal = { arquivos: [], aplicados: [] };
+
+export function caminhosDoConf() {
+  return [path.join(os.homedir(), NOME), path.resolve(NOME)];
+}
+
+export function lerConf(texto) {
+  const valores = {};
+  for (const linha of texto.split(/\r?\n/)) {
+    const m = linha.match(/^\s*([A-Z][A-Z0-9_]*)\s*=(.*)$/);
+    if (!m || IGNORAR.has(m[1])) continue;
+    const valor = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
+    if (valor) valores[m[1]] = valor; // vazio = não mexe
+  }
+  return valores;
+}
+
+const lerJson = (arquivo) => {
+  try {
+    return JSON.parse(fs.readFileSync(arquivo, 'utf8'));
+  } catch {
+    return {};
+  }
+};
+const lerVar = (texto, chave) => texto.match(new RegExp(`^${chave}=(.*)$`, 'm'))?.[1].trim() ?? '';
+const definirVar = (texto, chave, valor) => {
+  const re = new RegExp(`^${chave}=.*$`, 'm');
+  const linha = `${chave}=${valor}`;
+  return re.test(texto) ? texto.replace(re, () => linha) : `${texto.trimEnd()}\n${linha}\n`;
+};
+
+/**
+ * Copia o promozap.conf para o .env. Um valor do conf entra quando o .env está
+ * vazio nesse campo ou quando você mudou o valor no conf desde a última vez.
+ * O que você muda pelo painel continua valendo (o conf não passa por cima à toa).
+ */
+export function aplicarConf({ arquivos = caminhosDoConf(), env = ARQUIVO_ENV, aplicado = ARQUIVO_APLICADO } = {}) {
+  const usados = arquivos.filter((a) => fs.existsSync(a));
+  if (!usados.length) return { arquivos: [], aplicados: [] };
+  const conf = Object.assign({}, ...usados.map((a) => lerConf(fs.readFileSync(a, 'utf8'))));
+
+  let texto = fs.existsSync(env) ? fs.readFileSync(env, 'utf8') : fs.existsSync('.env.example') ? fs.readFileSync('.env.example', 'utf8') : '';
+  const jaAplicado = lerJson(aplicado);
+  const aplicados = [];
+  for (const [chave, valor] of Object.entries(conf)) {
+    const atual = lerVar(texto, chave);
+    if (atual === valor) { jaAplicado[chave] = valor; continue; }
+    if (atual && jaAplicado[chave] === valor) continue; // você mudou pelo painel depois: fica o do painel
+    texto = definirVar(texto, chave, valor);
+    jaAplicado[chave] = valor;
+    aplicados.push(chave);
+  }
+  if (aplicados.length || !fs.existsSync(env)) fs.writeFileSync(env, texto);
+  fs.mkdirSync(path.dirname(aplicado), { recursive: true });
+  fs.writeFileSync(aplicado, JSON.stringify(jaAplicado, null, 2));
+  return { arquivos: usados, aplicados };
+}
+
+// ---------- Gerar o promozap.conf a partir do que já está configurado ----------
+const SECOES = [
+  ['WhatsApp', ['WHATSAPP_CHANNEL_JID', 'WHATSAPP_CHANNEL_NOME']],
+  ['Shopee (Afiliados > Open API)', ['SHOPEE_APP_ID', 'SHOPEE_SECRET']],
+  ['AliExpress (Portals > API)', ['ALIEXPRESS_APP_KEY', 'ALIEXPRESS_APP_SECRET', 'ALIEXPRESS_TRACKING_ID']],
+  ['Mercado Livre', ['MERCADOLIVRE_APP_ID', 'MERCADOLIVRE_SECRET', 'MERCADOLIVRE_REDIRECT_URI', 'MERCADOLIVRE_MODO', 'MERCADOLIVRE_MATT_WORD', 'MERCADOLIVRE_MATT_TOOL']],
+  ['Lojas e busca', ['FONTES', 'LOJAS_TESTADAS', 'BUSCA_MODO', 'PALAVRAS_CHAVE']],
+  ['Ritmo e filtros', ['INTERVALO_MINUTOS', 'ESPERA_MIN_MINUTOS', 'ESPERA_MAX_MINUTOS', 'MAX_POR_RODADA', 'DESCONTO_MINIMO', 'PRECO_MAXIMO', 'NAO_REPETIR_HORAS']],
+  ['Mensagens', ['CHAMADAS']],
+];
+
+/** Escreve o promozap.conf na pasta do PromoZap com tudo o que está no .env agora. */
+export function exportarConf({ destino = path.resolve(NOME), env = ARQUIVO_ENV, aplicado = ARQUIVO_APLICADO } = {}) {
+  const texto = fs.existsSync(env) ? fs.readFileSync(env, 'utf8') : '';
+  const jaAplicado = lerJson(aplicado);
+  const partes = [
+    '# promozap.conf: suas configurações do PromoZap (SÓ SUAS: tem senhas, não compartilhe).',
+    '# Ao abrir, o PromoZap copia o que estiver preenchido aqui para o .env.',
+    '# Campo vazio = não mexe. Para usar em outra instalação, coloque este arquivo',
+    '# na pasta do PromoZap ou na sua pasta de usuário (ex.: C:\\Users\\voce\\promozap.conf).',
+    '# Gerado pelo painel em ' + new Date().toLocaleString('pt-BR') + '.',
+  ];
+  for (const [titulo, chaves] of SECOES) {
+    partes.push('', `# ---------- ${titulo} ----------`);
+    for (const chave of chaves) {
+      const valor = lerVar(texto, chave);
+      partes.push(`${chave}=${valor}`);
+      if (valor) jaAplicado[chave] = valor;
+    }
+  }
+  fs.writeFileSync(destino, `${partes.join('\n')}\n`);
+  fs.mkdirSync(path.dirname(aplicado), { recursive: true });
+  fs.writeFileSync(aplicado, JSON.stringify(jaAplicado, null, 2));
+  return destino;
+}
+
+// Roda ao importar: aplica o conf e carrega o .env (antes de qualquer outro módulo ler process.env).
+try {
+  Object.assign(confPessoal, aplicarConf());
+} catch (e) {
+  confPessoal.erro = e.message;
+}
+dotenv.config();

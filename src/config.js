@@ -1,4 +1,5 @@
-import 'dotenv/config';
+// Primeiro aplica o seu promozap.conf (se existir) e carrega o .env.
+import './sistema/conf-pessoal.js';
 import fs from 'node:fs';
 import { CHAMADAS_PADRAO } from './bot/mensagem.js';
 
