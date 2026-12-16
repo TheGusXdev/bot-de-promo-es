@@ -395,7 +395,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       if (!alvo) throw new Error('O promobotgt.conf é criado na primeira vez que você salvar algo no painel.');
       const comando = process.platform === 'win32' ? `explorer /select,"${alvo}"`
         : process.platform === 'darwin' ? `open -R "${alvo}"` : `xdg-open "${path.dirname(alvo)}"`;
-      exec(comando, () => {});
+      exec(comando, { windowsHide: true }, () => {});
     },
 
     'POST /api/config': async (campos) => {
