@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { atualizarConfig, configPublica, config } from '../config.js';
-import { formatarMensagem, CAMPOS_MENSAGEM } from '../bot/mensagem.js';
+import { formatarMensagem, sortearChamada, CAMPOS_MENSAGEM } from '../bot/mensagem.js';
 import { modelos, opcoesMensagem } from '../bot/modelos.js';
 import { estadoInicializacao, definirInicializacao } from '../sistema/inicializacao.js';
 import { lerVersao } from '../sistema/versao.js';
@@ -282,6 +282,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
           const menorPrecoAnterior = bot.historico.registrarPreco(o.id, o.preco);
           o.avisos = [...gerarSelos(o, { menorPrecoAnterior }), ...(o.avisos ?? [])];
           o.lojaNome = lojas[i].nome;
+          sortearChamada(o, opcoesMensagem().chamadas);
           ultimaBusca.set(o.id, o);
           ofertas.push(o);
         }
@@ -338,6 +339,19 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     'POST /api/fila/aprovar': async ({ id, link }) => bot.aprovarDaFila(id, validarLinkAfiliado(link)),
     // ---------- Fila de envio ----------
     'POST /api/programadas/editar': async ({ id, texto }) => bot.programadas.editarTexto(id, texto),
+    'POST /api/programadas/trocar-chamada': async ({ id }) => {
+      const texto = bot.programadas.trocarChamada(String(id), (oferta) => {
+        sortearChamada(oferta, opcoesMensagem().chamadas);
+        return formatarMensagem(oferta, opcoesMensagem());
+      });
+      return { texto };
+    },
+    'POST /api/produtos/trocar-chamada': async ({ id }) => {
+      const oferta = ultimaBusca.get(id);
+      if (!oferta) throw new Error('Essa oferta não está mais na lista. Faça a busca de novo.');
+      sortearChamada(oferta, opcoesMensagem().chamadas);
+      return { texto: formatarMensagem(oferta, opcoesMensagem()) };
+    },
     'POST /api/programadas/excluir': async ({ id }) => bot.excluirProgramada(id),
     'POST /api/programadas/ordem': async ({ ids }) => bot.programadas.reordenar(ids),
     'POST /api/programadas/enviar-agora': async ({ id }) => bot.enviarAgora(id),

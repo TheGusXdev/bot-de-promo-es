@@ -27,7 +27,7 @@ const IGNORAR = new Set(['CONFIG_VERSAO', 'BOT_ESTADO', 'BOT_LIGADO']);
 export const confPessoal = { arquivos: [], aplicados: [] };
 
 export function caminhosDoConf() {
-  return [path.join(os.homedir(), NOME), path.resolve(NOME)];
+  return [...new Set([path.join(os.homedir(), NOME), path.resolve(NOME)])];
 }
 
 /** Quem tinha o promozap.conf (nome antigo) passa a usar o promobotgt.conf, sem perder nada. */

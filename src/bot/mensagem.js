@@ -118,6 +118,15 @@ export function escolherChamada(oferta, chamadas = CHAMADAS_PADRAO, aleatorio = 
   return escolhida.texto;
 }
 
+/** Sorteia e guarda na oferta uma chamada diferente da atual (botão 🔄). */
+export function sortearChamada(oferta, chamadas) {
+  const lista = chamadas?.length ? chamadas : CHAMADAS_PADRAO;
+  let nova = escolherChamada(oferta, lista);
+  for (let i = 0; i < 8 && nova === oferta.chamada; i++) nova = escolherChamada(oferta, lista);
+  oferta.chamada = nova;
+  return nova;
+}
+
 /**
  * Nome do produto mais curto: corta no primeiro separador (vírgula, traço, barra)
  * depois de um começo razoável, ou na última palavra que cabe.
@@ -129,6 +138,12 @@ export function encurtarTitulo(titulo, max = 70) {
   if (corte > 0) return t.slice(0, corte).replace(/[\s,;|\/–—-]+$/, '');
   t = t.slice(0, max);
   return `${t.slice(0, t.lastIndexOf(' ') > 30 ? t.lastIndexOf(' ') : max).replace(/[\s,;|\/–—-]+$/, '')}...`;
+}
+
+/** Só o nome da plataforma: "AliExpress · Loja X" vira "AliExpress"; "Loja Oficial do ML" vira "Mercado Livre". */
+export function nomeDaPlataforma(loja) {
+  const t = String(loja ?? '').split(' · ')[0].trim();
+  return /\bML\b|mercado ?livre/i.test(t) ? 'Mercado Livre' : t;
 }
 
 /**
@@ -146,7 +161,7 @@ export const CAMPOS_MENSAGEM = [
   { campo: 'MARCA', nome: 'Marca', dica: 'ex.: WAP' },
   { campo: 'AVISOS', nome: 'Selos e avisos', dica: 'Frete grátis, FULL, menor preço... uma por linha' },
   { campo: 'LINK', nome: 'Link', dica: 'Seu link de afiliado' },
-  { campo: 'LOJA', nome: 'Loja', dica: 'ex.: Loja Oficial do ML' },
+  { campo: 'LOJA', nome: 'Loja', dica: 'Shopee, AliExpress ou Mercado Livre' },
 ];
 
 /** O modelo que sempre existiu no PromoBotGT (não dá para apagar). */
@@ -169,7 +184,8 @@ function camposDaOferta(oferta, { chamadas, rodape }) {
   const avisos = [...(oferta.avisos ?? [])];
   if (rodape) avisos.push(rodape);
   return {
-    CHAMADA: escolherChamada(oferta, chamadas?.length ? chamadas : CHAMADAS_PADRAO),
+    // Chamada já sorteada para esta oferta (fica a mesma até você trocar no 🔄)
+    CHAMADA: oferta.chamada ?? escolherChamada(oferta, chamadas?.length ? chamadas : CHAMADAS_PADRAO),
     TITULO: encurtarTitulo(oferta.titulo),
     PRECO: Number.isFinite(oferta.preco) ? reais(oferta.preco) : '',
     PRECO_DE: oferta.precoOriginal && oferta.precoOriginal > oferta.preco ? reais(oferta.precoOriginal) : '',
@@ -178,7 +194,7 @@ function camposDaOferta(oferta, { chamadas, rodape }) {
     MARCA: oferta.marca ? String(oferta.marca).toUpperCase() : '',
     AVISOS: avisos.join('\n'),
     LINK: oferta.link ?? '',
-    LOJA: oferta.loja ?? '',
+    LOJA: nomeDaPlataforma(oferta.loja),
   };
 }
 

@@ -21,7 +21,7 @@ export function gerarSelos(oferta, { menorPrecoAnterior } = {}) {
   if (oferta.freteGratis) selos.push('🚚 Frete grátis');
   if (oferta.full) selos.push('⚡ Enviado pelo FULL (chega rápido)');
   if (oferta.mall) selos.push('🛍️ Shopee Mall (loja oficial)');
-  else if (oferta.lojaOficial && !/oficial/i.test(oferta.loja ?? '')) selos.push('🏅 Loja oficial');
+  else if (oferta.lojaOficial) selos.push('🏅 Loja oficial');
   if (oferta.vendidos >= 100) selos.push(`🔥 +${vendidosCurto(oferta.vendidos)} vendidos`);
   if (oferta.nota >= 4.5) selos.push(`⭐ Nota ${oferta.nota.toFixed(1).replace('.', ',')}`);
   return selos;

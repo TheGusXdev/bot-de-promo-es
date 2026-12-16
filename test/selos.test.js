@@ -20,5 +20,5 @@ test('selos automáticos a partir dos dados da oferta', () => {
 
 test('sem dados, sem selos; preço igual ao menor não ganha selo', () => {
   assert.deepEqual(gerarSelos({ preco: 100, vendidos: 50, nota: 4.2 }, { menorPrecoAnterior: 100 }), []);
-  assert.deepEqual(gerarSelos({ preco: 100, lojaOficial: true, loja: 'Loja Oficial do ML' }), []);
+  assert.deepEqual(gerarSelos({ preco: 100, lojaOficial: true, loja: 'Loja Oficial do ML' }), ['🏅 Loja oficial']); // a loja no anúncio agora é só "Mercado Livre"
 });

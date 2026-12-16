@@ -47,11 +47,11 @@ async function main() {
   const { iniciarJanela } = await import('./sistema/janela.js');
   iniciarJanela({ bot, whatsapp, url, versao: lerVersao() });
   const { prepararEncerramento } = await import('./sistema/encerrar.js');
-  prepararEncerramento({ bot, whatsapp });
+  const { limpouSessaoAntiga } = prepararEncerramento({ bot, whatsapp });
   if (process.env.ABRIR_NAVEGADOR !== 'false') abrirNavegador(url);
 
   // Já tinha conectado antes? Reconecta sozinho.
-  if (whatsapp.temSessaoSalva()) await whatsapp.iniciar();
+  if (!limpouSessaoAntiga && whatsapp.temSessaoSalva()) await whatsapp.iniciar();
   // Estava ligado quando fechou? Volta a rodar.
   if (config.botEstado === 'ligado') bot.ligar();
   else if (config.botEstado === 'pausado') bot.pausado = true;
