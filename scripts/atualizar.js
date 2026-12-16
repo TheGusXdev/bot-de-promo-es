@@ -282,7 +282,13 @@ async function main() {
         if (!igual) fs.copyFileSync(de, `${atualArquivo}.novo`);
         continue;
       }
-      fs.cpSync(de, path.join(RAIZ, nome), { recursive: true, force: true });
+      try {
+        fs.cpSync(de, path.join(RAIZ, nome), { recursive: true, force: true });
+      } catch (erro) {
+        // Arquivo aberto agora (ex.: PromoBotGT.exe): vai como "<nome>.novo" e troca na próxima abertura.
+        if (!fs.statSync(de).isFile()) throw erro;
+        fs.copyFileSync(de, path.join(RAIZ, `${nome}.novo`));
+      }
     }
     fs.mkdirSync(path.dirname(arquivoVersao), { recursive: true });
     fs.writeFileSync(arquivoVersao, JSON.stringify({ sha, quando: new Date().toISOString(), arquivos: arquivosNovos }));

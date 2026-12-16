@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PromoBotGT · Painel</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'><rect x='40' y='40' width='944' height='944' rx='220' fill='%23128c4b'/><polygon points='590,120 250,580 480,580 400,904 780,420 545,420 640,120' fill='%23fff'/></svg>">
 <script>
   // Tema salvo (claro/escuro). Sem escolha salva, segue o tema do sistema.
   (function () {
@@ -39,6 +39,7 @@
   .marca { margin-right: auto; display: flex; flex-direction: column; gap: 0; }
   .marca h1 { font-size: 20px; margin: 0; letter-spacing: -.3px; }
   .marca h1 span { color: var(--verde); }
+  .marca h1 .logo { width: 26px; height: 26px; vertical-align: -6px; margin-right: 7px; }
   .marca h1 .gt { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 5px; background: var(--texto); color: var(--inverso); font-size: 14px; vertical-align: 2px; letter-spacing: .5px; }
   .rodape-app { text-align: center; color: var(--suave); font-size: 12.5px; padding: 18px 0 26px; }
   .marca small { color: var(--suave); font-size: 12px; }
@@ -241,7 +242,7 @@
 <div id="offline">O PromoBotGT está fechado. Abra o <b>iniciar.bat</b> (ou ./iniciar.sh) de novo para usar o painel.</div>
 <header>
   <div class="topo">
-    <div class="marca"><h1>⚡ Promo<span>Bot</span><b class="gt">GT</b></h1><small>promoções no seu Canal do WhatsApp</small></div>
+    <div class="marca"><h1><svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><rect x="40" y="40" width="944" height="944" rx="220" fill="#128c4b"/><polygon points="590,120 250,580 480,580 400,904 780,420 545,420 640,120" fill="#fff"/></svg>Promo<span>Bot</span><b class="gt">GT</b></h1><small>promoções no seu Canal do WhatsApp</small></div>
     <label class="interruptor" title="Desligado = modo teste (nada vai para o WhatsApp). Ligado = modo produção (posta no canal).">
       <input type="checkbox" id="chkProducao"><span class="trilho"></span><span id="textoModo">Modo teste</span>
     </label>

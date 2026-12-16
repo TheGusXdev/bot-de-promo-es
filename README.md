@@ -7,7 +7,7 @@
 ### [👉 Clique aqui para baixar o PromoBotGT (ZIP)](https://github.com/TheGusXdev/promobotgt/archive/refs/heads/main.zip)
 
 1. Extraia o ZIP (botão direito > **Extrair tudo**).
-2. Abra a pasta e dê dois cliques em **`iniciar.bat`** (no Mac/Linux: `./iniciar.sh`).
+2. Abra a pasta e dê dois cliques em **`PromoBotGT.exe`** (o ícone verde com o raio). No Mac/Linux: `./iniciar.sh`.
 3. Na primeira vez ele instala tudo sozinho. Depois abre o **painel no navegador**.
 
 No Windows, o PromoBotGT fica no **ícone ⚡ perto do relógio** (sem janela preta). Clique com o botão direito no ícone para:
@@ -16,7 +16,7 @@ No Windows, o PromoBotGT fica no **ícone ⚡ perto do relógio** (sem janela pr
 - **Procurar atualizações**: mostra o que mudou e pergunta se você quer instalar
 - **Encerrar**: pergunta se quer desconectar o WhatsApp ou manter conectado
 
-Para abrir outro dia, é o mesmo arquivo. Quando sair uma versão nova, ele mostra o que mudou e pergunta se você quer atualizar (sempre na mesma pasta). Se preferir o jeito antigo, com a janela preta, abra com `iniciar.bat /cmd`.
+Para abrir outro dia, é o mesmo arquivo. Quando sair uma versão nova, ele mostra o que mudou e pergunta se você quer atualizar (sempre na mesma pasta). O `iniciar.bat` continua funcionando também. Se preferir o jeito antigo, com a janela preta, abra com `iniciar.bat /cmd`.
 
 > Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações > Executar assim mesmo**.
 
@@ -52,7 +52,7 @@ Tudo o que você salva no painel (chaves da Shopee, AliExpress e Mercado Livre, 
 
 - **O painel não abriu**: abra `http://localhost:3000` no navegador.
 - **"A porta 3000 já está em uso"**: o PromoBotGT já está aberto (veja o ícone perto do relógio; ele pode estar na setinha ^ dos ícones escondidos).
-- **O ícone sumiu de repente**: o PromoBotGT parou. Abra o `iniciar.bat` de novo; os detalhes do erro ficam em `data\bandeja.log`.
+- **O ícone sumiu de repente**: o PromoBotGT parou. Abra o `PromoBotGT.exe` de novo; os detalhes do erro ficam em `data\bandeja.log`.
 - **WhatsApp desconectado**: clique em **Conectar WhatsApp** e leia o QR de novo.
 - **Não posta no canal**: confira se o modo teste está desligado e se o número é dono ou admin do canal.
 
