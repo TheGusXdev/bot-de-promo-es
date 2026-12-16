@@ -2,6 +2,8 @@
 // Os detalhes técnicos ficam no arquivo de log e no painel (Configurações › Logs).
 
 import { config } from '../config.js';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
 import { encerrar } from './encerrar.js';
 
 const cor = {
@@ -83,8 +85,7 @@ function montarTela(info) {
           `  ${pinta('fraco', '[N]')} Não, continuar rodando`,
         ]
       : [
-          pinta('fraco', '  Para usar, abra o painel no navegador.'),
-          pinta('fraco', '  Para encerrar, aperte Q.'),
+          `  ${pinta('negrito', '[O]')} ${pinta('fraco', 'abrir o painel')}   ${pinta('negrito', '[U]')} ${pinta('fraco', 'procurar atualizações')}   ${pinta('negrito', '[Q]')} ${pinta('fraco', 'encerrar')}`,
         ]),
     '',
   ].map((l) => `${l}\x1b[K`).join('\n');
@@ -109,9 +110,9 @@ export function iniciarJanela(dados) {
   };
   process.stdout.write('\x1b[2J');
   desenhar();
-  const relogio = setInterval(desenhar, 5000);
+  const relogio = setInterval(() => { if (!info.atualizando) desenhar(); }, 5000);
   relogio.unref();
-  info.whatsapp.on?.('estado', desenhar);
+  info.whatsapp.on?.('estado', () => { if (!info.atualizando) desenhar(); });
   process.on('exit', () => process.stdout.write('\x1b[?25h'));
 
   // Teclas: Q (ou Ctrl+C) pergunta se quer encerrar.
@@ -120,8 +121,11 @@ export function iniciarJanela(dados) {
     process.stdin.setEncoding('utf8');
     process.stdin.on('data', (tecla) => {
       const t = tecla.toLowerCase();
+      if (info.atualizando) return;
       if (!info.perguntando) {
         if (t === 'q' || tecla === '\u0003') { info.perguntando = true; desenhar(); }
+        if (t === 'o') info.abrirPainel?.();
+        if (t === 'u') procurarAtualizacao(info, desenhar);
         return;
       }
       if (t === 's') return encerrar({ desconectar: true, motivo: 'tecla na janela' });
@@ -129,4 +133,33 @@ export function iniciarJanela(dados) {
       if (t === 'n' || tecla === '\u001b') { info.perguntando = false; desenhar(); }
     });
   }
+}
+
+/**
+ * Tecla U: roda o atualizador aqui mesmo (ele pergunta S/N). Se atualizou,
+ * fecha mantendo o WhatsApp conectado e o iniciar.bat reabre na versão nova.
+ */
+function procurarAtualizacao(info, desenhar) {
+  info.atualizando = true;
+  process.stdin.setRawMode(false);
+  process.stdin.pause();
+  process.stdout.write('\x1b[2J\x1b[H\x1b[?25h');
+  const script = path.resolve('scripts', 'atualizar.js');
+  const filho = spawn(process.execPath, [script], {
+    stdio: 'inherit',
+    env: { ...process.env, ABRIR_NAVEGADOR: 'true', ATUALIZACAO_MANUAL: '1' },
+  });
+  filho.on('exit', (codigo) => {
+    if (codigo === 10) {
+      process.stdout.write('\n  Reabrindo o PromoBotGT na versão nova...\n');
+      return encerrar({ desconectar: false, motivo: 'atualização', codigo: 3 });
+    }
+    setTimeout(() => {
+      info.atualizando = false;
+      process.stdin.setRawMode(true);
+      process.stdin.resume();
+      process.stdout.write('\x1b[2J');
+      desenhar();
+    }, 1500);
+  });
 }

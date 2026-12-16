@@ -35,7 +35,7 @@ function registrarSinais() {
 registrarSinais();
 
 /** Para o bot, desconecta o WhatsApp se pedido, e fecha o programa. */
-export async function encerrar({ desconectar = config.desconectarAoFechar, motivo = 'pedido' } = {}) {
+export async function encerrar({ desconectar = config.desconectarAoFechar, motivo = 'pedido', codigo = 0 } = {}) {
   if (encerrando) return;
   encerrando = true;
   gravarLog('sistema', `Encerrando (${motivo})${desconectar ? ' e desconectando o WhatsApp' : ''}.`);
@@ -52,5 +52,5 @@ export async function encerrar({ desconectar = config.desconectarAoFechar, motiv
   } catch (e) {
     gravarLog('sistema', `Erro ao encerrar: ${e.message}`, 'erro');
   }
-  process.exit(0);
+  process.exit(codigo); // 3 = reabrir (depois de atualizar)
 }

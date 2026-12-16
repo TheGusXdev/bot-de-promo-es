@@ -46,6 +46,8 @@ cls
 node scripts\atualizar.js
 if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & start "PromoBotGT" "%~f0" & exit /b 0)
 
+:abrir
+if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & start "PromoBotGT" "%~f0" & exit /b 0)
 REM ---------- Dependencias (rapido quando ja estao instaladas) ----------
 echo   %ESC%[36m●%ESC%[0m Preparando os arquivos...
 call npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul 2>nul
@@ -56,6 +58,8 @@ if not exist ".env" copy ".env.example" ".env" >nul
 REM ---------- Abre o bot e o painel (janela limpa: os logs ficam no painel) ----------
 cls
 node src\index.js
+REM 3 = atualizou pela tecla U: reabre na versao nova.
+if "%errorlevel%"=="3" (cls & goto abrir)
 REM Encerrou pelo painel ou pela tecla Q: fecha a janela. Deu erro: espera para mostrar.
 if errorlevel 1 pause
 exit
