@@ -8,7 +8,15 @@ $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+# Esconde a propria janela do PowerShell, se o Windows tiver mostrado uma.
+try {
+  Add-Type -Namespace PromoBotGT -Name Janela -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+'@
+  $janela = [PromoBotGT.Janela]::GetConsoleWindow()
+  if ($janela -ne [IntPtr]::Zero) { [PromoBotGT.Janela]::ShowWindow($janela, 0) | Out-Null }
+} catch {}
 
 $raiz = Split-Path -Parent $PSScriptRoot
 Set-Location $raiz
@@ -84,18 +92,37 @@ function Parar-Bot([bool]$desconectar) {
   }
 }
 
+# Roda um programa de linha de comando SEM abrir janela nenhuma e devolve a saida.
+function Rodar-Escondido($programa, $argumentos, $extraEnv = @{}) {
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = $programa
+  $psi.Arguments = $argumentos
+  $psi.WorkingDirectory = $raiz
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  $psi.RedirectStandardOutput = $true
+  $psi.RedirectStandardError = $true
+  $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+  foreach ($k in $extraEnv.Keys) { $psi.EnvironmentVariables[$k] = $extraEnv[$k] }
+  $p = [System.Diagnostics.Process]::Start($psi)
+  $erro = $p.StandardError.ReadToEndAsync()
+  $saida = $p.StandardOutput.ReadToEnd()
+  $p.WaitForExit()
+  return @{ Codigo = $p.ExitCode; Saida = $saida }
+}
+
+function Instalar-Dependencias {
+  Rodar-Escondido $env:ComSpec '/d /c npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent' | Out-Null
+}
+
 # ---------- Atualizacao ----------
 function Rodar-Atualizador($extra) {
-  foreach ($k in $extra.Keys) { Set-Item -Path "env:$k" -Value $extra[$k] }
-  $env:ATUALIZACAO_JSON = '1'
-  $saida = & node scripts/atualizar.js 2>&1
-  $codigo = $LASTEXITCODE
-  foreach ($k in $extra.Keys) { Remove-Item -Path "env:$k" -ErrorAction SilentlyContinue }
-  Remove-Item env:ATUALIZACAO_JSON -ErrorAction SilentlyContinue
+  $extra.ATUALIZACAO_JSON = '1'
+  $r = Rodar-Escondido 'node' 'scripts/atualizar.js' $extra
   $info = $null
-  $linha = $saida | Where-Object { "$_" -like '@@PROMOBOTGT *' } | Select-Object -Last 1
-  if ($linha) { try { $info = ("$linha").Substring(13) | ConvertFrom-Json } catch {} }
-  return @{ Codigo = $codigo; Info = $info }
+  $linha = ($r.Saida -split "`r?`n") | Where-Object { $_ -like '@@PROMOBOTGT *' } | Select-Object -Last 1
+  if ($linha) { try { $info = $linha.Substring(13) | ConvertFrom-Json } catch {} }
+  return @{ Codigo = $r.Codigo; Info = $info }
 }
 
 function Instalar-Atualizacao {
@@ -103,7 +130,7 @@ function Instalar-Atualizacao {
   if ($botRodando) { Parar-Bot $false }   # mantem o WhatsApp conectado
   $r = Rodar-Atualizador @{ ATUALIZACAO_INSTALAR = '1' }
   if ($r.Codigo -eq 10) {
-    & $env:ComSpec /d /c "npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul 2>nul"
+    Instalar-Dependencias
     Avisar 'PromoBotGT atualizado! O painel aberto recarrega sozinho.'
   } else {
     $msg = if ($r.Info -and $r.Info.mensagem) { $r.Info.mensagem } else { 'Nao deu para atualizar agora.' }
@@ -119,7 +146,7 @@ function Procurar-Atualizacao([bool]$naHora) {
   $r = Rodar-Atualizador $extra
   if ($r.Codigo -eq 10) {
     # ATUALIZACAO_AUTOMATICA=sempre: ja instalou sozinho.
-    & $env:ComSpec /d /c "npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul 2>nul"
+    Instalar-Dependencias
     return
   }
   if ($r.Codigo -eq 11 -and $r.Info) {

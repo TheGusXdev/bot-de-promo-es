@@ -61,7 +61,8 @@ func main() {
 	}
 
 	_, semNode := exec.LookPath("node")
-	pronto := semNode == nil &&
+	// Aberto pelo próprio iniciar.bat (que acabou de instalar tudo): vai direto para a bandeja.
+	pronto := os.Getenv("PROMOBOTGT_INICIAR_BAT") == "1" || semNode == nil &&
 		existe(filepath.Join(pasta, "node_modules", "baileys")) &&
 		existe(filepath.Join(pasta, ".env")) &&
 		existe(filepath.Join(pasta, "scripts", "bandeja.ps1"))
