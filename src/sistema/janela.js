@@ -171,7 +171,7 @@ function voltarParaStatus(info, desenhar, espera = 1500) {
 function procurarAtualizacao(info, desenhar) {
   info.atualizando = true;
   process.stdout.write('\x1b[2J\x1b[H');
-  rodarAtualizador({ ATUALIZACAO_SO_VERIFICAR: '1' }, (codigo) => {
+  rodarAtualizador({ ATUALIZACAO_SO_VERIFICAR: '1', ATUALIZACAO_MANUAL: '1' }, (codigo) => {
     if (codigo !== 11) return voltarParaStatus(info, desenhar, 2500);
     info.confirmandoAtualizacao = true;
     process.stdout.write(`  Instalar a atualização agora? ${pinta('negrito', '[S]')} Sim  ${pinta('negrito', '[N]')} Não\n`);

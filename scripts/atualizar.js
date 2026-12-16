@@ -36,7 +36,17 @@ const ANTIGOS = [
 
 // ---------- Tela (cores funcionam no Windows 10/11, Mac e Linux) ----------
 const cor = (c, t) => `\x1b[${c}m${t}\x1b[0m`;
-const tela = {
+// Modo da bandeja do Windows: nada de tela; no fim imprime uma linha
+// "@@PROMOBOTGT {json}" com a última mensagem e a lista de alterações.
+const MODO_JSON = Boolean(process.env.ATUALIZACAO_JSON);
+const resultado = {};
+if (MODO_JSON) process.on('exit', () => console.log(`@@PROMOBOTGT ${JSON.stringify(resultado)}`));
+const tela = MODO_JSON ? {
+  cabecalho() {},
+  ok: (t) => { resultado.mensagem = t; },
+  passo: (t) => { resultado.mensagem = t; },
+  aviso: (t) => { resultado.mensagem = t; resultado.aviso = true; },
+} : {
   cabecalho() {
     console.log(`\n  ${cor('32', '⚡')} ${cor('1', 'PromoBotGT')}  ${cor('2', '· desenvolvido por GT')}`);
     console.log(`  ${cor('2', '─'.repeat(46))}`);
@@ -89,6 +99,8 @@ function perguntar(texto, { segundos = 60, padrao = false } = {}) {
 
 /** Mostra o que mudou e pergunta se quer atualizar. */
 function mostrarNovidades(novidades) {
+  resultado.novidades = novidades;
+  if (MODO_JSON) return;
   console.log('');
   console.log(`  ${cor('1', 'Atualização disponível')}`);
   console.log(`  ${cor('2', 'Alterações nesta versão:')}`);
@@ -100,12 +112,12 @@ function mostrarNovidades(novidades) {
 async function querAtualizar(modo, novidades) {
   // Tecla U no PromoBotGT aberto: só mostra o que mudou e avisa (código 11).
   // Quem pergunta S/N é a própria janela, que já está lendo o teclado.
+  if (modo === 'sempre') return true;
   if (process.env.ATUALIZACAO_SO_VERIFICAR) {
     mostrarNovidades(novidades);
     process.exitCode = 11;
     return false;
   }
-  if (modo === 'sempre') return true;
   if (process.env.ABRIR_NAVEGADOR === 'false' || !process.stdin.isTTY) {
     tela.aviso('Tem versão nova. Abra o iniciar.bat para atualizar.');
     return false;
@@ -139,10 +151,11 @@ async function lerFeed(repo) {
 async function main() {
   if (!process.env.ATUALIZACAO_INSTALAR) tela.cabecalho();
   const env = lerEnv();
-  // Tecla U no PromoBotGT aberto: sempre procura (mesmo com "nunca") e a janela pergunta.
-  // Depois do "S" na janela, roda de novo com ATUALIZACAO_INSTALAR para instalar direto.
+  // Pedido na hora (tecla U / menu da bandeja): sempre procura, mesmo com "nunca".
+  // ATUALIZACAO_SO_VERIFICAR: só lista (código 11) e quem chamou pergunta S/N;
+  // depois do "Sim", roda de novo com ATUALIZACAO_INSTALAR para instalar direto.
   const modo = process.env.ATUALIZACAO_INSTALAR ? 'sempre'
-    : process.env.ATUALIZACAO_SO_VERIFICAR || process.env.ATUALIZACAO_MANUAL ? 'perguntar'
+    : process.env.ATUALIZACAO_MANUAL ? 'perguntar'
     : String(env.ATUALIZACAO_AUTOMATICA ?? '').trim().toLowerCase();
   if (['false', 'nunca', 'nao', 'não'].includes(modo)) return tela.ok('Atualização desligada (ATUALIZACAO_AUTOMATICA=nunca)');
   tela.passo('Procurando atualizações...');

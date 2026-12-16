@@ -5,8 +5,9 @@ title PromoBotGT
 REM ==================================================================
 REM  PromoBotGT - de dois cliques neste arquivo.
 REM  Na primeira vez ele instala tudo sozinho.
-REM  Depois so abre o bot e o painel no navegador.
-REM  Deixe a janela aberta: fechar = desligar o bot.
+REM  Depois abre o painel no navegador e fica no icone perto do relogio
+REM  (clique direito: Abrir painel, Procurar atualizacoes, Encerrar).
+REM  "iniciar.bat /cmd" abre do jeito antigo, com a janela preta.
 REM ==================================================================
 cd /d "%~dp0"
 REM Se a atualizacao automatica trouxe um iniciar.bat novo, troca e reabre (tudo numa linha so).
@@ -40,20 +41,32 @@ pause
 exit /b 1
 
 :node_ok
-REM ---------- Tela inicial + atualizacao (pergunta antes; mantem .env, auth e data) ----------
 for /f %%e in ('echo prompt $E^| cmd') do set "ESC=%%e"
+REM Jeito antigo (janela preta com o status): iniciar.bat /cmd
+if /i "%~1"=="/cmd" goto modo_cmd
+where powershell >nul 2>nul || goto modo_cmd
+
+REM ---------- Icone na bandeja (perto do relogio), sem janela preta ----------
+cls
+echo.
+echo   %ESC%[32m⚡%ESC%[0m %ESC%[1mPromoBotGT%ESC%[0m  %ESC%[2m· desenvolvido por GT%ESC%[0m
+echo   %ESC%[36m●%ESC%[0m Preparando os arquivos...
+call :dependencias || goto erro_npm
+echo   %ESC%[32m✓%ESC%[0m Pronto! O PromoBotGT fica no icone perto do relogio.
+start "" powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0scripts\bandeja.ps1"
+exit /b 0
+
+:modo_cmd
+REM ---------- Tela inicial + atualizacao (pergunta antes; mantem .env, auth e data) ----------
 cls
 node scripts\atualizar.js
-if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & start "PromoBotGT" "%~f0" & exit /b 0)
+if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & start "PromoBotGT" "%~f0" /cmd & exit /b 0)
 
 :abrir
-if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & start "PromoBotGT" "%~f0" & exit /b 0)
-REM ---------- Dependencias (rapido quando ja estao instaladas) ----------
+if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & start "PromoBotGT" "%~f0" /cmd & exit /b 0)
 echo   %ESC%[36m●%ESC%[0m Preparando os arquivos...
-call npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul 2>nul
-if errorlevel 1 if not exist "node_modules\baileys" goto erro_npm
+call :dependencias || goto erro_npm
 echo   %ESC%[32m✓%ESC%[0m Tudo pronto. Abrindo o painel...
-if not exist ".env" copy ".env.example" ".env" >nul
 
 REM ---------- Abre o bot e o painel (janela limpa: os logs ficam no painel) ----------
 cls
@@ -64,6 +77,12 @@ REM Encerrou pelo painel ou pela tecla Q: fecha a janela. Deu erro: espera para 
 if errorlevel 1 pause
 exit
 
+REM ---------- Dependencias (rapido quando ja estao instaladas) ----------
+:dependencias
+call npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul 2>nul
+if errorlevel 1 if not exist "node_modules\baileys" exit /b 1
+if not exist ".env" copy ".env.example" ".env" >nul
+exit /b 0
 
 :checar_node
 set "NODE_OK=0"

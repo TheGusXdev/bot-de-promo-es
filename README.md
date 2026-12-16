@@ -10,7 +10,13 @@
 2. Abra a pasta e dê dois cliques em **`iniciar.bat`** (no Mac/Linux: `./iniciar.sh`).
 3. Na primeira vez ele instala tudo sozinho. Depois abre o **painel no navegador**.
 
-Para abrir outro dia, é o mesmo arquivo. Quando sair uma versão nova, ele mostra o que mudou e pergunta se você quer atualizar (sempre na mesma pasta).
+No Windows, o PromoBotGT fica no **ícone ⚡ perto do relógio** (sem janela preta). Clique com o botão direito no ícone para:
+
+- **Abrir painel** (ou dê dois cliques no ícone)
+- **Procurar atualizações**: mostra o que mudou e pergunta se você quer instalar
+- **Encerrar**: pergunta se quer desconectar o WhatsApp ou manter conectado
+
+Para abrir outro dia, é o mesmo arquivo. Quando sair uma versão nova, ele mostra o que mudou e pergunta se você quer atualizar (sempre na mesma pasta). Se preferir o jeito antigo, com a janela preta, abra com `iniciar.bat /cmd`.
 
 > Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações > Executar assim mesmo**.
 
@@ -25,7 +31,7 @@ O painel guia você em 4 passos:
 3. **Lojas**: em **Configurações › Lojas e afiliados**, cole suas chaves da Shopee, do AliExpress ou do Mercado Livre e clique em **Salvar** (ele já confere se as chaves funcionam).
 4. **Modo teste**: o PromoBotGT começa em modo teste (nada vai para o canal). Quando estiver tudo ✅, desligue a chave **Modo teste** no topo e confirme.
 
-Deixe o computador ligado e a janela do PromoBotGT aberta. Ele busca e publica sozinho.
+Deixe o computador ligado e o PromoBotGT aberto (o ícone perto do relógio). Ele busca e publica sozinho.
 
 **Mercado Livre:** como o ML não tem API para gerar link de afiliado, as ofertas dele vão para a aba **Aprovar ML**. Você gera o link no Gerador de links do ML, cola e clica em **Aprovar e enviar**. A Shopee e o AliExpress são 100% automáticos.
 
@@ -45,7 +51,8 @@ Tudo o que você salva no painel (chaves da Shopee, AliExpress e Mercado Livre, 
 ## Problemas comuns
 
 - **O painel não abriu**: abra `http://localhost:3000` no navegador.
-- **"A porta 3000 já está em uso"**: o PromoBotGT já está aberto em outra janela.
+- **"A porta 3000 já está em uso"**: o PromoBotGT já está aberto (veja o ícone perto do relógio; ele pode estar na setinha ^ dos ícones escondidos).
+- **O ícone sumiu de repente**: o PromoBotGT parou. Abra o `iniciar.bat` de novo; os detalhes do erro ficam em `data\bandeja.log`.
 - **WhatsApp desconectado**: clique em **Conectar WhatsApp** e leia o QR de novo.
 - **Não posta no canal**: confira se o modo teste está desligado e se o número é dono ou admin do canal.
 
