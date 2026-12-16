@@ -1,7 +1,11 @@
 # PromoBotGT.exe
 
-Código do `PromoBotGT.exe` (o atalho com ícone que abre o PromoBotGT sem janela preta).
-Ele só abre o `scripts/bandeja.ps1` (ou o `iniciar.bat` na primeira vez); o bot continua sendo o mesmo.
+Código do `PromoBotGT.exe`, o PromoBotGT **portátil** para Windows. É um arquivo só, que abre sem janela preta.
+
+- **Sozinho em qualquer pasta:** na primeira vez, abre a janela do `preparar.ps1` (que vai dentro do .exe). Ela baixa a versão mais nova do PromoBotGT e um Node.js próprio para `PromoBotGT-arquivos\{app,node}`, ao lado do .exe, e traz o WhatsApp e as configurações de uma pasta antiga, se achar uma. Depois disso, ele só abre.
+- **Dentro da pasta do bot** (ZIP/git): abre direto o `scripts/bandeja.ps1` (ícone perto do relógio).
+
+O bot continua sendo o mesmo. Nada é instalado no Windows, e para remover é só apagar o .exe e a pasta `PromoBotGT-arquivos`.
 
 Para gerar de novo (precisa do Go 1.22+, em qualquer sistema):
 

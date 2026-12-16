@@ -13,6 +13,9 @@ if [ ! -f package.json ] || [ ! -f src/index.js ]; then
   exit 1
 fi
 
+# Portátil (baixado pelo scripts/baixar.sh): usa o Node.js próprio, na pasta node ao lado da pasta app.
+if [ -x ../node/bin/node ]; then PATH="$(cd .. && pwd)/node/bin:$PATH"; export PATH; fi
+
 versao_node() { node -v 2>/dev/null | sed 's/v\([0-9]*\).*/\1/'; }
 if [ -z "$(versao_node)" ] || [ "$(versao_node)" -lt 20 ]; then
   echo "Node.js 20 ou mais novo não encontrado. Instalando..."
@@ -39,9 +42,11 @@ printf '  \033[32m✓\033[0m Tudo pronto. Abrindo o painel...\n'
 
 clear 2>/dev/null || true
 # 3 = atualizou pela tecla U: reabre na versão nova.
+# 4 = já estava aberto (só abriu o painel).
 while true; do
-  node src/index.js
-  codigo=$?
+  codigo=0
+  node src/index.js || codigo=$?
+  [ "$codigo" -eq 4 ] && exit 0
   [ "$codigo" -eq 3 ] || exit "$codigo"
   if [ -f iniciar.sh.novo ]; then mv iniciar.sh.novo iniciar.sh; chmod +x iniciar.sh; exec bash iniciar.sh; fi
   npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >/dev/null 2>&1 || true

@@ -89,7 +89,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         ]),
       ),
       liberacao: checarLiberacao(whatsapp),
-      servidor: { instancia: INSTANCIA, pasta: process.cwd() }, // pasta: o instalador usa para trazer a instalação antiga
+      servidor: { instancia: INSTANCIA, pasta: process.cwd() }, // pasta: o modo portátil usa para trazer a instalação antiga
       conf: {
         arquivos: caminhosDoConf().filter((a) => fs.existsSync(a)),
         destino: destinosDoConf()[0],

@@ -1,13 +1,17 @@
 // PromoBotGT.exe: abre o PromoBotGT com dois cliques, sem janela preta.
 //
-// Fica na pasta do bot e abre direto o ícone da bandeja (scripts\bandeja.ps1),
-// escondido. Só se faltar o Node.js abre o iniciar.bat, que instala o Node e
-// mostra o andamento.
+// Portátil: sozinho em qualquer pasta, na primeira vez ele baixa o PromoBotGT e um
+// Node.js próprio para "PromoBotGT-arquivos" (ao lado dele) e depois só abre.
+// Dentro da pasta do bot (ZIP/git), abre direto.
+//
+// Na pasta do bot, abre o ícone da bandeja (scripts\bandeja.ps1) escondido. Só
+// se faltar o Node.js abre o iniciar.bat, que instala o Node e mostra o andamento.
 //
 // Compilar (em qualquer sistema): veja launcher/LEIA-ME.md
 package main
 
 import (
+	_ "embed"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,6 +21,14 @@ import (
 )
 
 const criarSemJanela = 0x08000000 // CREATE_NO_WINDOW
+
+// Janela de preparação do modo portátil (Windows Forms, que já vem no Windows) e o ícone.
+//
+//go:embed preparar.ps1
+var preparar []byte
+
+//go:embed promobotgt.ico
+var icone []byte
 
 func aviso(texto string) {
 	user32 := syscall.NewLazyDLL("user32.dll")
@@ -38,12 +50,17 @@ func main() {
 		return
 	}
 	pasta := filepath.Dir(exe)
-	if !existe(filepath.Join(pasta, "package.json")) || !existe(filepath.Join(pasta, "src", "index.js")) {
-		aviso("O PromoBotGT.exe precisa ficar DENTRO da pasta do bot.\n\nBaixe o projeto inteiro (Download ZIP), extraia e abra o PromoBotGT.exe que está dentro da pasta.")
-		return
+	if !ehPastaDoBot(pasta) {
+		// Portátil: o .exe sozinho. Os arquivos ficam em "PromoBotGT-arquivos", ao lado dele.
+		base := filepath.Join(pasta, "PromoBotGT-arquivos")
+		if !ehPastaDoBot(filepath.Join(base, "app")) || !existe(filepath.Join(base, "node", "node.exe")) {
+			prepararPortatil(exe, base) // primeira vez: baixa tudo (com janela de progresso) e abre de novo
+			return
+		}
+		pasta = filepath.Join(base, "app")
 	}
 
-	// Instalado pelo PromoBotGT-Setup.exe: o Node.js próprio fica em ..\node (ao lado da pasta app).
+	// Portátil: o Node.js próprio fica em ..\node (ao lado da pasta app).
 	nodeProprio := filepath.Join(filepath.Dir(pasta), "node")
 	if existe(filepath.Join(nodeProprio, "node.exe")) {
 		os.Setenv("PATH", nodeProprio+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -53,10 +70,6 @@ func main() {
 	for _, a := range os.Args[1:] {
 		if strings.EqualFold(a, "--inicio") {
 			inicio = true
-		}
-		if strings.EqualFold(a, "--desinstalar") {
-			desinstalar(pasta)
-			return
 		}
 	}
 	env := os.Environ()
@@ -93,25 +106,28 @@ func main() {
 	cmd.Process.Release()
 }
 
-// desinstalar abre o desinstalador (Aplicativos instalados > PromoBotGT > Desinstalar).
-// Ele roda de uma cópia na pasta temporária, porque apaga a pasta do PromoBotGT.
-func desinstalar(pasta string) {
-	script, err := os.ReadFile(filepath.Join(pasta, "scripts", "desinstalar.ps1"))
+func ehPastaDoBot(p string) bool {
+	return existe(filepath.Join(p, "package.json")) && existe(filepath.Join(p, "src", "index.js"))
+}
+
+// prepararPortatil abre a janela que baixa o PromoBotGT e o Node.js para a pasta
+// "PromoBotGT-arquivos" (só na primeira vez) e, no fim, abre o PromoBotGT.exe de novo.
+func prepararPortatil(exe, base string) {
+	tmp, err := os.MkdirTemp("", "PromoBotGT-preparar-")
+	if err == nil {
+		err = os.WriteFile(filepath.Join(tmp, "preparar.ps1"), preparar, 0o644)
+	}
 	if err != nil {
-		aviso("Não achei o desinstalador (scripts\\desinstalar.ps1).")
+		aviso("Não deu para preparar o PromoBotGT:\n\n" + err.Error())
 		return
 	}
-	copia := filepath.Join(os.TempDir(), "PromoBotGT-desinstalar.ps1")
-	if err := os.WriteFile(copia, script, 0o644); err != nil {
-		aviso("Não deu para abrir o desinstalador:\n\n" + err.Error())
-		return
-	}
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
-		"-File", copia, "-Instalacao", filepath.Dir(pasta))
+	os.WriteFile(filepath.Join(tmp, "promobotgt.ico"), icone, 0o644)
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-WindowStyle", "Hidden",
+		"-File", filepath.Join(tmp, "preparar.ps1"), "-Destino", base, "-Exe", exe)
+	cmd.Dir = tmp
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: criarSemJanela}
-	cmd.Dir = os.TempDir()
 	if err := cmd.Start(); err != nil {
-		aviso("Não deu para abrir o desinstalador:\n\n" + err.Error())
+		aviso("Não deu para preparar o PromoBotGT:\n\n" + err.Error())
 		return
 	}
 	cmd.Process.Release()
