@@ -88,7 +88,7 @@ export const CAMPOS_MENSAGEM = [
   { campo: 'PRECO', nome: 'Preço', dica: 'Preço com desconto, ex.: R$ 509,00' },
   { campo: 'PRECO_DE', nome: 'Preço antigo', dica: 'Preço antes do desconto (some se não tiver)' },
   { campo: 'PARCELAMENTO', nome: 'Parcelamento', dica: 'ex.: " em até 8x de R$ 63,63 sem juros"' },
-  { campo: 'DESCONTO', nome: 'Desconto %', dica: 'ex.: 48' },
+  { campo: 'DESCONTO', nome: 'Desconto', dica: 'Só o número, ex.: 48 (escreva o % depois)' },
   { campo: 'MARCA', nome: 'Marca', dica: 'ex.: WAP' },
   { campo: 'AVISOS', nome: 'Selos e avisos', dica: 'Frete grátis, FULL, menor preço... uma por linha' },
   { campo: 'LINK', nome: 'Link', dica: 'Seu link de afiliado' },
