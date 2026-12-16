@@ -32,7 +32,7 @@ node scripts/atualizar.js
 if [ -f iniciar.sh.novo ]; then mv iniciar.sh.novo iniciar.sh; chmod +x iniciar.sh; exec bash iniciar.sh; fi
 
 echo "Verificando dependências..."
-npm install --no-fund --no-audit --loglevel=error || [ -d node_modules/baileys ]
+npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error || [ -d node_modules/baileys ]
 [ -f .env ] || cp .env.example .env
 
 clear 2>/dev/null || true

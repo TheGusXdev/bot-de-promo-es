@@ -25,14 +25,20 @@ export class HistoricoEnvios {
   }
 
   /** Devolve o menor preço visto antes desta vez e atualiza o histórico. */
-  registrarPreco(id, preco) {
+  registrarPreco(id, preco, agora = Date.now()) {
     const anterior = this.precos[id]?.menor;
-    if (anterior === undefined || preco < anterior) {
-      this.precos[id] = { menor: preco, quando: Date.now() };
-      fs.mkdirSync(path.dirname(this.arquivoPrecos), { recursive: true });
-      fs.writeFileSync(this.arquivoPrecos, JSON.stringify(this.precos));
-    }
+    if (anterior === undefined || preco < anterior) this.precos[id] = { menor: preco, quando: agora };
+    this.precos[id].visto = agora; // última vez que o produto apareceu numa busca
+    this.precosMudaram = true;
     return anterior;
+  }
+
+  /** Grava o histórico de preços (uma vez por busca, não a cada produto). */
+  salvarPrecos() {
+    if (!this.precosMudaram) return;
+    this.precosMudaram = false;
+    fs.mkdirSync(path.dirname(this.arquivoPrecos), { recursive: true });
+    fs.writeFileSync(this.arquivoPrecos, JSON.stringify(this.precos));
   }
 
   enviadoRecentemente(id, horas, agora = Date.now()) {
@@ -45,12 +51,19 @@ export class HistoricoEnvios {
     this.salvar();
   }
 
-  // Esquece envios antigos para o arquivo não crescer para sempre.
-  limpar(horas, agora = Date.now()) {
+  // Esquece envios antigos e produtos não vistos há 30 dias, para os arquivos não crescerem para sempre.
+  limpar(horas, agora = Date.now(), diasPrecos = 30) {
     for (const [id, quando] of Object.entries(this.enviados)) {
       if (agora - quando > horas * 3600 * 1000) delete this.enviados[id];
     }
     this.salvar();
+    for (const [id, p] of Object.entries(this.precos)) {
+      if (agora - (p.visto ?? p.quando ?? 0) > diasPrecos * 24 * 3600 * 1000) {
+        delete this.precos[id];
+        this.precosMudaram = true;
+      }
+    }
+    this.salvarPrecos();
   }
 
   salvar() {

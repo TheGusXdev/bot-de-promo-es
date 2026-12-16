@@ -46,7 +46,7 @@ if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & sta
 
 REM ---------- Dependencias (rapido quando ja estao instaladas) ----------
 echo Verificando dependencias...
-call npm install --no-fund --no-audit --loglevel=error --silent >nul
+call npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul
 if errorlevel 1 if not exist "node_modules\baileys" goto erro_npm
 if not exist ".env" copy ".env.example" ".env" >nul
 
