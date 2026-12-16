@@ -10,3 +10,5 @@ data/*.json
 *.novo
 data/logs/
 launcher/*.syso
+instalador/*.syso
+instalador/*.exe
