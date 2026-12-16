@@ -13,7 +13,7 @@ export function lerVariavel(texto, chave) {
 
 export function definirVariavel(texto, chave, valor) {
   const linha = `${chave}=${valor}`;
-  return regex(chave).test(texto) ? texto.replace(regex(chave), linha) : `${texto.trimEnd()}\n${linha}\n`;
+  return regex(chave).test(texto) ? texto.replace(regex(chave), () => linha) : `${texto.trimEnd()}\n${linha}\n`;
 }
 
 const lista = (valor, padrao = '') =>
@@ -32,6 +32,18 @@ const numero = (valor, padrao) => {
   const n = Number(valor);
   return valor !== '' && valor !== undefined && Number.isFinite(n) ? n : padrao;
 };
+
+// Listas e objetos guardados numa linha do .env. O # vira \u0023 (no .env o # começa um comentário).
+const json = (valor, padrao) => {
+  try {
+    return valor ? JSON.parse(valor) : padrao;
+  } catch {
+    return padrao;
+  }
+};
+export const paraLinhaJson = (valor) => JSON.stringify(valor).replace(/#/g, '\\u0023');
+
+const horaValida = (valor, padrao) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(valor ?? '').trim()) ? String(valor).trim() : padrao);
 
 const booleano = (valor, padrao) =>
   valor === undefined || valor === '' ? padrao : ['1', 'true', 'sim', 'yes'].includes(String(valor).toLowerCase());
@@ -67,6 +79,23 @@ export const config = {
   // Linha extra no fim de toda mensagem (opcional), ex.: ⚠ Preço pode mudar a qualquer momento
   rodape: process.env.RODAPE?.trim() || '',
   // 'tudo' = categorias variadas e destaques das lojas; 'palavras' = só as palavras-chave
+  // Horário de postar (ex.: só das 08:00 às 23:00)
+  horarioAtivo: booleano(process.env.HORARIO_ATIVO, false),
+  horarioInicio: horaValida(process.env.HORARIO_INICIO, '08:00'),
+  horarioFim: horaValida(process.env.HORARIO_FIM, '23:00'),
+  // Temas do canal principal: { temas: [], palavras: [], lojas: [], descontoMinimo: 0 } (vazio = de tudo)
+  canalFiltro: json(process.env.CANAL_FILTRO, {}),
+  // Outros destinos: [{ tipo: 'whatsapp'|'telegram', id, nome, temas, palavras, lojas, descontoMinimo, ativo }]
+  destinos: json(process.env.DESTINOS, []),
+  // Telegram: token do seu bot (do @BotFather)
+  telegramToken: process.env.TELEGRAM_TOKEN?.trim() || '',
+  // Marca na foto (opcional): selo com sua logo e seu @ num canto da foto
+  marcaAtiva: booleano(process.env.MARCA_ATIVA, false),
+  marcaTexto: process.env.MARCA_TEXTO?.trim() || '',
+  marcaPosicao: ['inferior-direito', 'inferior-esquerdo', 'superior-direito', 'superior-esquerdo'].includes(process.env.MARCA_POSICAO?.trim())
+    ? process.env.MARCA_POSICAO.trim()
+    : 'inferior-direito',
+  marcaTamanho: numero(process.env.MARCA_TAMANHO, 42),
   buscaModo: process.env.BUSCA_MODO?.trim() === 'palavras' ? 'palavras' : 'tudo',
   palavrasChave: lista(process.env.PALAVRAS_CHAVE, 'fone bluetooth'),
 
@@ -117,6 +146,16 @@ const CAMPOS = {
   fontes: ['FONTES', 'lista'],
   lojasTestadas: ['LOJAS_TESTADAS', 'lista'],
   buscaModo: ['BUSCA_MODO', 'texto'],
+  horarioAtivo: ['HORARIO_ATIVO', 'booleano'],
+  horarioInicio: ['HORARIO_INICIO', 'hora'],
+  horarioFim: ['HORARIO_FIM', 'hora'],
+  canalFiltro: ['CANAL_FILTRO', 'json'],
+  destinos: ['DESTINOS', 'json'],
+  telegramToken: ['TELEGRAM_TOKEN', 'texto'],
+  marcaAtiva: ['MARCA_ATIVA', 'booleano'],
+  marcaTexto: ['MARCA_TEXTO', 'texto'],
+  marcaPosicao: ['MARCA_POSICAO', 'texto'],
+  marcaTamanho: ['MARCA_TAMANHO', 'numero'],
   palavrasChave: ['PALAVRAS_CHAVE', 'lista'],
   chamadas: ['CHAMADAS', 'linhas'],
   rodape: ['RODAPE', 'texto'],
@@ -152,11 +191,15 @@ export function atualizarConfig(novos, arquivo = '.env') {
     } else if (tipo === 'booleano') valor = booleano(String(valorBruto), false);
     else if (tipo === 'linhas') valor = Array.isArray(valorBruto) ? valorBruto.map((l) => String(l).replace(/\|/g, '/').trim()).filter(Boolean) : linhas(String(valorBruto));
     else if (tipo === 'lista') valor = Array.isArray(valorBruto) ? valorBruto.map(String).map((s) => s.trim()).filter(Boolean) : lista(String(valorBruto));
-    else valor = String(valorBruto).replace(/[\r\n]/g, '').trim();
+    else if (tipo === 'json') valor = typeof valorBruto === 'string' ? json(valorBruto, null) : valorBruto;
+    else if (tipo === 'hora') {
+      valor = horaValida(valorBruto, null);
+      if (!valor) throw new Error(`Horário inválido para ${campo}. Use o formato 08:00.`);
+    } else valor = String(valorBruto).replace(/[\r\n]/g, '').trim();
 
     if (grupo) config[grupo][chave] = valor;
     else config[campo] = valor;
-    const texto = Array.isArray(valor) ? valor.join(tipo === 'linhas' ? '|' : ',') : String(valor);
+    const texto = tipo === 'json' ? paraLinhaJson(valor) : Array.isArray(valor) ? valor.join(tipo === 'linhas' ? '|' : ',') : String(valor);
     env = definirVariavel(env, variavel, texto);
   }
   fs.writeFileSync(arquivo, env);
@@ -210,6 +253,16 @@ export function configPublica() {
     buscaModo: config.buscaModo,
     palavrasChave: config.palavrasChave,
     chamadas: config.chamadas,
+    horarioAtivo: config.horarioAtivo,
+    horarioInicio: config.horarioInicio,
+    horarioFim: config.horarioFim,
+    canalFiltro: config.canalFiltro,
+    destinos: config.destinos,
+    telegramSalvo: Boolean(config.telegramToken),
+    marcaAtiva: config.marcaAtiva,
+    marcaTexto: config.marcaTexto,
+    marcaPosicao: config.marcaPosicao,
+    marcaTamanho: config.marcaTamanho,
     chamadasPadrao: CHAMADAS_PADRAO,
     rodape: config.rodape,
     shopeeConfigurada: Boolean(config.shopee.appId && config.shopee.secret),

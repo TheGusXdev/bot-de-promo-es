@@ -47,3 +47,20 @@ NAO_REPETIR_HORAS=
 
 # ---------- Mensagens ----------
 CHAMADAS=
+
+# ---------- Horário de postar ----------
+HORARIO_ATIVO=
+HORARIO_INICIO=
+HORARIO_FIM=
+
+# ---------- Onde postar (canais, grupos e Telegram) ----------
+# Preenchidos pelo painel (Configurações › Onde postar).
+CANAL_FILTRO=
+DESTINOS=
+TELEGRAM_TOKEN=
+
+# ---------- Marca na foto ----------
+MARCA_ATIVA=
+MARCA_TEXTO=
+MARCA_POSICAO=
+MARCA_TAMANHO=

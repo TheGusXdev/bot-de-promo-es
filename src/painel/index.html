@@ -88,7 +88,7 @@
   .rodape-app a { color: var(--suave); }
   button:disabled { opacity: .5; cursor: default; }
   label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
-  input[type=text], input[type=number], input[type=password], input[type=tel] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--campo); color: var(--texto); }
+  input[type=text], input[type=number], input[type=password], input[type=tel], input[type=time] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--campo); color: var(--texto); }
   textarea { width: 100%; font-family: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; resize: vertical; }
   .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
@@ -164,6 +164,20 @@
   select { font: inherit; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--campo); color: var(--texto); }
   .filtros-produtos { margin-top: 14px; gap: 12px; }
   .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin: 0; padding: 5px 10px; border: 1px solid var(--borda); border-radius: 999px; background: var(--card); cursor: pointer; }
+  .chip.escolha:has(input:checked) { border-color: var(--verde); background: var(--verde-claro); color: var(--verde); }
+  .chip.escolha input { accent-color: var(--verde); }
+  .destino { border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; margin-top: 10px; }
+  .destino.desligado { opacity: .6; }
+  .destino .cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .destino .cab .nome { font-weight: 700; flex: 1; min-width: 160px; }
+  .destino .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .destino details { margin-top: 8px; }
+  .lista-grupos { max-height: 320px; overflow: auto; text-align: left; }
+  .lista-grupos label { display: flex; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--borda); margin: 0; font-weight: 500; cursor: pointer; }
+  .previa-marca { display: block; width: 100%; max-width: 360px; aspect-ratio: 1; border-radius: 10px; border: 1px solid var(--borda); background: #ddd; }
+  .logo-marca { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 1px solid var(--borda); background: var(--cinza-claro); display: grid; place-items: center; font-size: 12px; color: var(--suave); text-align: center; }
+  .posicoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 320px; }
+  .posicoes .chip { justify-content: center; }
   .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
   .acoes button { padding: 6px 8px; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .acoes a { align-self: center; text-align: center; }
@@ -289,6 +303,8 @@
           <button id="btnTrocarCanal" hidden>Trocar canal</button>
           <button id="btnTeste">Enviar teste</button>
         </div>
+        <p class="dica" id="resumoDestinos" style="margin-bottom:0"></p>
+        <button data-ir="config/destinos" style="margin-top:6px">📣 Mais canais, grupos e Telegram</button>
       </div>
 
       <div class="card">
@@ -341,6 +357,8 @@
       <aside class="submenu">
         <button data-sub="lojas">🛍️ Lojas e afiliados</button>
         <button data-sub="busca">🔎 Busca e filtros</button>
+        <button data-sub="destinos">📣 Onde postar</button>
+        <button data-sub="marca">🏷️ Marca na foto</button>
         <button data-sub="mensagens">💬 Texto das mensagens</button>
         <button data-sub="automatico">⚙️ Automático</button>
         <button data-sub="logs">📋 Logs</button>
@@ -462,6 +480,95 @@
           </div>
           <div class="linha" style="margin-top:16px"><button type="submit" class="principal">Salvar</button></div>
         </form>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>🌙 Horário de postar</h2>
+        <div class="linha" style="justify-content:space-between">
+          <div><b>Postar só em um horário</b><div class="dica" style="margin:2px 0 0">Fora dele o bot não busca nem posta: a fila espera e continua no horário seguinte. O botão "Enviar agora" funciona a qualquer hora.</div></div>
+          <label class="chave" title="Ligar ou desligar">
+            <input type="checkbox" id="chkHorario"><span class="trilho"></span><span id="textoChaveHorario">OFF</span>
+          </label>
+        </div>
+        <div id="camposHorario">
+          <div class="grade2" style="max-width:420px">
+            <div><label for="cfgHorarioInicio">Das</label><input type="time" id="cfgHorarioInicio"></div>
+            <div><label for="cfgHorarioFim">Até</label><input type="time" id="cfgHorarioFim"></div>
+          </div>
+          <p class="dica" id="statusHorario"></p>
+          <div class="linha"><button class="principal" id="btnSalvarHorario">Salvar horário</button></div>
+        </div>
+      </div>
+        </div>
+        <div class="sub" id="sub-destinos">
+      <div class="card">
+        <h2>📣 Onde postar</h2>
+        <p class="dica" style="margin-top:0">Poste em mais de um canal ou grupo do WhatsApp, e no Telegram. Cada destino pode receber <b>só os temas que você escolher</b> (ex.: um canal só de Informática, outro só de Roupas). Sem tema marcado, o destino recebe de tudo. O bot também passa a buscar ofertas dos temas escolhidos.</p>
+        <div id="listaDestinos"></div>
+        <div class="linha" style="margin-top:14px;gap:6px">
+          <button id="btnAddCanal">＋ Canal do WhatsApp</button>
+          <button id="btnAddGrupo">＋ Grupo do WhatsApp</button>
+          <button id="btnAddTelegram">＋ Telegram</button>
+        </div>
+        <div class="linha" style="margin-top:16px">
+          <button class="principal" id="btnSalvarDestinos">Salvar destinos</button>
+          <span class="dica" id="avisoDestinos" style="margin:0"></span>
+        </div>
+        <p class="dica">Dica anti-bloqueio: entre um destino e outro o bot espera alguns segundos. Muitos grupos com o mesmo número aumentam o risco de o WhatsApp bloquear: comece com poucos.</p>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>✈️ Telegram</h2>
+        <details class="ajuda"><summary>Como criar o bot do Telegram?</summary>
+        <ol class="dica" style="padding-left:18px">
+          <li>No Telegram, abra o <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>, mande <b>/newbot</b> e escolha um nome.</li>
+          <li>Ele responde com um <b>token</b> (parece <code>123456789:ABC...</code>). Cole aqui embaixo e salve.</li>
+          <li>Adicione o seu bot como <b>administrador</b> do canal ou grupo.</li>
+          <li>Clique em <b>＋ Telegram</b> acima e escreva o @ do canal (ex.: <code>@meucanal</code>). Grupo sem @: use o ID (começa com <code>-100</code>).</li>
+        </ol></details>
+        <label for="telegramToken">Token do bot</label>
+        <div class="linha"><input type="password" id="telegramToken" autocomplete="new-password" style="flex:1"><button class="principal" id="btnSalvarTelegram">Salvar token</button></div>
+        <p class="dica" id="statusTelegram"></p>
+      </div>
+        </div>
+        <div class="sub" id="sub-marca">
+      <div class="card">
+        <h2>🏷️ Marca na foto</h2>
+        <div class="linha" style="justify-content:space-between">
+          <div><b>Colocar minha marca nas fotos</b><div class="dica" style="margin:2px 0 0">Um selo pequeno com a sua logo e o seu @ num canto da foto de cada produto. Quando alguém encaminhar a oferta, a sua marca vai junto.</div></div>
+          <label class="chave" title="Ligar ou desligar">
+            <input type="checkbox" id="chkMarca"><span class="trilho"></span><span id="textoChaveMarca">OFF</span>
+          </label>
+        </div>
+        <div id="camposMarca" hidden>
+          <div class="duas" style="margin-top:14px">
+            <div>
+              <h3 class="sub-titulo">Logo</h3>
+              <div class="linha">
+                <div id="logoMarca" class="logo-marca">sem logo</div>
+                <button id="btnEnviarLogo">📤 Enviar logo</button>
+                <button id="btnRemoverLogo" class="perigo" hidden>🗑 Remover logo</button>
+                <input type="file" id="arquivoLogo" accept="image/png,image/jpeg,image/webp" hidden>
+              </div>
+              <p class="dica">PNG ou JPG. Ela fica salva: não precisa enviar de novo, nem depois de baixar o PromoBotGT de novo.</p>
+              <label for="marcaTexto">Seu @ ou nome do canal</label>
+              <input type="text" id="marcaTexto" maxlength="40" placeholder="@seucanal">
+              <h3 class="sub-titulo">Canto da foto</h3>
+              <div class="posicoes">
+                <label class="chip escolha"><input type="radio" name="marcaPosicao" value="superior-esquerdo"> ↖ Em cima, esquerda</label>
+                <label class="chip escolha"><input type="radio" name="marcaPosicao" value="superior-direito"> ↗ Em cima, direita</label>
+                <label class="chip escolha"><input type="radio" name="marcaPosicao" value="inferior-esquerdo"> ↙ Embaixo, esquerda</label>
+                <label class="chip escolha"><input type="radio" name="marcaPosicao" value="inferior-direito"> ↘ Embaixo, direita</label>
+              </div>
+              <label for="marcaTamanho">Tamanho do selo: <b id="textoTamanho"></b></label>
+              <input type="range" id="marcaTamanho" min="20" max="70" step="1" style="width:100%;max-width:320px">
+              <div class="linha" style="margin-top:16px"><button class="principal" id="btnSalvarMarca">Salvar marca</button></div>
+            </div>
+            <div>
+              <h3 class="sub-titulo">Prévia</h3>
+              <canvas id="previaMarca" class="previa-marca" width="720" height="720"></canvas>
+              <p class="dica">Exemplo de como fica na foto do produto.</p>
+            </div>
+          </div>
+        </div>
       </div>
         </div>
         <div class="sub" id="sub-mensagens">
@@ -835,6 +942,7 @@ function render(e) {
   iniciarEditor();
   renderFila(e.fila);
   renderEnvio(e);
+  renderExtras(e);
 
   // números, mensagens e atividade
   $('totEnviadas').textContent = e.totais.enviadas;
@@ -850,6 +958,7 @@ function render(e) {
           <span>${hora(m.quando)}</span><span>${esc(m.loja)}</span>
           ${m.preco ? `<span>${reais(m.preco)}${m.desconto ? ` · ${Math.round(m.desconto)}% OFF` : ''}</span>` : ''}</div>
         <div class="titulo">${esc(m.titulo)}</div>
+        ${m.destinos?.length > 1 ? `<div class="dica" style="margin:0">Foi para: ${esc(m.destinos.join(', '))}</div>` : ''}
         ${m.erro ? `<div class="dica" style="color:var(--vermelho);margin:0">${esc(m.erro)}</div>` : ''}
         <details data-q="${m.quando}" ${abertos.has(String(m.quando)) ? 'open' : ''}><summary>Ver mensagem</summary><div class="zap">${zap(m.texto)}</div></details>
       </div>`).join('')
@@ -1906,6 +2015,392 @@ function iniciarEditor() {
   carregarModelo(estado.modelos.ativo);
   const c = estado.config;
   carregarChamadas(c.chamadas.length ? c.chamadas : c.chamadasPadrao);
+}
+
+// ---------- horário de postar ----------
+function mostrarHorario() {
+  const ligado = $('chkHorario').checked;
+  $('textoChaveHorario').textContent = ligado ? 'ON' : 'OFF';
+  $('camposHorario').hidden = !ligado;
+}
+$('chkHorario').addEventListener('change', async (e) => {
+  mostrarHorario();
+  await acao(e.target, () => api('/api/config', { horarioAtivo: e.target.checked }), e.target.checked ? 'Horário de postar ligado.' : 'O bot posta a qualquer hora.');
+});
+$('btnSalvarHorario').addEventListener('click', (e) => acao(e.target, () => api('/api/config', {
+  horarioAtivo: true, horarioInicio: $('cfgHorarioInicio').value, horarioFim: $('cfgHorarioFim').value,
+}), 'Horário salvo!'));
+
+// ---------- onde postar (destinos e temas) ----------
+const LOJAS_DESTINO = [['shopee', 'Shopee'], ['aliexpress', 'AliExpress'], ['mercadolivre', 'Mercado Livre']];
+let destinosEdit = null; // cópia que você está editando: [{ principal?, tipo, id, nome, ativo, temas, palavras, lojas, descontoMinimo, marca }]
+let destinosMudou = false;
+const filtroVazio = () => ({ temas: [], palavras: [], lojas: [], descontoMinimo: 0, marca: true });
+
+function carregarDestinos(c) {
+  destinosEdit = [];
+  if (c.canalJid) destinosEdit.push({ ...filtroVazio(), ...c.canalFiltro, principal: true, tipo: 'whatsapp', id: c.canalJid, nome: c.canalNome || 'Canal principal', ativo: true });
+  for (const d of c.destinos || []) destinosEdit.push({ ...filtroVazio(), ...d });
+  destinosMudou = false;
+  renderDestinos();
+}
+
+function iconeDestino(d) {
+  if (d.tipo === 'telegram') return '✈️ Telegram';
+  return d.id.endsWith('@g.us') ? '👥 Grupo' : '📢 Canal';
+}
+
+function renderDestinos() {
+  if (!destinosEdit || !estado) return;
+  const temas = estado.temas || [];
+  $('listaDestinos').innerHTML = destinosEdit.length ? destinosEdit.map((d, i) => {
+    const resumo = d.temas.length || d.palavras.length
+      ? [...d.temas.map((t) => temas.find((x) => x.chave === t)?.nome || t), ...d.palavras].join(', ')
+      : 'de tudo';
+    return `<div class="destino ${d.ativo === false ? 'desligado' : ''}" data-i="${i}">
+      <div class="cab">
+        <span class="pilula">${iconeDestino(d)}</span>
+        <span class="nome">${esc(d.nome)}${d.principal ? ' <span class="dica">(principal)</span>' : ''}</span>
+        ${d.principal ? '' : `<label class="chave" title="Ligar ou desligar este destino"><input type="checkbox" data-campo="ativo" ${d.ativo !== false ? 'checked' : ''}><span class="trilho"></span></label>`}
+        <button data-acao="testar" title="Manda uma mensagem de teste só para este destino">Enviar teste</button>
+        ${d.principal ? '' : '<button data-acao="remover" class="perigo" title="Tirar da lista">🗑</button>'}
+      </div>
+      <div class="dica" style="margin:6px 0 0">Recebe: <b>${esc(resumo)}</b></div>
+      ${d.tipo === 'telegram' && !estado.config.telegramSalvo ? '<div class="dica" style="margin:4px 0 0;color:var(--vermelho)">Salve o token do bot do Telegram (embaixo) para este destino funcionar.</div>' : ''}
+      <details ${d.aberto ? 'open' : ''} data-acao="abrir"><summary>Escolher temas e filtros</summary>
+        <div class="chips">${temas.map((t) => `<label class="chip escolha"><input type="checkbox" data-tema="${esc(t.chave)}" ${d.temas.includes(t.chave) ? 'checked' : ''}> ${esc(t.nome)}</label>`).join('')}</div>
+        <label>Palavras próprias (opcional, separe por vírgula)</label>
+        <input type="text" data-campo="palavras" value="${esc(d.palavras.join(', '))}" placeholder="ex.: iphone, air fryer, lego">
+        <div class="grade2">
+          <div><label>Lojas</label><div class="chips">
+            ${LOJAS_DESTINO.map(([n, t]) => `<label class="chip escolha"><input type="checkbox" data-loja="${n}" ${!d.lojas.length || d.lojas.includes(n) ? 'checked' : ''}> ${t}</label>`).join('')}
+          </div></div>
+          <div><label>Desconto mínimo aqui (%)</label><input type="number" min="0" max="99" data-campo="descontoMinimo" value="${Number(d.descontoMinimo) || 0}"></div>
+        </div>
+        <label class="usar"><input type="checkbox" data-campo="marca" ${d.marca !== false ? 'checked' : ''}> Usar a marca na foto neste destino</label>
+      </details>
+    </div>`;
+  }).join('') : '<div class="vazio">Nenhum destino ainda. Escolha o canal principal no Início ou adicione abaixo.</div>';
+  $('avisoDestinos').textContent = destinosMudou ? 'Você tem mudanças sem salvar.' : '';
+}
+
+$('listaDestinos').addEventListener('change', (ev) => {
+  const box = ev.target.closest('.destino');
+  if (!box) return;
+  const d = destinosEdit[Number(box.dataset.i)];
+  const el = ev.target;
+  if (el.dataset.tema) {
+    d.temas = el.checked ? [...new Set([...d.temas, el.dataset.tema])] : d.temas.filter((t) => t !== el.dataset.tema);
+  } else if (el.dataset.loja) {
+    const marcadas = [...box.querySelectorAll('[data-loja]')].filter((x) => x.checked).map((x) => x.dataset.loja);
+    if (!marcadas.length) { el.checked = true; return aviso('Deixe pelo menos uma loja marcada.', true); }
+    d.lojas = marcadas.length === LOJAS_DESTINO.length ? [] : marcadas;
+  } else if (el.dataset.campo === 'palavras') d.palavras = el.value.split(',').map((x) => x.trim()).filter(Boolean);
+  else if (el.dataset.campo === 'descontoMinimo') d.descontoMinimo = Number(el.value) || 0;
+  else if (el.dataset.campo === 'ativo') d.ativo = el.checked;
+  else if (el.dataset.campo === 'marca') d.marca = el.checked;
+  destinosMudou = true;
+  d.aberto = true;
+  renderDestinos();
+});
+$('listaDestinos').addEventListener('toggle', (ev) => {
+  const box = ev.target.closest?.('.destino');
+  if (box && ev.target.tagName === 'DETAILS') destinosEdit[Number(box.dataset.i)].aberto = ev.target.open;
+}, true);
+$('listaDestinos').addEventListener('click', async (ev) => {
+  const botao = ev.target.closest('button[data-acao]');
+  const box = ev.target.closest('.destino');
+  if (!botao || !box) return;
+  const i = Number(box.dataset.i);
+  const d = destinosEdit[i];
+  if (botao.dataset.acao === 'remover') {
+    const ok = await confirmar({ titulo: 'Tirar este destino?', texto: `"${d.nome}" não vai mais receber ofertas.`, botao: 'Tirar', perigo: true });
+    if (!ok) return;
+    destinosEdit.splice(i, 1);
+    destinosMudou = true;
+    renderDestinos();
+  } else if (botao.dataset.acao === 'testar') {
+    if (destinosMudou) await salvarDestinos();
+    acao(botao, () => api('/api/destinos/testar', { id: d.id }), `Teste enviado para ${d.nome}. Confira lá!`);
+  }
+});
+
+function adicionarDestino(d) {
+  if (destinosEdit.some((x) => x.id === d.id)) return aviso('Esse destino já está na lista.', true);
+  destinosEdit.push({ ...filtroVazio(), ativo: true, aberto: true, ...d });
+  destinosMudou = true;
+  renderDestinos();
+  aviso(`"${d.nome}" adicionado. Escolha os temas e clique em Salvar destinos.`);
+}
+
+async function salvarDestinos(botao) {
+  const principal = destinosEdit.find((d) => d.principal);
+  const limpar = ({ aberto, principal: _p, ...d }) => d;
+  const corpo = { destinos: destinosEdit.filter((d) => !d.principal).map(limpar) };
+  if (principal) corpo.canalFiltro = limpar(principal);
+  await acao(botao, () => api('/api/destinos/salvar', corpo), 'Destinos salvos!');
+  carregarDestinos(estado.config);
+}
+$('btnSalvarDestinos').addEventListener('click', (e) => salvarDestinos(e.target));
+
+$('btnAddCanal').addEventListener('click', async (e) => {
+  if (!estado.liberacao.numero) return aviso('Conecte o WhatsApp primeiro (Início).', true);
+  const ok = await confirmar({
+    titulo: '＋ Canal do WhatsApp',
+    html: `<label for="linkNovoCanal">Link do canal</label><input type="text" id="linkNovoCanal" placeholder="https://whatsapp.com/channel/0029Va..." style="width:100%">
+      <p class="dica">O número do bot precisa ser dono ou admin do canal.</p>`,
+    botao: 'Adicionar',
+  });
+  if (!ok) return;
+  const link = $('linkNovoCanal').value;
+  const canal = await acao(e.target, () => api('/api/destinos/canal', { link }));
+  if (canal?.id) adicionarDestino({ tipo: 'whatsapp', id: canal.id, nome: canal.nome });
+});
+
+$('btnAddGrupo').addEventListener('click', async (e) => {
+  if (!estado.liberacao.numero) return aviso('Conecte o WhatsApp primeiro (Início).', true);
+  const r = await acao(e.target, () => api('/api/whatsapp/grupos', {}));
+  if (!r) return;
+  if (!r.grupos.length) return aviso('O número do bot não está em nenhum grupo. Adicione ele no grupo primeiro.', true);
+  const ok = await confirmar({
+    titulo: '＋ Grupo do WhatsApp',
+    html: `<p class="dica" style="margin-top:0">Grupos em que o número do bot está. Marque os que vão receber ofertas.</p>
+      <div class="lista-grupos">${r.grupos.map((g) => `<label><input type="checkbox" data-grupo="${esc(g.id)}" data-nome="${esc(g.nome)}" ${destinosEdit.some((d) => d.id === g.id) ? 'checked disabled' : ''}>
+        <span style="flex:1">${esc(g.nome)} <span class="dica">· ${g.participantes} pessoas${g.soAdmins && !g.admin ? ' · só admins falam: o bot precisa ser admin' : ''}</span></span></label>`).join('')}</div>`,
+    botao: 'Adicionar',
+  });
+  if (!ok) return;
+  const marcados = [...document.querySelectorAll('[data-grupo]:checked:not(:disabled)')];
+  for (const m of marcados) destinosEdit.push({ ...filtroVazio(), ativo: true, tipo: 'whatsapp', id: m.dataset.grupo, nome: m.dataset.nome, aberto: marcados.length === 1 });
+  if (marcados.length) { destinosMudou = true; renderDestinos(); aviso(`${marcados.length} grupo(s) adicionado(s). Escolha os temas e clique em Salvar destinos.`); }
+});
+
+$('btnAddTelegram').addEventListener('click', async (e) => {
+  if (!estado.config.telegramSalvo) { aviso('Salve o token do bot do Telegram primeiro (logo abaixo).', true); $('telegramToken').focus(); return; }
+  const ok = await confirmar({
+    titulo: '＋ Telegram',
+    html: `<label for="chatTelegram">@ do canal ou ID do grupo</label><input type="text" id="chatTelegram" placeholder="@meucanal" style="width:100%">
+      <label for="nomeTelegram">Nome para você reconhecer (opcional)</label><input type="text" id="nomeTelegram" placeholder="Meu canal do Telegram" style="width:100%">
+      <p class="dica">O seu bot precisa ser administrador do canal ou grupo. Ao adicionar, mandamos uma mensagem de teste lá.</p>`,
+    botao: 'Testar e adicionar',
+  });
+  if (!ok) return;
+  const chat = $('chatTelegram').value;
+  const nome = $('nomeTelegram').value.trim();
+  const r = await acao(e.target, () => api('/api/telegram/testar', { chat }));
+  if (r?.id) adicionarDestino({ tipo: 'telegram', id: r.id, nome: nome || r.id });
+});
+
+$('btnSalvarTelegram').addEventListener('click', (e) => acao(e.target, async () => {
+  await api('/api/telegram/salvar', { token: $('telegramToken').value });
+  $('telegramToken').value = '';
+}, 'Token do Telegram salvo e conferido!'));
+
+function renderResumoDestinos(c) {
+  const extras = (c.destinos || []).filter((d) => d.ativo !== false && (d.tipo !== 'telegram' || c.telegramSalvo));
+  const temaCanal = c.canalFiltro?.temas?.length || c.canalFiltro?.palavras?.length;
+  $('resumoDestinos').textContent = extras.length
+    ? `E também em ${extras.length} outro(s) destino(s): ${extras.map((d) => d.nome).join(', ')}.`
+    : temaCanal ? 'O canal principal recebe só os temas escolhidos.' : '';
+  $('statusTelegram').textContent = c.telegramSalvo ? '✅ Token salvo. Deixe vazio para manter.' : '';
+  $('telegramToken').placeholder = c.telegramSalvo ? '•••••• salvo (deixe vazio para manter)' : '123456789:ABC...';
+}
+
+// ---------- marca na foto ----------
+const marca = { logo: null, logoMudou: false, carregada: false };
+
+function carregarImagem(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Não deu para abrir essa imagem.'));
+    img.src = src;
+  });
+}
+
+/** Logo quadrada 512 px (corta o meio), em PNG. */
+async function prepararLogo(arquivo) {
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = await carregarImagem(url);
+    const lado = Math.min(img.naturalWidth, img.naturalHeight);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 512;
+    cv.getContext('2d').drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, 512, 512);
+    return cv.toDataURL('image/png');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** O selo (logo redonda + @ numa pílula escura). Devolve um canvas ou null. */
+async function desenharSelo() {
+  const texto = $('marcaTexto').value.trim();
+  const logo = marca.logo ? await carregarImagem(marca.logo) : null;
+  if (!logo && !texto) return null;
+  const A = 160, pad = 22, fonte = 'bold 64px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+  const medir = document.createElement('canvas').getContext('2d');
+  medir.font = fonte;
+  const larguraTexto = texto ? Math.ceil(medir.measureText(texto).width) : 0;
+  const L = logo && !texto ? A : (logo ? A : pad * 1.5) + larguraTexto + pad * 1.6;
+  const cv = document.createElement('canvas');
+  cv.width = L;
+  cv.height = A;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0.62)';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, L, A, A / 2);
+  ctx.fill();
+  if (logo) {
+    const r = A / 2 - 10;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(A / 2, A / 2, r, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(logo, A / 2 - r, A / 2 - r, r * 2, r * 2);
+    ctx.restore();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(A / 2, A / 2, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (texto) {
+    ctx.fillStyle = '#fff';
+    ctx.font = fonte;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texto, logo ? A - 4 : pad * 1.5, A / 2 + 3);
+  }
+  return cv;
+}
+
+async function desenharPrevia() {
+  const cv = $('previaMarca');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  // "foto" de exemplo: fundo claro com um produto desenhado
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#f3f5f7');
+  g.addColorStop(1, '#dfe5ea');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#2b3440';
+  ctx.beginPath();
+  ctx.roundRect(W * 0.3, H * 0.18, W * 0.4, H * 0.62, 40);
+  ctx.fill();
+  ctx.fillStyle = '#5b8def';
+  ctx.beginPath();
+  ctx.roundRect(W * 0.33, H * 0.23, W * 0.34, H * 0.5, 22);
+  ctx.fill();
+  ctx.fillStyle = '#8c97a3';
+  ctx.font = 'bold 30px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('foto do produto', W / 2, H * 0.1);
+  ctx.textAlign = 'left';
+  const selo = await desenharSelo().catch(() => null);
+  if (!selo) return;
+  const fracao = Number($('marcaTamanho').value) / 100;
+  const largura = Math.min(selo.width, Math.max(60, W * fracao));
+  const escala = largura / selo.width;
+  const w = selo.width * escala, h = selo.height * escala;
+  const margem = W * 0.03;
+  const pos = document.querySelector('input[name=marcaPosicao]:checked')?.value || 'inferior-direito';
+  const x = pos.endsWith('esquerdo') ? margem : W - w - margem;
+  const y = pos.startsWith('superior') ? margem : H - h - margem;
+  ctx.drawImage(selo, x, y, w, h);
+}
+
+function mostrarMarca() {
+  const ligado = $('chkMarca').checked;
+  $('textoChaveMarca').textContent = ligado ? 'ON' : 'OFF';
+  $('camposMarca').hidden = !ligado;
+  $('logoMarca').innerHTML = marca.logo ? `<img src="${marca.logo}" alt="Sua logo" class="logo-marca">` : 'sem logo';
+  $('btnEnviarLogo').textContent = marca.logo ? '🔄 Enviar outra logo' : '📤 Enviar logo';
+  $('btnRemoverLogo').hidden = !marca.logo;
+  $('textoTamanho').textContent = `${$('marcaTamanho').value}%`;
+  desenharPrevia();
+}
+
+async function carregarMarca(c) {
+  $('chkMarca').checked = c.marcaAtiva;
+  $('marcaTexto').value = c.marcaTexto || '';
+  $('marcaTamanho').value = c.marcaTamanho || 42;
+  document.querySelectorAll('input[name=marcaPosicao]').forEach((el) => (el.checked = el.value === c.marcaPosicao));
+  try { marca.logo = (await api('/api/marca/logo', {})).logo; } catch { marca.logo = null; }
+  marca.carregada = true;
+  mostrarMarca();
+}
+
+async function salvarMarca(botao, { ativa = $('chkMarca').checked, mensagem = 'Marca salva! As próximas fotos já saem com ela.' } = {}) {
+  const selo = await desenharSelo();
+  if (ativa && !selo) { aviso('Envie uma logo ou escreva o seu @ para montar o selo.', true); return false; }
+  const corpo = {
+    marcaAtiva: ativa,
+    marcaTexto: $('marcaTexto').value.trim(),
+    marcaPosicao: document.querySelector('input[name=marcaPosicao]:checked')?.value || 'inferior-direito',
+    marcaTamanho: Number($('marcaTamanho').value),
+  };
+  if (selo) corpo.selo = selo.toDataURL('image/png');
+  if (marca.logoMudou && marca.logo) corpo.logo = marca.logo;
+  await acao(botao, () => api('/api/marca/salvar', corpo), mensagem);
+  marca.logoMudou = false;
+  return true;
+}
+
+$('chkMarca').addEventListener('change', async (e) => {
+  mostrarMarca();
+  // Ligar sem logo e sem @: só abre os campos, salva quando você clicar em "Salvar marca".
+  if (e.target.checked && !marca.logo && !$('marcaTexto').value.trim()) return aviso('Envie a sua logo e/ou escreva o seu @, e clique em Salvar marca.');
+  await salvarMarca(e.target, { ativa: e.target.checked, mensagem: e.target.checked ? 'Marca na foto ligada.' : 'Marca na foto desligada: as fotos vão sem selo.' });
+});
+$('btnEnviarLogo').addEventListener('click', () => $('arquivoLogo').click());
+$('arquivoLogo').addEventListener('change', async (e) => {
+  const arquivo = e.target.files[0];
+  e.target.value = '';
+  if (!arquivo) return;
+  if (arquivo.size > 10 * 1024 * 1024) return aviso('Imagem grande demais (máximo 10 MB).', true);
+  try {
+    marca.logo = await prepararLogo(arquivo);
+    marca.logoMudou = true;
+    mostrarMarca();
+    await salvarMarca(null, { mensagem: 'Logo salva!' });
+  } catch (erro) {
+    aviso(erro.message, true);
+  }
+});
+$('btnRemoverLogo').addEventListener('click', async (e) => {
+  const ok = await confirmar({ titulo: 'Remover a logo?', texto: 'A logo sai das fotos e é apagada do PromoBotGT. Você pode enviar outra quando quiser.', botao: 'Remover', perigo: true });
+  if (!ok) return;
+  await acao(e.target, () => api('/api/marca/remover', {}), 'Logo removida.');
+  marca.logo = null;
+  $('chkMarca').checked = false;
+  // Se ainda tem o @, deixa salvo (desligado) para você ligar de novo só com o texto.
+  if ($('marcaTexto').value.trim()) await api('/api/marca/salvar', { marcaTexto: $('marcaTexto').value.trim() }).catch(() => {});
+  mostrarMarca();
+});
+$('btnSalvarMarca').addEventListener('click', (e) => salvarMarca(e.target));
+$('marcaTexto').addEventListener('input', () => desenharPrevia());
+$('marcaTamanho').addEventListener('input', () => mostrarMarca());
+document.querySelectorAll('input[name=marcaPosicao]').forEach((el) => el.addEventListener('change', () => desenharPrevia()));
+
+function renderExtras(e) {
+  const c = e.config;
+  if (!renderExtras.feito) {
+    renderExtras.feito = true;
+    $('chkHorario').checked = c.horarioAtivo;
+    $('cfgHorarioInicio').value = c.horarioInicio;
+    $('cfgHorarioFim').value = c.horarioFim;
+    mostrarHorario();
+    carregarDestinos(c);
+    carregarMarca(c);
+  }
+  // O canal principal mudou no Início: atualiza a lista (sem perder o que você está editando).
+  if (!destinosMudou && JSON.stringify([c.canalJid, c.canalNome, c.destinos, c.canalFiltro]) !== renderExtras.chave) carregarDestinos(c);
+  renderExtras.chave = JSON.stringify([c.canalJid, c.canalNome, c.destinos, c.canalFiltro]);
+  $('statusHorario').textContent = c.horarioAtivo
+    ? (e.horario.dentro ? `✅ Agora está dentro do horário (${e.horario.texto}).` : `🌙 Agora está fora do horário (${e.horario.texto}). A fila espera.`)
+    : '';
+  renderResumoDestinos(c);
 }
 
 atualizar();
