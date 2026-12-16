@@ -20,6 +20,8 @@ async function main() {
   }
 
   migrarConfig();
+  const { confPessoal } = await import('./sistema/conf-pessoal.js');
+  if (confPessoal.aplicados.length) gravarLog('sistema', `promozap.conf: preencheu ${confPessoal.aplicados.join(', ')}`);
   const { ConexaoWhatsApp } = await import('./whatsapp/conexao.js');
   const { iniciarPainel } = await import('./painel/servidor.js');
 
