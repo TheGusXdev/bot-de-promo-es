@@ -40,14 +40,17 @@ pause
 exit /b 1
 
 :node_ok
-REM ---------- Atualizacao automatica (mantem .env, auth e data) ----------
+REM ---------- Tela inicial + atualizacao (pergunta antes; mantem .env, auth e data) ----------
+for /f %%e in ('echo prompt $E^| cmd') do set "ESC=%%e"
+cls
 node scripts\atualizar.js
 if exist "iniciar.bat.novo" (move /y "iniciar.bat.novo" "iniciar.bat" >nul & start "PromoBotGT" "%~f0" & exit /b 0)
 
 REM ---------- Dependencias (rapido quando ja estao instaladas) ----------
-echo Verificando dependencias...
-call npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul
+echo   %ESC%[36m●%ESC%[0m Preparando os arquivos...
+call npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >nul 2>nul
 if errorlevel 1 if not exist "node_modules\baileys" goto erro_npm
+echo   %ESC%[32m✓%ESC%[0m Tudo pronto. Abrindo o painel...
 if not exist ".env" copy ".env.example" ".env" >nul
 
 REM ---------- Abre o bot e o painel (janela limpa: os logs ficam no painel) ----------

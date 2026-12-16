@@ -34,6 +34,19 @@ const ANTIGOS = [
   'test/filter.test.js',
 ];
 
+// ---------- Tela (cores funcionam no Windows 10/11, Mac e Linux) ----------
+const cor = (c, t) => `\x1b[${c}m${t}\x1b[0m`;
+const tela = {
+  cabecalho() {
+    console.log(`\n  ${cor('32', '⚡')} ${cor('1', 'PromoBotGT')}  ${cor('2', '· desenvolvido por GT')}`);
+    console.log(`  ${cor('2', '─'.repeat(46))}`);
+    console.log(`  ${cor('32', '✓')} Node.js ${process.version}`);
+  },
+  ok: (t) => console.log(`  ${cor('32', '✓')} ${t}`),
+  passo: (t) => console.log(`  ${cor('36', '●')} ${t}`),
+  aviso: (t) => console.log(`  ${cor('33', '!')} ${t}`),
+};
+
 function limparAntigos() {
   for (const rel of ANTIGOS) fs.rmSync(path.join(RAIZ, rel), { recursive: true, force: true });
 }
@@ -78,22 +91,25 @@ function perguntar(texto, { segundos = 60, padrao = false } = {}) {
 async function querAtualizar(modo, novidades) {
   if (modo === 'sempre') return true;
   if (process.env.ABRIR_NAVEGADOR === 'false' || !process.stdin.isTTY) {
-    console.log('[atualização] tem versão nova: abra o iniciar.bat para atualizar.');
+    tela.aviso('Tem versão nova. Abra o iniciar.bat para atualizar.');
     return false;
   }
-  console.log('\n  ⚡ Saiu uma versão nova do PromoBotGT!\n');
-  for (const n of novidades.slice(0, 8)) console.log(`   • ${n}`);
-  if (novidades.length > 8) console.log(`   • ... e mais ${novidades.length - 8} melhorias`);
   console.log('');
-  const sim = await perguntar('  Atualizar agora? (S = sim / N = não, abrir a versão atual): ', { padrao: false });
-  console.log(sim ? '' : '  Ok, abrindo a versão atual. Pergunto de novo na próxima vez.\n');
+  console.log(`  ${cor('1;33', '★ Saiu uma versão nova!')} O que mudou:`);
+  for (const n of novidades.slice(0, 8)) console.log(`    ${cor('2', '•')} ${n}`);
+  if (novidades.length > 8) console.log(`    ${cor('2', `• ... e mais ${novidades.length - 8} melhorias`)}`);
+  console.log('');
+  const sim = await perguntar(`  Atualizar agora? ${cor('1', '[S]')} sim  ${cor('1', '[N]')} não, abrir a versão atual: `, { padrao: false });
+  if (!sim) tela.passo('Ok, abrindo a versão atual. Pergunto de novo na próxima vez.');
   return sim;
 }
 
 async function main() {
+  tela.cabecalho();
   const env = lerEnv();
   const modo = String(env.ATUALIZACAO_AUTOMATICA ?? '').trim().toLowerCase();
-  if (['false', 'nunca', 'nao', 'não'].includes(modo)) return;
+  if (['false', 'nunca', 'nao', 'não'].includes(modo)) return tela.ok('Atualização desligada (ATUALIZACAO_AUTOMATICA=nunca)');
+  tela.passo('Procurando atualizações...');
   const sempre = modo === 'sempre' ? 'sempre' : 'perguntar'; // "true" (antigo) também pergunta
 
   // Instalado com git clone? Então é só puxar as novidades.
@@ -101,10 +117,11 @@ async function main() {
     try {
       execFileSync('git', ['fetch', '-q'], { cwd: RAIZ, stdio: 'ignore' });
       const log = execFileSync('git', ['log', '--format=%s', 'HEAD..@{u}'], { cwd: RAIZ, encoding: 'utf8' }).trim();
-      if (!log || !(await querAtualizar(sempre, log.split('\n')))) return;
+      if (!log) return tela.ok('Você já está na versão mais nova');
+      if (!(await querAtualizar(sempre, log.split('\n')))) return;
       execFileSync('git', ['pull', '--ff-only'], { cwd: RAIZ, stdio: 'inherit' });
     } catch {
-      console.log('[atualização] não consegui atualizar pelo git, seguindo com a versão atual.');
+      tela.aviso('Não deu para atualizar pelo git. Abrindo a versão atual.');
     }
     return;
   }
@@ -125,7 +142,7 @@ async function main() {
     if (resp.ok) break;
   }
   if (!resp.ok) {
-    console.log(`[atualização] não deu para verificar agora (HTTP ${resp.status}), seguindo com a versão atual.`);
+    tela.aviso(`Não deu para procurar atualizações agora (HTTP ${resp.status}). Abrindo a versão atual.`);
     return;
   }
   const { sha, commit } = await resp.json();
@@ -137,9 +154,7 @@ async function main() {
   } catch {
     /* primeira vez */
   }
-  if (atual.sha === sha) {
-    return;
-  }
+  if (atual.sha === sha) return tela.ok('Você já está na versão mais nova');
 
   // O que mudou desde a sua versão (títulos dos commits).
   let novidades = [(commit?.message?.split('\n')[0] ?? sha.slice(0, 7)).replace(/ \(#\d+\)$/, '')];
@@ -159,7 +174,7 @@ async function main() {
   }
   if (!(await querAtualizar(sempre, novidades))) return;
 
-  console.log(`[atualização] baixando versão nova: ${commit?.message?.split('\n')[0] ?? sha.slice(0, 7)}`);
+  tela.passo('Baixando a versão nova...');
   const tar = await fetch(`https://api.github.com/repos/${repo}/tarball/${sha}`, {
     headers: cabecalhos,
     signal: AbortSignal.timeout(120000),
@@ -197,7 +212,7 @@ async function main() {
     }
     fs.mkdirSync(path.dirname(arquivoVersao), { recursive: true });
     fs.writeFileSync(arquivoVersao, JSON.stringify({ sha, quando: new Date().toISOString(), arquivos: arquivosNovos }));
-    console.log('[atualização] pronto, bot atualizado!');
+    tela.ok('PromoBotGT atualizado!');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -205,5 +220,5 @@ async function main() {
 
 main().catch((erro) => {
   // Nunca impede o bot de abrir: se falhar, segue com a versão atual.
-  console.log(`[atualização] não consegui atualizar (${erro.message}), seguindo com a versão atual.`);
+  tela.aviso(`Não deu para atualizar agora (${erro.message}). Abrindo a versão atual.`);
 });
