@@ -263,7 +263,7 @@ export class Bot {
   /** Posta no canal uma oferta escolhida à mão na aba Produtos. */
   async postarNoCanal(oferta) {
     const texto = formatarMensagem(oferta, opcoesMensagem());
-    if (config.dryRun) throw new Error('O PromoZap está em modo teste. Libere o envio no Início para postar no canal.');
+    if (config.dryRun) throw new Error('O PromoBotGT está em modo teste. Libere o envio no Início para postar no canal.');
     if (this.whatsapp?.estado !== 'conectado') throw new Error('WhatsApp não está conectado.');
     if (!config.canalJid) throw new Error('Escolha o canal primeiro.');
     await this.whatsapp.enviarParaCanal(config.canalJid, texto, oferta.imagem);
@@ -284,7 +284,7 @@ export class Bot {
   /** Mensagem de teste para conferir se o canal está certo. */
   async enviarTeste() {
     if (!config.canalJid) throw new Error('Escolha um canal primeiro.');
-    const texto = '✅ Teste do PromoZap: se você está vendo isto, o bot consegue publicar neste canal.';
+    const texto = '✅ Teste do PromoBotGT: se você está vendo isto, o bot consegue publicar neste canal.';
     await this.whatsapp.enviarParaCanal(config.canalJid, texto);
     this.salvarMensagem({ titulo: 'Mensagem de teste', loja: '-', link: '' }, texto, 'enviada');
     this.registrarLog('Mensagem de teste enviada ao canal.');

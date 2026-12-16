@@ -2,14 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Logs do PromoZap: nada vai para a janela preta (ela fica limpa).
- * Tudo é gravado em data/logs/promozap.log. Quando o arquivo passa de
- * ~512 KB, ele vira promozap.old.log (o antigo é apagado), então os logs
+ * Logs do PromoBotGT: nada vai para a janela preta (ela fica limpa).
+ * Tudo é gravado em data/logs/promobotgt.log. Quando o arquivo passa de
+ * ~512 KB, ele vira promobotgt.old.log (o antigo é apagado), então os logs
  * nunca ocupam mais que ~1 MB.
  */
 const PASTA = path.resolve('data/logs');
-const ARQUIVO = path.join(PASTA, 'promozap.log');
-const ANTIGO = path.join(PASTA, 'promozap.old.log');
+const ARQUIVO = path.join(PASTA, 'promobotgt.log');
+const ANTIGO = path.join(PASTA, 'promobotgt.old.log');
 const LIMITE = 512 * 1024;
 
 let ativo = true;

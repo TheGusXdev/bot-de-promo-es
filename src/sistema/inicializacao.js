@@ -14,29 +14,35 @@ function pastaInicializar() {
 
 function caminhoAtalho() {
   const pasta = pastaInicializar();
-  return pasta && path.join(pasta, 'PromoZap.cmd');
+  return pasta && path.join(pasta, 'PromoBotGT.cmd');
 }
 
-// Atalho criado por versões antigas (antes do nome PromoZap)
-function atalhoAntigo() {
+// Atalhos criados por versões antigas (nomes anteriores do app)
+function atalhosAntigos() {
   const pasta = pastaInicializar();
-  return pasta && path.join(pasta, 'Bot de Promocoes.cmd');
+  return pasta ? ['Bot de Promocoes.cmd', 'PromoZap.cmd'].map((n) => path.join(pasta, n)) : [];
+}
+
+/** Quem tinha o atalho com o nome antigo ganha o atalho novo (continua abrindo junto com o Windows). */
+export function migrarAtalhoAntigo() {
+  if (!caminhoAtalho() || fs.existsSync(caminhoAtalho())) return;
+  if (atalhosAntigos().some((a) => fs.existsSync(a))) definirInicializacao(true);
 }
 
 export function estadoInicializacao() {
   const atalho = caminhoAtalho();
-  const ligado = Boolean(atalho && (fs.existsSync(atalho) || fs.existsSync(atalhoAntigo())));
+  const ligado = Boolean(atalho && (fs.existsSync(atalho) || atalhosAntigos().some((a) => fs.existsSync(a))));
   return { disponivel: Boolean(atalho), ligado };
 }
 
 export function definirInicializacao(ligar) {
   const atalho = caminhoAtalho();
   if (!atalho) throw new Error('Disponível só no Windows. No Mac/Linux, veja "Deixar rodando 24h" no README.');
-  fs.rmSync(atalhoAntigo(), { force: true });
+  for (const a of atalhosAntigos()) fs.rmSync(a, { force: true });
   if (ligar) {
     fs.writeFileSync(
       atalho,
-      ['@echo off', `cd /d "${RAIZ}"`, 'set ABRIR_NAVEGADOR=false', 'start "PromoZap" /min cmd /c iniciar.bat', ''].join('\r\n'),
+      ['@echo off', `cd /d "${RAIZ}"`, 'set ABRIR_NAVEGADOR=false', 'start "PromoBotGT" /min cmd /c iniciar.bat', ''].join('\r\n'),
     );
   } else {
     fs.rmSync(atalho, { force: true });

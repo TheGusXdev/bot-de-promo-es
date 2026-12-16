@@ -49,7 +49,7 @@ export class ConexaoWhatsApp extends EventEmitter {
       ...(version ? { version } : {}),
       auth: state,
       logger: pino({ level: 'silent' }),
-      browser: ['PromoZap', 'Chrome', '1.0'],
+      browser: ['PromoBotGT', 'Chrome', '1.0'],
       markOnlineOnConnect: false,
     });
     this.sock = sock;

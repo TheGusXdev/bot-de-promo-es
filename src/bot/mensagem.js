@@ -95,7 +95,7 @@ export const CAMPOS_MENSAGEM = [
   { campo: 'LOJA', nome: 'Loja', dica: 'ex.: Loja Oficial do ML' },
 ];
 
-/** O modelo que sempre existiu no PromoZap (não dá para apagar). */
+/** O modelo que sempre existiu no PromoBotGT (não dá para apagar). */
 export const LINHAS_PADRAO = [
   '*{CHAMADA}*',
   '',

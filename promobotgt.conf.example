@@ -1,12 +1,12 @@
-# promozap.conf: suas configurações do PromoZap (SÓ SUAS: tem senhas, não compartilhe).
+# promobotgt.conf: suas configurações do PromoBotGT (SÓ SUAS: tem senhas, não compartilhe).
 #
-# Você NÃO precisa mexer neste arquivo: o PromoZap cria e atualiza o seu
-# promozap.conf sozinho (na sua pasta de usuário) sempre que você salva algo no painel.
+# Você NÃO precisa mexer neste arquivo: o PromoBotGT cria e atualiza o seu
+# promobotgt.conf sozinho (na sua pasta de usuário) sempre que você salva algo no painel.
 #
 # Só se quiser preencher à mão: copie este arquivo para a sua pasta de usuário
-# (ex.: C:\Users\voce\promozap.conf) ou para a pasta do PromoZap, renomeie para
-# promozap.conf e preencha. Campo vazio = o PromoZap não mexe.
-# O promozap.conf nunca vai para o GitHub.
+# (ex.: C:\Users\voce\promobotgt.conf) ou para a pasta do PromoBotGT, renomeie para
+# promobotgt.conf e preencha. Campo vazio = o PromoBotGT não mexe.
+# O promobotgt.conf nunca vai para o GitHub.
 
 # ---------- WhatsApp ----------
 WHATSAPP_CHANNEL_JID=

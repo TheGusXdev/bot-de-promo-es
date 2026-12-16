@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PromoZap (Mac e Linux): rode ./iniciar.sh  (ou: bash iniciar.sh)
+# PromoBotGT (Mac e Linux): rode ./iniciar.sh  (ou: bash iniciar.sh)
 # Na primeira vez ele instala tudo sozinho. Depois só abre o bot e o painel.
 # Deixe esta janela aberta: fechar = desligar o bot.
 set -e

@@ -14,7 +14,7 @@ test('lerConf ignora vazios, comentários e campos do sistema', () => {
 
 test('aplicarConf preenche o .env e respeita o que foi mudado pelo painel', () => {
   const d = pasta();
-  const conf = path.join(d, 'promozap.conf'), env = path.join(d, '.env'), aplicado = path.join(d, 'data', 'a.json');
+  const conf = path.join(d, 'promobotgt.conf'), env = path.join(d, '.env'), aplicado = path.join(d, 'data', 'a.json');
   fs.writeFileSync(env, 'SHOPEE_APP_ID=\nDESCONTO_MINIMO=0\n');
   fs.writeFileSync(conf, 'SHOPEE_APP_ID=111\nDESCONTO_MINIMO=10\n');
   assert.deepEqual(aplicarConf({ arquivos: [conf], env, aplicado }).aplicados, ['SHOPEE_APP_ID', 'DESCONTO_MINIMO']);
@@ -33,7 +33,7 @@ test('aplicarConf preenche o .env e respeita o que foi mudado pelo painel', () =
 
 test('exportarConf gera um arquivo que volta igual', () => {
   const d = pasta();
-  const env = path.join(d, '.env'), destino = path.join(d, 'promozap.conf'), aplicado = path.join(d, 'a.json');
+  const env = path.join(d, '.env'), destino = path.join(d, 'promobotgt.conf'), aplicado = path.join(d, 'a.json');
   fs.writeFileSync(env, 'SHOPEE_APP_ID=9\nSHOPEE_SECRET=s3\nMERCADOLIVRE_ACCESS_TOKEN=tok\n');
   exportarConf({ destino, env, aplicado });
   const v = lerConf(fs.readFileSync(destino, 'utf8'));

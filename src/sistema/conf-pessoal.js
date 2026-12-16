@@ -1,15 +1,15 @@
-// Seu arquivo pessoal de configuração: promozap.conf
+// Seu arquivo pessoal de configuração: promobotgt.conf
 //
-// Toda vez que você salva algo no painel (chaves, canal, filtros...), o PromoZap
-// guarda uma cópia no promozap.conf da sua pasta de usuário. Ao abrir, ele lê
-// esse arquivo de volta. Assim, mesmo baixando o PromoZap de novo (ou em outra
+// Toda vez que você salva algo no painel (chaves, canal, filtros...), o PromoBotGT
+// guarda uma cópia no promobotgt.conf da sua pasta de usuário. Ao abrir, ele lê
+// esse arquivo de volta. Assim, mesmo baixando o PromoBotGT de novo (ou em outra
 // pasta), suas chaves já vêm preenchidas. Ninguém precisa editar nada à mão.
 //
-// Onde ele procura (o da pasta do PromoZap vale mais):
-//   1. na sua pasta de usuário (ex.: C:\Users\voce\promozap.conf): sobrevive a reinstalar
-//   2. na pasta do PromoZap
+// Onde ele procura (o da pasta do PromoBotGT vale mais):
+//   1. na sua pasta de usuário (ex.: C:\Users\voce\promobotgt.conf): sobrevive a reinstalar
+//   2. na pasta do PromoBotGT
 //
-// O promozap.conf NUNCA vai para o GitHub (está no .gitignore).
+// O promobotgt.conf NUNCA vai para o GitHub (está no .gitignore).
 // Este módulo roda antes de tudo: ele ajusta o .env e depois carrega o .env.
 
 import fs from 'node:fs';
@@ -17,16 +17,29 @@ import os from 'node:os';
 import path from 'node:path';
 import dotenv from 'dotenv';
 
-const NOME = 'promozap.conf';
+const NOME = 'promobotgt.conf';
+const NOME_ANTIGO = 'promozap.conf'; // antes do nome PromoBotGT
 const ARQUIVO_ENV = '.env';
 const ARQUIVO_APLICADO = path.join('data', 'conf-aplicada.json');
-// Coisas que o próprio PromoZap controla: não vêm do arquivo pessoal.
+// Coisas que o próprio PromoBotGT controla: não vêm do arquivo pessoal.
 const IGNORAR = new Set(['CONFIG_VERSAO', 'BOT_ESTADO', 'BOT_LIGADO']);
 
 export const confPessoal = { arquivos: [], aplicados: [] };
 
 export function caminhosDoConf() {
   return [path.join(os.homedir(), NOME), path.resolve(NOME)];
+}
+
+/** Quem tinha o promozap.conf (nome antigo) passa a usar o promobotgt.conf, sem perder nada. */
+export function migrarNomeAntigo(pastas = [os.homedir(), process.cwd()]) {
+  for (const pasta of pastas) {
+    const antigo = path.join(pasta, NOME_ANTIGO), novo = path.join(pasta, NOME);
+    try {
+      if (fs.existsSync(antigo) && !fs.existsSync(novo)) fs.renameSync(antigo, novo);
+    } catch {
+      /* sem permissão: segue com o que der */
+    }
+  }
 }
 
 export function lerConf(texto) {
@@ -55,7 +68,7 @@ const definirVar = (texto, chave, valor) => {
 };
 
 /**
- * Copia o promozap.conf para o .env. Um valor do conf entra quando o .env está
+ * Copia o promobotgt.conf para o .env. Um valor do conf entra quando o .env está
  * vazio nesse campo ou quando você mudou o valor no conf desde a última vez.
  * O que você muda pelo painel continua valendo (o conf não passa por cima à toa).
  */
@@ -81,7 +94,7 @@ export function aplicarConf({ arquivos = caminhosDoConf(), env = ARQUIVO_ENV, ap
   return { arquivos: usados, aplicados };
 }
 
-// ---------- Gerar o promozap.conf a partir do que já está configurado ----------
+// ---------- Gerar o promobotgt.conf a partir do que já está configurado ----------
 const SECOES = [
   ['WhatsApp', ['WHATSAPP_CHANNEL_JID', 'WHATSAPP_CHANNEL_NOME']],
   ['Shopee (Afiliados > Open API)', ['SHOPEE_APP_ID', 'SHOPEE_SECRET']],
@@ -92,13 +105,13 @@ const SECOES = [
   ['Mensagens', ['CHAMADAS']],
 ];
 
-/** Onde salvar: na pasta de usuário, e também em qualquer outro promozap.conf que já exista. */
+/** Onde salvar: na pasta de usuário, e também em qualquer outro promobotgt.conf que já exista. */
 export function destinosDoConf() {
   const [casa, ...outros] = caminhosDoConf();
   return [casa, ...outros.filter((a) => fs.existsSync(a))];
 }
 
-/** Salva o promozap.conf com tudo o que está no .env agora. Responde onde salvou. */
+/** Salva o promobotgt.conf com tudo o que está no .env agora. Responde onde salvou. */
 export function salvarConf({ destinos = destinosDoConf(), env = ARQUIVO_ENV, aplicado = ARQUIVO_APLICADO } = {}) {
   for (const destino of destinos) exportarConf({ destino, env, aplicado });
   return destinos;
@@ -108,8 +121,8 @@ export function exportarConf({ destino = path.resolve(NOME), env = ARQUIVO_ENV, 
   const texto = fs.existsSync(env) ? fs.readFileSync(env, 'utf8') : '';
   const jaAplicado = lerJson(aplicado);
   const partes = [
-    '# promozap.conf: suas configurações do PromoZap (SÓ SUAS: tem senhas, não compartilhe).',
-    '# O PromoZap atualiza este arquivo sozinho sempre que você salva algo no painel,',
+    '# promobotgt.conf: suas configurações do PromoBotGT (SÓ SUAS: tem senhas, não compartilhe).',
+    '# O PromoBotGT atualiza este arquivo sozinho sempre que você salva algo no painel,',
     '# e lê ele de volta toda vez que abre. Não precisa editar à mão.',
     '# Atualizado em ' + new Date().toLocaleString('pt-BR') + '.',
   ];
@@ -129,6 +142,7 @@ export function exportarConf({ destino = path.resolve(NOME), env = ARQUIVO_ENV, 
 
 // Roda ao importar: aplica o conf e carrega o .env (antes de qualquer outro módulo ler process.env).
 try {
+  migrarNomeAntigo();
   Object.assign(confPessoal, aplicarConf());
 } catch (e) {
   confPessoal.erro = e.message;

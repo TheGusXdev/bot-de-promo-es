@@ -1,7 +1,7 @@
 {
-  "name": "promozap",
+  "name": "promobotgt",
   "version": "0.1.0",
-  "description": "PromoZap: encontra promoções (Shopee, Mercado Livre) e publica no seu Canal do WhatsApp",
+  "description": "PromoBotGT: encontra promoções (Shopee, Mercado Livre) e publica no seu Canal do WhatsApp",
   "type": "module",
   "main": "src/index.js",
   "scripts": {
@@ -21,6 +21,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/TheGusXdev/promozap.git"
+    "url": "https://github.com/TheGusXdev/promobotgt.git"
   }
 }

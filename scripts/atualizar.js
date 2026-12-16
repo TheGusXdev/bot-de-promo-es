@@ -2,7 +2,7 @@
  * Atualização automática: roda sozinho toda vez que você abre o bot (iniciar.bat / iniciar.sh).
  *
  * Confere se saiu versão nova no GitHub e, se saiu, baixa e substitui os arquivos do bot.
- * NUNCA mexe em: .env e promozap.conf (suas configurações), auth/ (login do WhatsApp), data/ (histórico).
+ * NUNCA mexe em: .env e promobotgt.conf (suas configurações), auth/ (login do WhatsApp), data/ (histórico).
  *
  * Também apaga arquivos de versões antigas que não existem mais.
  *
@@ -18,7 +18,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const NAO_MEXER = new Set(['.env', 'promozap.conf', 'auth', 'data', 'node_modules', '.git']);
+const NAO_MEXER = new Set(['.env', 'promobotgt.conf', 'promozap.conf', 'auth', 'data', 'node_modules', '.git']);
 // Arquivos que estão rodando agora: a versão nova vai para "<nome>.novo" e o iniciar troca na próxima linha.
 const EM_USO = new Set(['iniciar.bat', 'iniciar.sh']);
 // Arquivos de versões antigas que mudaram de lugar (são apagados se existirem).
@@ -70,8 +70,8 @@ async function main() {
 
   limparAntigos();
 
-  const repo = env.BOT_REPOSITORIO || 'TheGusXdev/promozap';
-  const cabecalhos = { 'User-Agent': 'promozap', Accept: 'application/vnd.github+json' };
+  const repo = env.BOT_REPOSITORIO || 'TheGusXdev/promobotgt';
+  const cabecalhos = { 'User-Agent': 'promobotgt', Accept: 'application/vnd.github+json' };
   if (env.GITHUB_TOKEN) cabecalhos.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
 
   const resp = await fetch(`https://api.github.com/repos/${repo}/commits/main`, {

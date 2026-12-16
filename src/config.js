@@ -1,4 +1,4 @@
-// Primeiro aplica o seu promozap.conf (se existir) e carrega o .env.
+// Primeiro aplica o seu promobotgt.conf (se existir) e carrega o .env.
 import { salvarConf, confPessoal } from './sistema/conf-pessoal.js';
 import fs from 'node:fs';
 import { CHAMADAS_PADRAO } from './bot/mensagem.js';
@@ -158,7 +158,7 @@ export function atualizarConfig(novos, arquivo = '.env') {
     env = definirVariavel(env, variavel, texto);
   }
   fs.writeFileSync(arquivo, env);
-  // Guarda uma cópia no promozap.conf (pasta de usuário), para não perder nada ao reinstalar.
+  // Guarda uma cópia no promobotgt.conf (pasta de usuário), para não perder nada ao reinstalar.
   if (arquivo === '.env') {
     try {
       confPessoal.salvoEm = salvarConf();
