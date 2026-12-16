@@ -1,7 +1,7 @@
 // Primeiro aplica o seu promobotgt.conf (se existir) e carrega o .env.
 import { salvarConf, confPessoal } from './sistema/conf-pessoal.js';
 import fs from 'node:fs';
-import { CHAMADAS_PADRAO } from './bot/mensagem.js';
+import { CHAMADAS_PADRAO, CHAMADAS_ANTIGAS } from './bot/mensagem.js';
 
 // ---------- Ler/alterar uma variável no texto do arquivo .env ----------
 const regex = (chave) => new RegExp(`^${chave}=.*$`, 'm');
@@ -57,6 +57,7 @@ export const config = {
   configVersao: numero(process.env.CONFIG_VERSAO, 1),
   precoMaximo: numero(process.env.PRECO_MAXIMO, 0),
   naoRepetirHoras: numero(process.env.NAO_REPETIR_HORAS, 72),
+  desconectarAoFechar: booleano(process.env.DESCONECTAR_AO_FECHAR, true),
 
   fontes: lista(process.env.FONTES, 'exemplo'),
   // Lojas que passaram no teste do painel (só depois disso dá para liberar o envio)
@@ -112,6 +113,7 @@ const CAMPOS = {
   configVersao: ['CONFIG_VERSAO', 'numero'],
   precoMaximo: ['PRECO_MAXIMO', 'numero'],
   naoRepetirHoras: ['NAO_REPETIR_HORAS', 'numero'],
+  desconectarAoFechar: ['DESCONECTAR_AO_FECHAR', 'booleano'],
   fontes: ['FONTES', 'lista'],
   lojasTestadas: ['LOJAS_TESTADAS', 'lista'],
   buscaModo: ['BUSCA_MODO', 'texto'],
@@ -174,11 +176,17 @@ export function atualizarConfig(novos, arquivo = '.env') {
  * está no padrão antigo (o que você mudou à mão fica como está).
  */
 export function migrarConfig(arquivo = '.env') {
-  if (!fs.existsSync(arquivo) || config.configVersao >= 2) return;
-  const novos = { configVersao: 2 };
-  // v2: desconto mínimo começa em 0 e não há mais limite de 5 ofertas por busca
-  if (config.descontoMinimo === 20) novos.descontoMinimo = 0;
-  if (config.maxPorRodada === 5) novos.maxPorRodada = 0;
+  if (!fs.existsSync(arquivo) || config.configVersao >= 3) return;
+  const novos = { configVersao: 3 };
+  if (config.configVersao < 2) {
+    // v2: desconto mínimo começa em 0 e não há mais limite de 5 ofertas por busca
+    if (config.descontoMinimo === 20) novos.descontoMinimo = 0;
+    if (config.maxPorRodada === 5) novos.maxPorRodada = 0;
+  }
+  // v3: lista nova de chamadas. Quem só reordenou ou apagou algumas das antigas
+  // (sem escrever nenhuma nova) passa a usar a lista nova.
+  const antigas = new Set(CHAMADAS_ANTIGAS);
+  if (config.chamadas.length && config.chamadas.every((c) => antigas.has(c))) novos.chamadas = [];
   atualizarConfig(novos, arquivo);
 }
 
@@ -196,6 +204,7 @@ export function configPublica() {
     descontoMinimo: config.descontoMinimo,
     precoMaximo: config.precoMaximo,
     naoRepetirHoras: config.naoRepetirHoras,
+    desconectarAoFechar: config.desconectarAoFechar,
     fontes: config.fontes,
     lojasTestadas: config.lojasTestadas,
     buscaModo: config.buscaModo,

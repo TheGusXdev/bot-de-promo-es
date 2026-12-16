@@ -95,6 +95,7 @@ export function montarOferta(p) {
     precoOriginal: original > preco ? original : undefined,
     desconto,
     link: p.promotion_link || p.product_detail_url,
+    urlProduto: p.product_detail_url || (p.product_id ? `https://www.aliexpress.com/item/${p.product_id}.html` : undefined),
     imagem: p.product_main_image_url,
     vendidos: Number(p.lastest_volume) || 0,
     // evaluate_rate vem em %, ex. "96.5%": vira nota de 0 a 5
@@ -135,5 +136,31 @@ async function consultar(metodo, palavra) {
       'product_id,product_title,product_main_image_url,target_sale_price,target_original_price,discount,promotion_link,product_detail_url,lastest_volume,evaluate_rate,shop_name',
   });
   const lista = result?.products?.product ?? [];
-  return (Array.isArray(lista) ? lista : [lista]).filter((p) => p?.product_id).map(montarOferta);
+  const ofertas = (Array.isArray(lista) ? lista : [lista]).filter((p) => p?.product_id).map(montarOferta);
+  return encurtarLinks(ofertas);
+}
+
+/**
+ * Troca o link enorme da busca por um link curto de afiliado (s.click.aliexpress.com/e/...),
+ * usando a API padrão de afiliados (link.generate). Se não der, fica o link longo (também comissiona).
+ */
+export async function encurtarLinks(ofertas) {
+  const comUrl = ofertas.filter((o) => o.urlProduto);
+  for (let i = 0; i < comUrl.length; i += 20) {
+    const grupo = comUrl.slice(i, i + 20);
+    try {
+      const r = await chamar('aliexpress.affiliate.link.generate', {
+        promotion_link_type: '0',
+        source_values: grupo.map((o) => o.urlProduto).join(','),
+        tracking_id: config.aliexpress.trackingId,
+      });
+      let links = r?.promotion_links?.promotion_link ?? r?.promotion_links ?? [];
+      if (!Array.isArray(links)) links = [links];
+      const porUrl = new Map(links.filter((l) => l?.promotion_link).map((l) => [String(l.source_value), l.promotion_link]));
+      for (const o of grupo) if (porUrl.has(o.urlProduto)) o.link = porUrl.get(o.urlProduto);
+    } catch {
+      return ofertas; // sem link curto agora: segue com os longos
+    }
+  }
+  return ofertas;
 }

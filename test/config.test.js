@@ -37,6 +37,24 @@ test('migrarConfig: troca só os padrões antigos (desconto 20 e limite 5)', asy
   const env = fs.readFileSync(arquivo, 'utf8');
   assert.match(env, /DESCONTO_MINIMO=0/);
   assert.match(env, /MAX_POR_RODADA=8/);
-  assert.match(env, /CONFIG_VERSAO=2/);
+  assert.match(env, /CONFIG_VERSAO=3/);
   Object.assign(config, { configVersao: antes.v, descontoMinimo: antes.d, maxPorRodada: antes.m });
+});
+
+test('migrarConfig v3: lista antiga reordenada vira a lista nova; lista com chamada própria fica', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { config, migrarConfig } = await import('../src/config.js');
+  const { CHAMADAS_ANTIGAS } = await import('../src/bot/mensagem.js');
+  const antes = { v: config.configVersao, c: config.chamadas };
+  const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pz-')), '.env');
+  fs.writeFileSync(arquivo, 'CHAMADAS=x\n');
+  Object.assign(config, { configVersao: 2, chamadas: [CHAMADAS_ANTIGAS[3], CHAMADAS_ANTIGAS[0]] });
+  migrarConfig(arquivo);
+  assert.match(fs.readFileSync(arquivo, 'utf8'), /^CHAMADAS=$/m);
+  Object.assign(config, { configVersao: 2, chamadas: ['MINHA CHAMADA', CHAMADAS_ANTIGAS[0]] });
+  migrarConfig(arquivo);
+  assert.deepEqual(config.chamadas, ['MINHA CHAMADA', CHAMADAS_ANTIGAS[0]]);
+  Object.assign(config, { configVersao: antes.v, chamadas: antes.c });
 });

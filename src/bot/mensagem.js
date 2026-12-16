@@ -11,6 +11,7 @@ const reais = (valor) => valor.toLocaleString('pt-BR', { style: 'currency', curr
  *   {PARCELAS}   ex.: "8X SEM JUROS"
  */
 export const CHAMADAS_PADRAO = [
+  // Com a marca
   'PREÇÃO {PARCELADO} NESSA {MARCA}',
   'PREÇÃO NESSA {MARCA}',
   '{MARCA} COM DESCONTÃO 😱',
@@ -18,9 +19,23 @@ export const CHAMADAS_PADRAO = [
   'OLHA O PREÇO DESSA {MARCA} 👀',
   '{MARCA} NO PRECINHO',
   '{MARCA} EM {PARCELAS}',
+  'A {MARCA} TÁ DE BRINCADEIRA 🤡',
+  'QUEM AMA {MARCA} VAI SURTAR 😍',
+  '{MARCA} BARATINHA, NÃO É MIRAGEM 🏜️',
+  'ALGUÉM SEGURA ESSA {MARCA} 🫣',
+  '{MARCA} COM PREÇO DE AMIGO 🤝',
+  // Com o desconto
   'DESCONTÃO DE {DESCONTO}% 🔥',
   '{DESCONTO}% OFF, CORRE! 🏃',
+  '{DESCONTO}% MAIS BARATO, É SÉRIO 😳',
+  'CAIU {DESCONTO}%, E NÃO FOI EU 🫠',
+  'TIRARAM {DESCONTO}% DO PREÇO 🤯',
+  '{DESCONTO}% OFF? PODE PEGAR SEM CULPA 😌',
+  // Parcelado
   'PARCELA EM {PARCELAS} 💳',
+  'CABE NO BOLSO: {PARCELAS} 💸',
+  'DÁ PRA PAGAR EM {PARCELAS} 😉',
+  // Gerais
   'OFERTA IMPERDÍVEL 🚨',
   'CORRE QUE TÁ BARATO',
   'ACHADINHO DO DIA 👀',
@@ -30,6 +45,34 @@ export const CHAMADAS_PADRAO = [
   'ESSE VALE A PENA 💯',
   'APROVEITA ANTES QUE ACABE ⏳',
   'BARATO DEMAIS PRA DEIXAR PASSAR',
+  'SEU CARTÃO VAI GOSTAR DESSA 💳',
+  'O ESTAGIÁRIO ERROU O PREÇO? 😂',
+  'ISSO AQUI É PROMOÇÃO OU PRESENTE? 🎁',
+  'ACHEI E VIM CORRENDO TE CONTAR 🏃‍♂️',
+  'NÃO CONTA PRA NINGUÉM 🤫',
+  'PREÇO TÃO BAIXO QUE DÁ ATÉ MEDO 👻',
+  'ALERTA DE PRECINHO 🚨',
+  'TÁ BARATO, TÁ? 🤑',
+  'CUPIDO DAS PROMOÇÕES ATACOU 💘',
+  'SE PISCAR, PERDE 👁️',
+  'OFERTA FRESQUINHA SAINDO DO FORNO 🍞',
+  'ISSO NÃO É UM TREINAMENTO 🚨',
+  'ACHADO DE OURO 🏆',
+  'COMPRINHA SEM CULPA 😇',
+  'PROMO BOA ASSIM É RARO 🦄',
+  'MEU DEUS, OLHA ISSO 😱',
+  'TÁ LIBERADO GASTAR (POUCO) 💰',
+  'PREÇO CAMARADA 🤙',
+];
+
+/** A lista padrão das versões antigas (para atualizar quem nunca escreveu uma chamada própria). */
+export const CHAMADAS_ANTIGAS = [
+  'PREÇÃO {PARCELADO} NESSA {MARCA}', 'PREÇÃO NESSA {MARCA}', '{MARCA} COM DESCONTÃO 😱',
+  'BAIXOU DEMAIS ESSA {MARCA}', 'OLHA O PREÇO DESSA {MARCA} 👀', '{MARCA} NO PRECINHO',
+  '{MARCA} EM {PARCELAS}', 'DESCONTÃO DE {DESCONTO}% 🔥', '{DESCONTO}% OFF, CORRE! 🏃',
+  'PARCELA EM {PARCELAS} 💳', 'OFERTA IMPERDÍVEL 🚨', 'CORRE QUE TÁ BARATO', 'ACHADINHO DO DIA 👀',
+  'PROMOÇÃO RELÂMPAGO ⚡', 'PREÇO DE BLACK FRIDAY', 'MENOR PREÇO QUE JÁ VI', 'ESSE VALE A PENA 💯',
+  'APROVEITA ANTES QUE ACABE ⏳', 'BARATO DEMAIS PRA DEIXAR PASSAR',
 ];
 
 function valoresDaOferta(oferta) {
@@ -43,8 +86,11 @@ function valoresDaOferta(oferta) {
   };
 }
 
-/** Escolhe a chamada: só as que dá para preencher, e sempre a mesma para a mesma oferta. */
-export function escolherChamada(oferta, chamadas = CHAMADAS_PADRAO) {
+// Chamadas usadas por último: o sorteio evita repetir as mesmas em seguida.
+const recentes = [];
+
+/** Sorteia a chamada entre as que dá para preencher, evitando as usadas há pouco. */
+export function escolherChamada(oferta, chamadas = CHAMADAS_PADRAO, aleatorio = Math.random) {
   const valores = valoresDaOferta(oferta);
   const preencher = (modelo) => {
     let ok = true;
@@ -57,24 +103,32 @@ export function escolherChamada(oferta, chamadas = CHAMADAS_PADRAO) {
   };
 
   const possiveis = chamadas
-    .map((modelo) => ({ texto: preencher(modelo), especifica: /\{/.test(modelo) }))
+    .map((modelo) => ({ modelo, texto: preencher(modelo), especifica: /\{/.test(modelo) }))
     .filter((c) => c.texto);
   if (!possiveis.length) return '';
-  // As que usam informação da oferta (marca, parcelas...) são mais legais: 2 em cada 3 vezes usa uma delas.
+  // Metade das vezes prefere uma que usa a informação da oferta (marca, desconto, parcelas).
   const especificas = possiveis.filter((c) => c.especifica);
-  const lista = especificas.length && sorteio(`${oferta.id}#`, 3) > 0 ? especificas : possiveis;
-  return lista[sorteio(oferta.id, lista.length)].texto;
+  let lista = especificas.length && aleatorio() < 0.5 ? especificas : possiveis;
+  // Não repete as últimas (até metade da lista).
+  const novas = lista.filter((c) => !recentes.includes(c.modelo));
+  if (novas.length) lista = novas;
+  const escolhida = lista[Math.floor(aleatorio() * lista.length)];
+  recentes.unshift(escolhida.modelo);
+  recentes.length = Math.min(recentes.length, Math.max(1, Math.floor(chamadas.length / 2)));
+  return escolhida.texto;
 }
 
-// Número "aleatório" mas fixo para cada oferta (assim a mensagem não muda se for gerada de novo).
-function sorteio(texto, n) {
-  // FNV-1a + mistura final: espalha bem até ids parecidos (ml:MLB1, ml:MLB2...)
-  let h = 0x811c9dc5;
-  for (const c of String(texto)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
-  h ^= h >>> 16;
-  h = Math.imul(h, 0x85ebca6b);
-  h ^= h >>> 13;
-  return (h >>> 0) % n;
+/**
+ * Nome do produto mais curto: corta no primeiro separador (vírgula, traço, barra)
+ * depois de um começo razoável, ou na última palavra que cabe.
+ */
+export function encurtarTitulo(titulo, max = 70) {
+  let t = String(titulo ?? '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const corte = t.slice(0, max + 1).search(/(?<=.{25})\s*[,;|\/–—-]\s|\s\(/);
+  if (corte > 0) return t.slice(0, corte).replace(/[\s,;|\/–—-]+$/, '');
+  t = t.slice(0, max);
+  return `${t.slice(0, t.lastIndexOf(' ') > 30 ? t.lastIndexOf(' ') : max).replace(/[\s,;|\/–—-]+$/, '')}...`;
 }
 
 /**
@@ -116,7 +170,7 @@ function camposDaOferta(oferta, { chamadas, rodape }) {
   if (rodape) avisos.push(rodape);
   return {
     CHAMADA: escolherChamada(oferta, chamadas?.length ? chamadas : CHAMADAS_PADRAO),
-    TITULO: oferta.titulo ?? '',
+    TITULO: encurtarTitulo(oferta.titulo),
     PRECO: Number.isFinite(oferta.preco) ? reais(oferta.preco) : '',
     PRECO_DE: oferta.precoOriginal && oferta.precoOriginal > oferta.preco ? reais(oferta.precoOriginal) : '',
     PARCELAMENTO: p && p.quantidade > 1 && p.valor ? ` em até ${p.quantidade}x de ${reais(p.valor)}${p.semJuros ? ' sem juros' : ''}` : '',

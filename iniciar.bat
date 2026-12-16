@@ -53,8 +53,10 @@ if not exist ".env" copy ".env.example" ".env" >nul
 REM ---------- Abre o bot e o painel (janela limpa: os logs ficam no painel) ----------
 cls
 node src\index.js
-pause
-exit /b 0
+REM Encerrou pelo painel ou pela tecla Q: fecha a janela. Deu erro: espera para mostrar.
+if errorlevel 1 pause
+exit
+
 
 :checar_node
 set "NODE_OK=0"
