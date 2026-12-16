@@ -30,19 +30,18 @@
     --chip-campo: #17324a; --chip-campo-texto: #8cc4f5; --trilho: #3d4742;
     color-scheme: dark;
   }
-  nav #btnTema { margin-left: auto; align-self: center; border: 1px solid var(--borda); border-radius: 8px; padding: 5px 10px; font-size: 16px; line-height: 1; }
-  nav #btnTema:hover { background: var(--cinza-claro); }
+  #btnTema { padding: 5px 10px; font-size: 16px; line-height: 1; border-radius: 999px; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--texto); }
   header { background: var(--card); border-bottom: 1px solid var(--borda); padding: 12px 24px 0; position: sticky; top: 0; z-index: 2; }
   .topo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .marca { margin-right: auto; display: flex; align-items: baseline; gap: 10px; }
+  .marca { margin-right: auto; display: flex; flex-direction: column; gap: 0; }
   .marca h1 { font-size: 20px; margin: 0; letter-spacing: -.3px; }
   .marca h1 span { color: var(--verde); }
   .marca h1 .gt { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 5px; background: var(--texto); color: var(--inverso); font-size: 14px; vertical-align: 2px; letter-spacing: .5px; }
   .rodape-app { text-align: center; color: var(--suave); font-size: 12.5px; padding: 18px 0 26px; }
-  .marca small { color: var(--suave); font-size: 13px; }
+  .marca small { color: var(--suave); font-size: 12px; }
   nav { display: flex; gap: 4px; margin-top: 10px; }
   nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--suave); }
   nav button:hover { background: none; color: var(--texto); }
@@ -224,6 +223,9 @@
   .lm .lm-botoes { display: flex; gap: 4px; }
   .cx-chamada { background: var(--verde-claro); border-radius: 8px; padding: 8px 10px; font-weight: 600; }
   .lm .lm-botoes button { padding: 3px 8px; font-size: 12px; }
+  .chip.escolha input { display: none; }
+  .chip.escolha:has(input:checked) { background: var(--verde-claro); border-color: var(--verde); color: var(--verde); }
+  .chip.escolha:has(input:disabled) { opacity: .5; cursor: not-allowed; }
   .chip-campo { display: inline-block; background: var(--chip-campo); color: var(--chip-campo-texto); border-radius: 6px; padding: 0 6px; font-size: 12.5px; font-weight: 600; font-style: normal; }
   #camposModelo button, #marcadoresChamada button { padding: 5px 10px; font-size: 13px; }
   .editor-zap { background: var(--zap); border: 1px solid var(--zap-borda); border-radius: 10px; padding: 12px 14px; min-height: 280px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; outline: none; cursor: text; }
@@ -243,6 +245,7 @@
     <label class="interruptor" title="Desligado = modo teste (nada vai para o WhatsApp). Ligado = modo produção (posta no canal).">
       <input type="checkbox" id="chkProducao"><span class="trilho"></span><span id="textoModo">Modo teste</span>
     </label>
+    <button id="btnTema" type="button" title="Alternar modo claro/escuro">🌙</button>
     <span id="pilulaWhats" class="pilula">WhatsApp</span>
     <span id="pilulaBot" class="pilula">Bot</span>
     <button id="btnRodar" title="Procura promoções agora, sem esperar o intervalo">🔎 Buscar ofertas agora</button>
@@ -254,7 +257,6 @@
     <button data-aba="envio">📤 Fila de envio <span class="contador verde" id="badgeEnvio" hidden></span></button>
     <button data-aba="fila" id="navFila">🕓 Aprovar ML <span class="contador" id="badgeFila" hidden></span></button>
     <button data-aba="config">⚙️ Configurações</button>
-    <button id="btnTema" type="button" title="Alternar modo claro/escuro">🌙</button>
   </nav>
 </header>
 
@@ -1137,33 +1139,32 @@ $('formProdutos').addEventListener('submit', async (ev) => {
 });
 $('ordemProdutos').addEventListener('change', () => renderProdutos());
 
-// Lojas da busca de produtos: "Todas" ou só as escolhidas (lembra a escolha neste navegador).
-let lojasEscolhidas = JSON.parse(localStorage.getItem('lojasBusca') || 'null'); // null = todas
+// Lojas da busca de produtos: começa sempre em "Todas"; clique nas lojas para
+// escolher uma ou várias. Sem nenhuma escolhida, volta para "Todas".
+let lojasEscolhidas = null; // null = todas
 function lojasDisponiveis() {
   return Object.entries(estado?.lojas ?? {}).filter(([, l]) => !l.soTeste && l.configurada);
 }
 function renderLojasBusca() {
-  const lista = lojasDisponiveis();
-  const chave = JSON.stringify([lista.map(([n]) => n), lojasEscolhidas]);
+  const todasLojas = Object.entries(estado?.lojas ?? {}).filter(([, l]) => !l.soTeste);
+  const chave = JSON.stringify([todasLojas.map(([n, l]) => n + l.configurada), lojasEscolhidas]);
   if (chave === renderLojasBusca.ultima) return;
   renderLojasBusca.ultima = chave;
-  if (lista.length < 2) { $('lojasBusca').innerHTML = ''; return; }
+  if (!todasLojas.length) { $('lojasBusca').innerHTML = ''; return; }
   const todas = !lojasEscolhidas;
   $('lojasBusca').innerHTML = `<span class="dica" style="margin:0 4px 0 0">Buscar em:</span>
-    <label class="chip"><input type="checkbox" data-busca-loja="*" ${todas ? 'checked' : ''}> Todas</label>
-    ${lista.map(([n, l]) => `<label class="chip"><input type="checkbox" data-busca-loja="${esc(n)}" ${todas || lojasEscolhidas.includes(n) ? 'checked' : ''}> ${esc(l.titulo)}</label>`).join('')}`;
+    <label class="chip escolha"><input type="checkbox" data-busca-loja="*" ${todas ? 'checked' : ''}> Todas</label>
+    ${todasLojas.map(([n, l]) => `<label class="chip escolha" title="${l.configurada ? '' : 'Loja não conectada: configure em Configurações › Lojas e afiliados'}"><input type="checkbox" data-busca-loja="${esc(n)}" ${!todas && lojasEscolhidas.includes(n) ? 'checked' : ''} ${l.configurada ? '' : 'disabled'}> ${esc(l.titulo)}</label>`).join('')}`;
 }
 $('lojasBusca').addEventListener('change', (ev) => {
   const n = ev.target.dataset.buscaLoja;
   if (!n) return;
-  const nomes = lojasDisponiveis().map(([k]) => k);
-  if (n === '*') lojasEscolhidas = ev.target.checked ? null : [];
+  if (n === '*') lojasEscolhidas = null;
   else {
-    const atuais = new Set(lojasEscolhidas ?? nomes);
+    const atuais = new Set(lojasEscolhidas ?? []);
     ev.target.checked ? atuais.add(n) : atuais.delete(n);
-    lojasEscolhidas = atuais.size === nomes.length ? null : [...atuais];
+    lojasEscolhidas = atuais.size ? [...atuais] : null;
   }
-  localStorage.setItem('lojasBusca', JSON.stringify(lojasEscolhidas));
   renderLojasBusca();
 });
 function lojasParaBuscar() {
