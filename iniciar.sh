@@ -27,12 +27,14 @@ if [ -z "$(versao_node)" ] || [ "$(versao_node)" -lt 20 ]; then
   fi
 fi
 
-# Atualização automática (mantém .env, auth e data)
+# Tela inicial + atualização (pergunta antes; mantém .env, auth e data)
+clear 2>/dev/null || true
 node scripts/atualizar.js
 if [ -f iniciar.sh.novo ]; then mv iniciar.sh.novo iniciar.sh; chmod +x iniciar.sh; exec bash iniciar.sh; fi
 
-echo "Verificando dependências..."
-npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error || [ -d node_modules/baileys ]
+printf '  \033[36m●\033[0m Preparando os arquivos...\n'
+npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent >/dev/null 2>&1 || [ -d node_modules/baileys ]
+printf '  \033[32m✓\033[0m Tudo pronto. Abrindo o painel...\n'
 [ -f .env ] || cp .env.example .env
 
 clear 2>/dev/null || true

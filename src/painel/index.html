@@ -53,6 +53,9 @@
   button.principal { background: var(--verde); border-color: var(--verde); color: #fff; }
   button.principal:hover { filter: brightness(1.08); }
   button.perigo { color: var(--vermelho); }
+  details.ajuda { margin: 2px 0 8px; }
+  details.ajuda summary { color: var(--suave); font-size: 13px; cursor: pointer; }
+  summary .mini { margin-left: 10px; padding: 3px 10px; font-size: 12.5px; border-radius: 999px; }
   button.redondo { border-radius: 999px; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .submenu button.encerrar { margin-top: 24px; color: var(--vermelho); border-top: 1px solid var(--borda); border-radius: 0; padding-top: 14px; }
   .rodape-app a { color: var(--suave); }
@@ -259,7 +262,6 @@
 
       <div class="card">
         <h2><span class="passo" id="passo3">3</span> Lojas</h2>
-        <p class="dica" style="margin-top:0">Cole suas chaves de afiliado e teste se os produtos estão vindo certinho.</p>
         <div id="resumoLojas"></div>
         <button data-ir="config/lojas" style="margin-top:8px">Configurar lojas</button>
       </div>
@@ -286,6 +288,7 @@
         <input type="text" id="termoProduto" placeholder="Ex.: iphone 13, air fryer 5l, tênis nike" style="flex:1;min-width:240px" autocomplete="off">
         <button type="submit" class="principal" id="btnBuscarProduto">Buscar</button>
       </form>
+      <div class="linha" id="lojasBusca" style="margin-top:10px;gap:6px"></div>
       <div class="linha filtros-produtos" id="barraProdutos" hidden>
         <label for="ordemProdutos" style="margin:0">Ordenar por</label>
         <select id="ordemProdutos">
@@ -317,7 +320,7 @@
     <div class="lojas">
       <div class="card">
         <div class="loja-cab"><h2>🛍️ Shopee</h2><span class="pilula" id="statusShopee"></span></div>
-        <p class="dica">No <a href="https://affiliate.shopee.com.br" target="_blank" rel="noopener">painel de afiliado da Shopee</a>: menu <b>Open API</b> › gere o App ID e o Secret. Os links já saem com a sua comissão.</p>
+        <details class="ajuda"><summary>Onde pegar as chaves?</summary><p class="dica">No <a href="https://affiliate.shopee.com.br" target="_blank" rel="noopener">painel de afiliado da Shopee</a>: menu <b>Open API</b> › gere o App ID e o Secret. Os links já saem com a sua comissão.</p></details>
         <label for="shopeeAppId">App ID</label>
         <input type="text" id="shopeeAppId" autocomplete="off">
         <label for="shopeeSecret">Secret</label>
@@ -331,11 +334,11 @@
 
       <div class="card">
         <div class="loja-cab"><h2>🧧 AliExpress</h2><span class="pilula" id="statusAli"></span></div>
-        <p class="dica">Os links já saem com a sua comissão. Onde pegar cada chave:</p>
+        <details class="ajuda"><summary>Onde pegar as chaves?</summary>
         <ul class="dica" style="padding-left:18px">
           <li><b>App Key</b> e <b>App Secret</b>: em <a href="https://openservice.aliexpress.com" target="_blank" rel="noopener">openservice.aliexpress.com</a> › App Management, no app do tipo <b>Affiliates API</b> (depois de aprovado).</li>
           <li><b>Tracking ID</b>: no <a href="https://portals.aliexpress.com" target="_blank" rel="noopener">AliExpress Portals</a> › Ad Center › Tracking ID.</li>
-        </ul>
+        </ul></details>
         <div class="grade2">
           <div><label for="aliAppKey">App Key</label><input type="text" id="aliAppKey" autocomplete="off"></div>
           <div><label for="aliAppSecret">App Secret</label><input type="password" id="aliAppSecret" autocomplete="new-password"></div>
@@ -351,12 +354,12 @@
 
       <div class="card">
         <div class="loja-cab"><h2>🤝 Mercado Livre</h2><span class="pilula" id="statusMl"></span></div>
-        <p class="dica">Para <b>buscar</b> ofertas o bot precisa da sua conta conectada. É feito uma vez só:</p>
+        <details class="ajuda"><summary>Como conectar?</summary>
         <ol class="dica" style="padding-left:18px">
           <li>Em <a href="https://developers.mercadolivre.com.br/devcenter" target="_blank" rel="noopener">developers.mercadolivre.com.br/devcenter</a>, crie um aplicativo. Em <b>URI de redirect</b> coloque <code>https://www.google.com/</code> e marque os escopos <b>read</b> e <b>offline_access</b>.</li>
           <li>Copie o <b>App ID</b> e a <b>Secret Key</b> do app para cá.</li>
           <li>Clique em <b>Conectar minha conta do ML</b>, autorize, e cole aqui o endereço do Google que abrir.</li>
-        </ol>
+        </ol></details>
         <div id="mlConta" class="status ok" hidden style="padding:8px 10px;border-radius:8px;font-weight:600;margin-bottom:6px"></div>
         <div class="grade2">
           <div><label for="mlAppId">App ID</label><input type="text" id="mlAppId" autocomplete="off"></div>
@@ -728,9 +731,9 @@ function preencherForms(c) {
 }
 
 function statusLoja(el, l) {
-  if (l.testada) { el.textContent = 'Funcionando ✓'; el.className = 'pilula verde'; }
+  if (l.testada) { el.textContent = 'Conectado'; el.className = 'pilula verde'; }
   else if (l.configurada) { el.textContent = 'Falta conferir'; el.className = 'pilula amarelo'; }
-  else { el.textContent = 'Sem chaves'; el.className = 'pilula'; }
+  else { el.textContent = 'Não conectado'; el.className = 'pilula vermelho'; }
 }
 
 function render(e) {
@@ -778,8 +781,8 @@ function render(e) {
   statusLoja($('statusMl'), e.lojas.mercadolivre);
   $('resumoLojas').innerHTML = ['shopee', 'aliexpress', 'mercadolivre'].map((n) => {
     const l = e.lojas[n];
-    const st = l.testada ? '✅ funcionando' : l.configurada ? '🟡 falta salvar e conferir' : '⚪ sem chaves';
-    return `<div class="linha" style="justify-content:space-between;padding:3px 0"><span>${esc(l.titulo)}${l.usar ? '' : ' <span class="dica">(desligada)</span>'}</span><span class="dica" style="margin:0">${st}</span></div>`;
+    const [texto, classe] = l.testada ? ['Conectado', 'verde'] : l.configurada ? ['Falta conferir', 'amarelo'] : ['Não conectado', 'vermelho'];
+    return `<div class="linha" style="justify-content:space-between;padding:5px 0"><span>${esc(l.titulo)}${l.testada && !l.usar ? ' <span class="dica">(fora das buscas)</span>' : ''}</span><span class="pilula ${classe}">${texto}</span></div>`;
   }).join('');
 
   // automático
@@ -792,6 +795,7 @@ function render(e) {
     : ini.ligado ? 'Ativado: o bot liga sozinho quando o computador ligar.' : 'O bot liga sozinho (minimizado) quando o computador ligar.';
   $('versao').textContent = e.automacao.versao ? `(versão ${e.automacao.versao.sha})` : '';
   renderConf(e.conf);
+  renderLojasBusca();
   $('chkDesconectar').checked = c.desconectarAoFechar;
   $('textoChaveDesc').textContent = c.desconectarAoFechar ? 'ON' : 'OFF';
   $('versaoRodape').textContent = e.automacao.versao ? `(${e.automacao.versao.sha})` : '';
@@ -1069,7 +1073,7 @@ $('formProdutos').addEventListener('submit', async (ev) => {
   $('btnBuscarProduto').disabled = true;
   $('resultadoProdutos').innerHTML = '<div class="card vazio">Procurando em todas as lojas...</div>';
   try {
-    produtos = await api('/api/produtos/buscar', { termo });
+    produtos = await api('/api/produtos/buscar', { termo, lojas: lojasParaBuscar() });
     lojasOcultas.clear();
     renderProdutos();
   } catch (e) {
@@ -1079,6 +1083,41 @@ $('formProdutos').addEventListener('submit', async (ev) => {
   }
 });
 $('ordemProdutos').addEventListener('change', () => renderProdutos());
+
+// Lojas da busca de produtos: "Todas" ou só as escolhidas (lembra a escolha neste navegador).
+let lojasEscolhidas = JSON.parse(localStorage.getItem('lojasBusca') || 'null'); // null = todas
+function lojasDisponiveis() {
+  return Object.entries(estado?.lojas ?? {}).filter(([, l]) => !l.soTeste && l.configurada);
+}
+function renderLojasBusca() {
+  const lista = lojasDisponiveis();
+  const chave = JSON.stringify([lista.map(([n]) => n), lojasEscolhidas]);
+  if (chave === renderLojasBusca.ultima) return;
+  renderLojasBusca.ultima = chave;
+  if (lista.length < 2) { $('lojasBusca').innerHTML = ''; return; }
+  const todas = !lojasEscolhidas;
+  $('lojasBusca').innerHTML = `<span class="dica" style="margin:0 4px 0 0">Buscar em:</span>
+    <label class="chip"><input type="checkbox" data-busca-loja="*" ${todas ? 'checked' : ''}> Todas</label>
+    ${lista.map(([n, l]) => `<label class="chip"><input type="checkbox" data-busca-loja="${esc(n)}" ${todas || lojasEscolhidas.includes(n) ? 'checked' : ''}> ${esc(l.titulo)}</label>`).join('')}`;
+}
+$('lojasBusca').addEventListener('change', (ev) => {
+  const n = ev.target.dataset.buscaLoja;
+  if (!n) return;
+  const nomes = lojasDisponiveis().map(([k]) => k);
+  if (n === '*') lojasEscolhidas = ev.target.checked ? null : [];
+  else {
+    const atuais = new Set(lojasEscolhidas ?? nomes);
+    ev.target.checked ? atuais.add(n) : atuais.delete(n);
+    lojasEscolhidas = atuais.size === nomes.length ? null : [...atuais];
+  }
+  localStorage.setItem('lojasBusca', JSON.stringify(lojasEscolhidas));
+  renderLojasBusca();
+});
+function lojasParaBuscar() {
+  if (!lojasEscolhidas) return undefined; // todas
+  if (!lojasEscolhidas.length) throw new Error('Escolha pelo menos uma loja para buscar.');
+  return lojasEscolhidas;
+}
 
 function renderProdutos() {
   if (!produtos) return;
@@ -1126,14 +1165,13 @@ function renderProdutos() {
           <button data-acao="meuzap" title="Abre o seu WhatsApp com a mensagem pronta para você escolher o contato">📲 Meu Zap</button>
           <button data-acao="bot" title="O número do bot manda para a pessoa">🤖 Pelo bot</button>
           <button data-acao="canal">📢 No canal</button>
-          <button data-acao="trocar-chamada" class="redondo" title="Trocar a chamada (sorteia outra)">🔄</button>
           ${urlSegura(o.produto) ? `<a href="${esc(o.produto)}" target="_blank" rel="noopener" >Abrir na loja ↗</a>` : ''}
         </div>
         <div class="envio" hidden>
           <input type="tel" placeholder="Número da pessoa (DDD + número)" style="flex:1">
           <button class="principal" data-acao="bot-enviar">Enviar</button>
         </div>
-        <details><summary>Ver mensagem</summary><div class="zap">${zap(o.texto)}</div></details>
+        <details><summary>Ver mensagem <button class="mini" data-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></summary><div class="zap">${zap(o.texto)}</div></details>
       </div>`).join('')}</div>`;
 }
 
@@ -1153,6 +1191,7 @@ $('resultadoProdutos').addEventListener('click', async (ev) => {
   const acaoBotao = botao.dataset.acao;
 
   if (acaoBotao === 'trocar-chamada') {
+    ev.preventDefault(); // não abre/fecha o "Ver mensagem" sozinho
     botao.disabled = true;
     try {
       const { texto } = await api('/api/produtos/trocar-chamada', { id });
@@ -1242,12 +1281,11 @@ function renderEnvio(e) {
           <button data-envio-acao="topo" ${n === 0 ? 'disabled' : ''} title="Passar para o primeiro lugar">⏫ Primeiro</button>
           <button data-envio-acao="cima" ${n === 0 ? 'disabled' : ''} title="Subir uma posição">⬆</button>
           <button data-envio-acao="baixo" ${n === itens.length - 1 ? 'disabled' : ''} title="Descer uma posição">⬇</button>
-          <button data-envio-acao="trocar-chamada" class="redondo" title="Trocar a chamada (sorteia outra)">🔄</button>
           <button data-envio-acao="editar">✏️ Editar texto</button>
           <button data-envio-acao="agora">🚀 Enviar agora</button>
           <button data-envio-acao="excluir" class="perigo">🗑 Excluir</button>
         </div>
-        <details><summary>Ver mensagem</summary><div class="zap">${zap(i.texto)}</div></details>
+        <details><summary>Ver mensagem <button class="mini" data-envio-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></summary><div class="zap">${zap(i.texto)}</div></details>
       </div>
     </div>`).join('')
     : `<div class="vazio">Nada esperando. Quando o bot achar ofertas boas, elas aparecem aqui antes de ir para o canal.${b.ligado ? '' : ' Clique em "Buscar ofertas agora".'}</div>`;
@@ -1276,6 +1314,7 @@ $('listaEnvio').addEventListener('click', async (ev) => {
     return salvarOrdem(ids);
   }
   if (tipo === 'trocar-chamada') {
+    ev.preventDefault();
     const temEdicao = estado.programadas.find((p) => p.id === id)?.editado;
     if (temEdicao && !(await confirmar({ titulo: 'Trocar a chamada?', texto: 'Você editou o texto desta oferta. A mensagem será montada de novo com outra chamada e a sua edição se perde.', botao: 'Trocar' }))) return;
     botao.disabled = true;

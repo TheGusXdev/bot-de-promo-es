@@ -274,10 +274,11 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
 
     // ---------- Fila do Mercado Livre ----------
     // ---------- Produtos: busca personalizada ----------
-    'POST /api/produtos/buscar': async ({ termo }) => {
+    'POST /api/produtos/buscar': async ({ termo, lojas: escolhidas }) => {
       const busca = String(termo ?? '').trim();
       if (!busca) throw new Error('Digite o que você quer procurar.');
-      const reais = Object.values(LOJAS).filter((l) => !l.soTeste && l.configurada());
+      const reais = Object.values(LOJAS).filter((l) => !l.soTeste && l.configurada()
+        && (!Array.isArray(escolhidas) || escolhidas.includes(l.nome)));
       const lojas = reais.length ? reais : [LOJAS.exemplo];
       const inicio = Date.now();
       const resultados = await Promise.allSettled(lojas.map((l) => testarLoja(l.nome, busca)));
