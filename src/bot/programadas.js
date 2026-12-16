@@ -52,6 +52,16 @@ export class FilaEnvio {
     if (this.itens.length !== antes) this.salvar();
   }
 
+  /** Monta o texto de novo com outra chamada sorteada (botão 🔄). */
+  trocarChamada(id, montar) {
+    const item = this.pegar(id);
+    if (!item) throw new Error('Essa oferta não está mais na fila.');
+    item.texto = montar(item.oferta);
+    item.editado = false;
+    this.salvar();
+    return item.texto;
+  }
+
   editarTexto(id, texto) {
     const item = this.pegar(id);
     if (!item) throw new Error('Essa oferta não está mais na fila.');

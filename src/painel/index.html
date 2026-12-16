@@ -53,6 +53,9 @@
   button.principal { background: var(--verde); border-color: var(--verde); color: #fff; }
   button.principal:hover { filter: brightness(1.08); }
   button.perigo { color: var(--vermelho); }
+  button.redondo { border-radius: 999px; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .submenu button.encerrar { margin-top: 24px; color: var(--vermelho); border-top: 1px solid var(--borda); border-radius: 0; padding-top: 14px; }
+  .rodape-app a { color: var(--suave); }
   button:disabled { opacity: .5; cursor: default; }
   label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
   input[type=text], input[type=number], input[type=password], input[type=tel] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; }
@@ -214,7 +217,6 @@
     <span id="pilulaBot" class="pilula">Bot</span>
     <button id="btnRodar" title="Procura promoções agora, sem esperar o intervalo">🔎 Buscar ofertas agora</button>
     <span id="botoesBot" class="linha"></span>
-    <button id="btnEncerrar" class="perigo" title="Fecha o PromoBotGT">⏻</button>
   </div>
   <nav>
     <button data-aba="inicio" class="ativa">🏠 Início</button>
@@ -308,6 +310,7 @@
         <button data-sub="mensagens">💬 Texto das mensagens</button>
         <button data-sub="automatico">⚙️ Automático</button>
         <button data-sub="logs">📋 Logs</button>
+        <button id="btnEncerrar" class="encerrar" title="Fecha o PromoBotGT">⏻ Encerrar PromoBotGT</button>
       </aside>
       <div>
         <div class="sub" id="sub-lojas">
@@ -539,7 +542,7 @@
   </section>
 
 </main>
-<footer class="rodape-app">PromoBotGT <span id="versaoRodape"></span> · desenvolvido por <b>GT</b></footer>
+<footer class="rodape-app">PromoBotGT <span id="versaoRodape"></span> · desenvolvido por <b>GT</b> · <a href="#" id="linkEncerrar">⏻ Encerrar</a></footer>
 <div id="aviso"></div>
 <div id="modal" class="fundo-modal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
@@ -586,7 +589,7 @@ function abrirAba(destino) {
   window.scrollTo({ top: 0 });
 }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.aba)));
-document.querySelectorAll('.submenu button').forEach((b) => b.addEventListener('click', () => abrirAba(`config/${b.dataset.sub}`)));
+document.querySelectorAll('.submenu button[data-sub]').forEach((b) => b.addEventListener('click', () => abrirAba(`config/${b.dataset.sub}`)));
 document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.ir)));
 abrirAba(location.hash.slice(1) || 'inicio');
 window.addEventListener('hashchange', () => abrirAba(location.hash.slice(1)));
@@ -895,6 +898,7 @@ $('chkDesconectar').addEventListener('change', (e) => {
   const ligar = e.target.checked;
   acao(e.target, () => api('/api/config', { desconectarAoFechar: ligar }), ligar ? 'O WhatsApp vai desconectar ao encerrar.' : 'O WhatsApp fica conectado ao encerrar.');
 });
+$('linkEncerrar').addEventListener('click', (ev) => { ev.preventDefault(); $('btnEncerrar').click(); });
 $('btnEncerrar').addEventListener('click', async () => {
   const marcado = estado?.config.desconectarAoFechar ?? true;
   const ok = await confirmar({
@@ -1122,6 +1126,7 @@ function renderProdutos() {
           <button data-acao="meuzap" title="Abre o seu WhatsApp com a mensagem pronta para você escolher o contato">📲 Meu Zap</button>
           <button data-acao="bot" title="O número do bot manda para a pessoa">🤖 Pelo bot</button>
           <button data-acao="canal">📢 No canal</button>
+          <button data-acao="trocar-chamada" class="redondo" title="Trocar a chamada (sorteia outra)">🔄</button>
           ${urlSegura(o.produto) ? `<a href="${esc(o.produto)}" target="_blank" rel="noopener" >Abrir na loja ↗</a>` : ''}
         </div>
         <div class="envio" hidden>
@@ -1146,6 +1151,18 @@ $('resultadoProdutos').addEventListener('click', async (ev) => {
   const linkMl = card.querySelector('[data-link-ml]')?.value.trim() || '';
   const pedir = (destino, extra = {}) => api('/api/produtos/enviar', { id, destino, link: linkMl, ...extra });
   const acaoBotao = botao.dataset.acao;
+
+  if (acaoBotao === 'trocar-chamada') {
+    botao.disabled = true;
+    try {
+      const { texto } = await api('/api/produtos/trocar-chamada', { id });
+      oferta.texto = texto;
+      card.querySelector('.zap').innerHTML = zap(texto);
+      card.querySelector('details').open = true;
+      aviso(`Nova chamada: ${texto.split('\n')[0].replace(/\*/g, '')}`);
+    } catch (e) { aviso(e.message, true); } finally { botao.disabled = false; }
+    return;
+  }
 
   if (acaoBotao === 'bot') {
     const caixa = card.querySelector('.envio');
@@ -1225,6 +1242,7 @@ function renderEnvio(e) {
           <button data-envio-acao="topo" ${n === 0 ? 'disabled' : ''} title="Passar para o primeiro lugar">⏫ Primeiro</button>
           <button data-envio-acao="cima" ${n === 0 ? 'disabled' : ''} title="Subir uma posição">⬆</button>
           <button data-envio-acao="baixo" ${n === itens.length - 1 ? 'disabled' : ''} title="Descer uma posição">⬇</button>
+          <button data-envio-acao="trocar-chamada" class="redondo" title="Trocar a chamada (sorteia outra)">🔄</button>
           <button data-envio-acao="editar">✏️ Editar texto</button>
           <button data-envio-acao="agora">🚀 Enviar agora</button>
           <button data-envio-acao="excluir" class="perigo">🗑 Excluir</button>
@@ -1256,6 +1274,19 @@ $('listaEnvio').addEventListener('click', async (ev) => {
     ids.splice(pos, 1);
     ids.splice(tipo === 'topo' ? 0 : tipo === 'cima' ? pos - 1 : pos + 1, 0, id);
     return salvarOrdem(ids);
+  }
+  if (tipo === 'trocar-chamada') {
+    const temEdicao = estado.programadas.find((p) => p.id === id)?.editado;
+    if (temEdicao && !(await confirmar({ titulo: 'Trocar a chamada?', texto: 'Você editou o texto desta oferta. A mensagem será montada de novo com outra chamada e a sua edição se perde.', botao: 'Trocar' }))) return;
+    botao.disabled = true;
+    try {
+      const { texto } = await api('/api/programadas/trocar-chamada', { id });
+      envioRenderizado = '';
+      await atualizar();
+      document.querySelector(`[data-envio="${CSS.escape(id)}"] details`)?.setAttribute('open', '');
+      aviso(`Nova chamada: ${texto.split('\n')[0].replace(/\*/g, '')}`);
+    } catch (e) { aviso(e.message, true); botao.disabled = false; }
+    return;
   }
   if (tipo === 'editar') {
     if (item.querySelector('textarea')) return;

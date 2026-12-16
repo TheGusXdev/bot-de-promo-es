@@ -45,7 +45,7 @@ test('mensagem no estilo chamada / ✅ / DE / 🔥POR parcelado / avisos / 🔗 
       '🔥*POR R$\u00a0509,00* em até 8x de R$\u00a063,63 sem juros 🔥', '',
       '⚠ Oferta exclusiva Meli+', '',
       '🔗 https://x',
-      'Loja Oficial do ML',
+      'Mercado Livre',
     ].join('\n'),
   );
 });

@@ -4,7 +4,7 @@ import { config } from '../config.js';
 import { gravarLog } from '../sistema/log.js';
 import { buscarTodasAsOfertas } from '../lojas/index.js';
 import { filtrarOfertas } from './filtro.js';
-import { formatarMensagem } from './mensagem.js';
+import { formatarMensagem, sortearChamada } from './mensagem.js';
 import { HistoricoEnvios } from './historico.js';
 import { gerarSelos } from './selos.js';
 import { FilaAprovacao } from './fila.js';
@@ -148,6 +148,7 @@ export class Bot {
       this.registrarLog(`${ofertas.length} ofertas encontradas, ${escolhidas.length} passaram no filtro.`);
 
       // Ofertas que precisam do seu link de afiliado (Mercado Livre) vão para a fila do painel.
+      for (const o of escolhidas) sortearChamada(o, opcoesMensagem().chamadas);
       const paraFila = escolhidas.filter((o) => o.precisaLinkAfiliado);
       const novasNaFila = paraFila.filter((o) => this.fila.adicionar(o, formatarMensagem(o, opcoesMensagem()))).length;
       if (novasNaFila) this.registrarLog(`🕓 ${novasNaFila} oferta(s) do Mercado Livre na fila esperando seu link de afiliado.`);

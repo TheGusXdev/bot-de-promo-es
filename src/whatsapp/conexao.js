@@ -96,18 +96,47 @@ export class ConexaoWhatsApp extends EventEmitter {
     return this.codigoPareamento;
   }
 
-  /** Desconecta e esquece o número (vai precisar ler o QR de novo). */
-  async sair() {
+  /**
+   * Desconecta e esquece o número (vai precisar ler o QR de novo).
+   * Avisa o WhatsApp de verdade, para o aparelho sumir de "Aparelhos conectados"
+   * no celular: se a conexão não estiver aberta, conecta primeiro (até `espera` ms).
+   */
+  async sair({ espera = 8000 } = {}) {
+    let avisou = false;
+    if (this.temSessaoSalva()) {
+      try {
+        if (!this.sock) await this.iniciar();
+        if (this.estado !== 'conectado') await this.esperarEstado('conectado', espera);
+        this.parando = true;
+        const jid = this.sock?.authState?.creds?.me?.id;
+        if (jid) {
+          // query espera a resposta do WhatsApp (o logout() da biblioteca não espera).
+          await Promise.race([
+            this.sock.query({
+              tag: 'iq',
+              attrs: { to: 's.whatsapp.net', type: 'set', xmlns: 'md' },
+              content: [{ tag: 'remove-companion-device', attrs: { jid, reason: 'user_initiated' } }],
+            }),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('sem resposta')), 4000)),
+          ]);
+          avisou = true;
+        }
+      } catch (e) {
+        gravarLog('whatsapp', `não deu para avisar o celular: ${e.message}`, 'erro');
+      }
+    }
     this.parando = true;
     try {
-      await this.sock?.logout();
+      this.sock?.end?.(undefined);
     } catch {
       /* ignora */
     }
     this.sock = null;
     this.numero = null;
     this.apagarSessao();
+    gravarLog('whatsapp', avisou ? 'desconectado (saiu dos aparelhos conectados do celular)' : 'sessão apagada neste computador');
     this.mudarEstado('desligado');
+    return avisou;
   }
 
   apagarSessao() {
