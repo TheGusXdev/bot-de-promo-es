@@ -121,6 +121,10 @@ export function iniciarJanela(dados) {
     process.stdin.setEncoding('utf8');
     process.stdin.on('data', (tecla) => {
       const t = tecla.toLowerCase();
+      if (info.confirmandoAtualizacao) {
+        if (t === 's' || t === 'n' || tecla === '\u001b') responderAtualizacao(info, desenhar, t === 's' ? 's' : 'n');
+        return;
+      }
       if (info.atualizando) return;
       if (!info.perguntando) {
         if (t === 'q' || tecla === '\u0003') { info.perguntando = true; desenhar(); }
@@ -135,31 +139,62 @@ export function iniciarJanela(dados) {
   }
 }
 
+/** Roda o atualizador com a tela do cmd, sem dar o teclado para ele. */
+function rodarAtualizador(extra, aoTerminar) {
+  const script = path.resolve('scripts', 'atualizar.js');
+  const filho = spawn(process.execPath, [script], {
+    // O teclado fica com esta janela: no Windows, dividir o teclado com outro
+    // programa fazia a resposta (S) se perder.
+    stdio: ['ignore', 'inherit', 'inherit'],
+    env: { ...process.env, ABRIR_NAVEGADOR: 'true', ...extra },
+  });
+  filho.on('error', () => aoTerminar(1));
+  filho.on('exit', (codigo) => aoTerminar(codigo));
+}
+
+/** Volta para a tela de status depois de procurar/instalar atualização. */
+function voltarParaStatus(info, desenhar, espera = 1500) {
+  info.confirmandoAtualizacao = false;
+  clearTimeout(info.tempoResposta);
+  setTimeout(() => {
+    info.atualizando = false;
+    process.stdout.write('\x1b[2J');
+    desenhar();
+  }, espera);
+}
+
 /**
- * Tecla U: roda o atualizador aqui mesmo (ele pergunta S/N). Se atualizou,
- * fecha mantendo o WhatsApp conectado e o iniciar.bat reabre na versão nova.
+ * Tecla U: procura atualização aqui mesmo. Se tiver, mostra o que mudou e
+ * pergunta S/N. Sim: instala, fecha mantendo o WhatsApp conectado e o
+ * iniciar.bat reabre na versão nova (o painel aberto recarrega sozinho).
  */
 function procurarAtualizacao(info, desenhar) {
   info.atualizando = true;
-  process.stdin.setRawMode(false);
-  process.stdin.pause();
-  process.stdout.write('\x1b[2J\x1b[H\x1b[?25h');
-  const script = path.resolve('scripts', 'atualizar.js');
-  const filho = spawn(process.execPath, [script], {
-    stdio: 'inherit',
-    env: { ...process.env, ABRIR_NAVEGADOR: 'true', ATUALIZACAO_MANUAL: '1' },
+  process.stdout.write('\x1b[2J\x1b[H');
+  rodarAtualizador({ ATUALIZACAO_SO_VERIFICAR: '1' }, (codigo) => {
+    if (codigo !== 11) return voltarParaStatus(info, desenhar, 2500);
+    info.confirmandoAtualizacao = true;
+    process.stdout.write(`  Instalar a atualização agora? ${pinta('negrito', '[S]')} Sim  ${pinta('negrito', '[N]')} Não\n`);
+    // Sem resposta em 60 s: não atualiza.
+    info.tempoResposta = setTimeout(() => responderAtualizacao(info, desenhar, 'n'), 60000);
   });
-  filho.on('exit', (codigo) => {
-    if (codigo === 10) {
-      process.stdout.write('\n  Reabrindo o PromoBotGT na versão nova...\n');
-      return encerrar({ desconectar: false, motivo: 'atualização', codigo: 3 });
-    }
-    setTimeout(() => {
-      info.atualizando = false;
-      process.stdin.setRawMode(true);
-      process.stdin.resume();
-      process.stdout.write('\x1b[2J');
-      desenhar();
-    }, 1500);
-  });
+}
+
+function responderAtualizacao(info, desenhar, t) {
+  if (!info.confirmandoAtualizacao) return;
+  if (t === 's') {
+    info.confirmandoAtualizacao = false;
+    clearTimeout(info.tempoResposta);
+    process.stdout.write(`  ${pinta('ciano', '●')} Instalando...\n`);
+    rodarAtualizador({ ATUALIZACAO_INSTALAR: '1' }, (codigo) => {
+      if (codigo === 10) {
+        process.stdout.write('\n  Reabrindo o PromoBotGT na versão nova...\n');
+        return encerrar({ desconectar: false, motivo: 'atualização', codigo: 3 });
+      }
+      voltarParaStatus(info, desenhar, 3000);
+    });
+    return;
+  }
+  process.stdout.write(`  ${pinta('ciano', '●')} Atualização adiada. Mantendo a versão atual.\n`);
+  voltarParaStatus(info, desenhar);
 }

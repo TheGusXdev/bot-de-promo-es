@@ -88,28 +88,62 @@ function perguntar(texto, { segundos = 60, padrao = false } = {}) {
 }
 
 /** Mostra o que mudou e pergunta se quer atualizar. */
-async function querAtualizar(modo, novidades) {
-  if (modo === 'sempre') return true;
-  if (process.env.ABRIR_NAVEGADOR === 'false' || !process.stdin.isTTY) {
-    tela.aviso('Tem versão nova. Abra o iniciar.bat para atualizar.');
-    return false;
-  }
+function mostrarNovidades(novidades) {
   console.log('');
   console.log(`  ${cor('1', 'Atualização disponível')}`);
   console.log(`  ${cor('2', 'Alterações nesta versão:')}`);
   for (const n of novidades.slice(0, 8)) console.log(`    ${cor('2', '-')} ${n}`);
   if (novidades.length > 8) console.log(`    ${cor('2', `- e outras ${novidades.length - 8} alterações`)}`);
   console.log('');
+}
+
+async function querAtualizar(modo, novidades) {
+  // Tecla U no PromoBotGT aberto: só mostra o que mudou e avisa (código 11).
+  // Quem pergunta S/N é a própria janela, que já está lendo o teclado.
+  if (process.env.ATUALIZACAO_SO_VERIFICAR) {
+    mostrarNovidades(novidades);
+    process.exitCode = 11;
+    return false;
+  }
+  if (modo === 'sempre') return true;
+  if (process.env.ABRIR_NAVEGADOR === 'false' || !process.stdin.isTTY) {
+    tela.aviso('Tem versão nova. Abra o iniciar.bat para atualizar.');
+    return false;
+  }
+  mostrarNovidades(novidades);
   const sim = await perguntar(`  Instalar a atualização agora? ${cor('1', '[S]')} Sim  ${cor('1', '[N]')} Não: `, { padrao: false });
   if (!sim) tela.passo('Atualização adiada. Mantendo a versão atual.');
   return sim;
 }
 
+const semNumero = (t) => t.replace(/ \(#\d+\)$/, '');
+const desfazer = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+/** Últimos commits pelo feed público (github.com/.../commits/main.atom), do mais novo ao mais velho. */
+async function lerFeed(repo) {
+  const resp = await fetch(`https://github.com/${repo}/commits/main.atom`, {
+    headers: { 'User-Agent': 'promobotgt', Accept: 'application/atom+xml' },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!resp.ok) return null;
+  const xml = await resp.text();
+  return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => {
+    const sha = e.match(/Commit\/([0-9a-f]{40})/)?.[1];
+    // O <title> vem cortado com "…"; o título inteiro é a 1ª linha do <content>.
+    const conteudo = desfazer(desfazer(e.match(/<content[^>]*>([\s\S]*?)<\/content>/)?.[1] ?? '')).replace(/<[^>]+>/g, '');
+    const titulo = conteudo.trim().split('\n')[0].trim() || desfazer(e.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '').trim();
+    return { sha, titulo: semNumero(titulo) };
+  }).filter((c) => c.sha);
+}
+
 async function main() {
-  tela.cabecalho();
+  if (!process.env.ATUALIZACAO_INSTALAR) tela.cabecalho();
   const env = lerEnv();
-  // Tecla U no PromoBotGT aberto: sempre procura e pergunta.
-  const modo = process.env.ATUALIZACAO_MANUAL ? 'perguntar' : String(env.ATUALIZACAO_AUTOMATICA ?? '').trim().toLowerCase();
+  // Tecla U no PromoBotGT aberto: sempre procura (mesmo com "nunca") e a janela pergunta.
+  // Depois do "S" na janela, roda de novo com ATUALIZACAO_INSTALAR para instalar direto.
+  const modo = process.env.ATUALIZACAO_INSTALAR ? 'sempre'
+    : process.env.ATUALIZACAO_SO_VERIFICAR || process.env.ATUALIZACAO_MANUAL ? 'perguntar'
+    : String(env.ATUALIZACAO_AUTOMATICA ?? '').trim().toLowerCase();
   if (['false', 'nunca', 'nao', 'não'].includes(modo)) return tela.ok('Atualização desligada (ATUALIZACAO_AUTOMATICA=nunca)');
   tela.passo('Procurando atualizações...');
   const sempre = modo === 'sempre' ? 'sempre' : 'perguntar'; // "true" (antigo) também pergunta
@@ -136,19 +170,6 @@ async function main() {
 
   // Nome atual do repositório e, se ainda não existir, o nome antigo (o GitHub redireciona).
   const candidatos = env.BOT_REPOSITORIO ? [env.BOT_REPOSITORIO] : ['TheGusXdev/promobotgt', 'TheGusXdev/promozap'];
-  let repo, resp;
-  for (repo of candidatos) {
-    resp = await fetch(`https://api.github.com/repos/${repo}/commits/main`, {
-      headers: cabecalhos,
-      signal: AbortSignal.timeout(10000),
-    });
-    if (resp.ok) break;
-  }
-  if (!resp.ok) {
-    tela.aviso(`Não deu para procurar atualizações agora (HTTP ${resp.status}). Abrindo a versão atual.`);
-    return;
-  }
-  const { sha, commit } = await resp.json();
 
   const arquivoVersao = path.join(RAIZ, 'data', 'versao.json');
   let atual = {};
@@ -157,31 +178,68 @@ async function main() {
   } catch {
     /* primeira vez */
   }
-  if (atual.sha === sha) return tela.ok('Você já está na versão mais nova');
 
-  // O que mudou desde a sua versão (títulos dos commits).
-  let novidades = [(commit?.message?.split('\n')[0] ?? sha.slice(0, 7)).replace(/ \(#\d+\)$/, '')];
-  if (atual.sha) {
-    try {
-      const cmp = await fetch(`https://api.github.com/repos/${repo}/compare/${atual.sha}...${sha}`, {
+  // 1º caminho: o feed de commits do site do GitHub (sem o limite de 60 consultas
+  // por hora da API). 2º: a API, se o feed falhar (ou com GITHUB_TOKEN).
+  let repo, sha, novidades;
+  if (!env.GITHUB_TOKEN) {
+    for (repo of candidatos) {
+      const feed = await lerFeed(repo).catch(() => null);
+      if (!feed?.length) continue;
+      sha = feed[0].sha;
+      const ate = feed.findIndex((c) => c.sha === atual.sha);
+      novidades = (ate >= 0 ? feed.slice(0, ate) : feed).map((c) => c.titulo);
+      break;
+    }
+  }
+  if (!sha) {
+    let resp;
+    for (repo of candidatos) {
+      resp = await fetch(`https://api.github.com/repos/${repo}/commits/main`, {
         headers: cabecalhos,
         signal: AbortSignal.timeout(10000),
       });
-      if (cmp.ok) {
-        const lista = ((await cmp.json()).commits ?? []).map((c) => c.commit.message.split('\n')[0].replace(/ \(#\d+\)$/, '')).reverse();
-        if (lista.length) novidades = lista;
+      if (resp.ok) break;
+    }
+    if (!resp.ok) {
+      const restante = resp.headers.get('x-ratelimit-remaining');
+      const volta = Number(resp.headers.get('x-ratelimit-reset')) * 1000;
+      if (restante === '0' && volta) {
+        const minutos = Math.max(1, Math.ceil((volta - Date.now()) / 60000));
+        tela.aviso(`O GitHub limitou as consultas por agora. Tente de novo em ${minutos} min.`);
+      } else {
+        tela.aviso(`Não deu para procurar atualizações agora (HTTP ${resp.status}). Mantendo a versão atual.`);
       }
-    } catch {
-      /* sem lista: mostra só a última */
+      return;
+    }
+    const dados = await resp.json();
+    sha = dados.sha;
+    novidades = [semNumero(dados.commit?.message?.split('\n')[0] ?? sha.slice(0, 7))];
+    if (atual.sha && atual.sha !== sha) {
+      try {
+        const cmp = await fetch(`https://api.github.com/repos/${repo}/compare/${atual.sha}...${sha}`, {
+          headers: cabecalhos,
+          signal: AbortSignal.timeout(10000),
+        });
+        if (cmp.ok) {
+          const lista = ((await cmp.json()).commits ?? []).map((c) => semNumero(c.commit.message.split('\n')[0])).reverse();
+          if (lista.length) novidades = lista;
+        }
+      } catch {
+        /* sem lista: mostra só a última */
+      }
     }
   }
+  if (atual.sha === sha) return tela.ok('Você já está na versão mais nova');
+  if (!novidades.length) novidades = [sha.slice(0, 7)];
   if (!(await querAtualizar(sempre, novidades))) return;
 
   tela.passo('Baixando a versão nova...');
-  const tar = await fetch(`https://api.github.com/repos/${repo}/tarball/${sha}`, {
-    headers: cabecalhos,
-    signal: AbortSignal.timeout(120000),
-  });
+  // Download pelo codeload (também sem o limite da API); com token, pela API.
+  const tar = await fetch(
+    env.GITHUB_TOKEN ? `https://api.github.com/repos/${repo}/tarball/${sha}` : `https://codeload.github.com/${repo}/tar.gz/${sha}`,
+    { headers: cabecalhos, signal: AbortSignal.timeout(120000) },
+  );
   if (!tar.ok) throw new Error(`download falhou (HTTP ${tar.status})`);
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bot-promo-'));
@@ -224,5 +282,5 @@ async function main() {
 
 main().catch((erro) => {
   // Nunca impede o bot de abrir: se falhar, segue com a versão atual.
-  tela.aviso(`Não deu para atualizar agora (${erro.message}). Abrindo a versão atual.`);
+  tela.aviso(`Não deu para atualizar agora (${erro.message}). Mantendo a versão atual.`);
 });
