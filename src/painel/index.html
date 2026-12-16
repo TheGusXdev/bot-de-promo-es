@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PromoZap · Painel</title>
+<title>PromoBotGT · Painel</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <style>
   :root {
@@ -19,6 +19,8 @@
   .marca { margin-right: auto; display: flex; align-items: baseline; gap: 10px; }
   .marca h1 { font-size: 20px; margin: 0; letter-spacing: -.3px; }
   .marca h1 span { color: var(--verde); }
+  .marca h1 .gt { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 5px; background: var(--texto); color: #fff; font-size: 14px; vertical-align: 2px; letter-spacing: .5px; }
+  .rodape-app { text-align: center; color: var(--suave); font-size: 12.5px; padding: 18px 0 26px; }
   .marca small { color: var(--suave); font-size: 13px; }
   nav { display: flex; gap: 4px; margin-top: 10px; }
   nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--suave); }
@@ -201,10 +203,10 @@
 </style>
 </head>
 <body>
-<div id="offline">O PromoZap está fechado. Abra o <b>iniciar.bat</b> (ou ./iniciar.sh) de novo para usar o painel.</div>
+<div id="offline">O PromoBotGT está fechado. Abra o <b>iniciar.bat</b> (ou ./iniciar.sh) de novo para usar o painel.</div>
 <header>
   <div class="topo">
-    <div class="marca"><h1>⚡ Promo<span>Zap</span></h1><small>promoções no seu Canal do WhatsApp</small></div>
+    <div class="marca"><h1>⚡ Promo<span>Bot</span><b class="gt">GT</b></h1><small>promoções no seu Canal do WhatsApp</small></div>
     <label class="interruptor" title="Desligado = modo teste (nada vai para o WhatsApp). Ligado = modo produção (posta no canal).">
       <input type="checkbox" id="chkProducao"><span class="trilho"></span><span id="textoModo">Modo teste</span>
     </label>
@@ -495,12 +497,12 @@
           <li>Reconecta o WhatsApp se a conexão cair</li>
           <li>Coloca selos automáticos (frete grátis, FULL, menor preço, loja oficial...)</li>
           <li>Não repete a mesma oferta e alterna entre lojas e categorias</li>
-          <li>Atualiza o PromoZap sozinho toda vez que você abre <span id="versao" class="dica"></span></li>
+          <li>Atualiza o PromoBotGT sozinho toda vez que você abre <span id="versao" class="dica"></span></li>
         </ul>
       </div>
       <div class="card">
         <h2>💾 Meu arquivo de configuração</h2>
-        <p class="dica" style="margin-top:0">Tudo o que você salva aqui no painel (chaves das lojas, canal, filtros, chamadas) fica guardado sozinho no arquivo <b>promozap.conf</b>, na sua pasta de usuário. Quando você abre o PromoZap, ele lê esse arquivo e já vem tudo preenchido, mesmo se baixar o PromoZap de novo. Não precisa fazer nada. <b>Ele tem senhas: não compartilhe.</b></p>
+        <p class="dica" style="margin-top:0">Tudo o que você salva aqui no painel (chaves das lojas, canal, filtros, chamadas) fica guardado sozinho no arquivo <b>promobotgt.conf</b>, na sua pasta de usuário. Quando você abre o PromoBotGT, ele lê esse arquivo e já vem tudo preenchido, mesmo se baixar o PromoBotGT de novo. Não precisa fazer nada. <b>Ele tem senhas: não compartilhe.</b></p>
         <p id="statusConf" class="dica"></p>
         <div class="linha">
           <button id="btnMostrarConf">Mostrar o arquivo</button>
@@ -530,6 +532,7 @@
   </section>
 
 </main>
+<footer class="rodape-app">PromoBotGT <span id="versaoRodape"></span> · desenvolvido por <b>GT</b></footer>
 <div id="aviso"></div>
 <div id="modal" class="fundo-modal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
@@ -779,6 +782,7 @@ function render(e) {
     : ini.ligado ? 'Ativado: o bot liga sozinho quando o computador ligar.' : 'O bot liga sozinho (minimizado) quando o computador ligar.';
   $('versao').textContent = e.automacao.versao ? `(versão ${e.automacao.versao.sha})` : '';
   renderConf(e.conf);
+  $('versaoRodape').textContent = e.automacao.versao ? `(${e.automacao.versao.sha})` : '';
 
   if (!formsCarregados) { preencherForms(c); formsCarregados = true; }
   iniciarEditor();
@@ -935,7 +939,7 @@ async function salvarEVerificar(loja, botao) {
     if (loja === 'exemplo') return aviso('Salvo!');
     const info = (await api('/api/estado')).lojas[loja];
     if (!info.configurada) {
-      caixa.innerHTML = '<div class="status erro">💾 Salvo, mas faltam chaves. Preencha todos os campos para o PromoZap conferir se funciona.</div>';
+      caixa.innerHTML = '<div class="status erro">💾 Salvo, mas faltam chaves. Preencha todos os campos para o PromoBotGT conferir se funciona.</div>';
       return;
     }
     caixa.innerHTML = '<div class="vazio">💾 Salvo. Conferindo se as chaves funcionam...</div>';
@@ -1499,7 +1503,7 @@ $('marcadoresChamada').addEventListener('click', async (ev) => {
 $('btnPadrao').addEventListener('click', async () => {
   const ok = await confirmar({
     titulo: 'Voltar às chamadas padrão?',
-    texto: 'Suas chamadas personalizadas serão trocadas pela lista padrão do PromoZap.',
+    texto: 'Suas chamadas personalizadas serão trocadas pela lista padrão do PromoBotGT.',
     botao: 'Voltar ao padrão', perigo: true,
   });
   if (!ok) return;

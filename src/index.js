@@ -20,13 +20,19 @@ async function main() {
   }
 
   migrarConfig();
+  try {
+    const { migrarAtalhoAntigo } = await import('./sistema/inicializacao.js');
+    migrarAtalhoAntigo();
+  } catch (e) {
+    gravarLog('sistema', `Atalho do Windows: ${e.message}`, 'erro');
+  }
   const { confPessoal, salvarConf } = await import('./sistema/conf-pessoal.js');
-  if (confPessoal.aplicados.length) gravarLog('sistema', `promozap.conf: preencheu ${confPessoal.aplicados.join(', ')}`);
-  // Garante que o promozap.conf existe e está em dia com o que já foi configurado.
+  if (confPessoal.aplicados.length) gravarLog('sistema', `promobotgt.conf: preencheu ${confPessoal.aplicados.join(', ')}`);
+  // Garante que o promobotgt.conf existe e está em dia com o que já foi configurado.
   try {
     salvarConf();
   } catch (e) {
-    gravarLog('sistema', `Não deu para salvar o promozap.conf: ${e.message}`, 'erro');
+    gravarLog('sistema', `Não deu para salvar o promobotgt.conf: ${e.message}`, 'erro');
   }
   const { ConexaoWhatsApp } = await import('./whatsapp/conexao.js');
   const { iniciarPainel } = await import('./painel/servidor.js');
@@ -74,6 +80,6 @@ function silenciarConsole() {
 
 main().catch((erro) => {
   gravarLog('sistema', `erro fatal: ${erro.message}`, 'erro');
-  process.stderr.write(`\n  ❌ O PromoZap parou: ${erro.message}\n`);
+  process.stderr.write(`\n  ❌ O PromoBotGT parou: ${erro.message}\n`);
   process.exit(1);
 });

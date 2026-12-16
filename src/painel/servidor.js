@@ -356,10 +356,10 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       bot.registrarLog('🧪 Modo teste: nada será enviado ao WhatsApp.');
     },
 
-    // ---------- Arquivo pessoal (promozap.conf) ----------
+    // ---------- Arquivo pessoal (promobotgt.conf) ----------
     'POST /api/conf/mostrar': async () => {
       const alvo = caminhosDoConf().filter((a) => fs.existsSync(a)).pop();
-      if (!alvo) throw new Error('O promozap.conf é criado na primeira vez que você salvar algo no painel.');
+      if (!alvo) throw new Error('O promobotgt.conf é criado na primeira vez que você salvar algo no painel.');
       const comando = process.platform === 'win32' ? `explorer /select,"${alvo}"`
         : process.platform === 'darwin' ? `open -R "${alvo}"` : `xdg-open "${path.dirname(alvo)}"`;
       exec(comando, () => {});

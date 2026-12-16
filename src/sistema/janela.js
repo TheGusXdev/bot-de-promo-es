@@ -62,7 +62,7 @@ function montarTela({ bot, whatsapp, url, versao, inicio }) {
 
   return [
     '',
-    `  ${pinta('verde', '⚡')} ${pinta('negrito', 'PromoZap')}  ${pinta('fraco', `v${versao}`)}`,
+    `  ${pinta('verde', '⚡')} ${pinta('negrito', 'PromoBotGT')}  ${pinta('fraco', `v${versao} · desenvolvido por GT`)}`,
     `  ${linha}`,
     `  ${rotulo('Painel')}${pinta('ciano', url)}`,
     `  ${rotulo('Bot')}${bolinha(corBot)} ${nomeBot}`,
@@ -74,7 +74,7 @@ function montarTela({ bot, whatsapp, url, versao, inicio }) {
     pinta('fraco', `  Aberto desde ${hora(inicio)} · atualizado ${hora(Date.now())}`),
     '',
     pinta('fraco', '  Para usar, abra o painel no navegador.'),
-    pinta('fraco', '  Feche esta janela para desligar o PromoZap.'),
+    pinta('fraco', '  Feche esta janela para desligar o PromoBotGT.'),
     '',
   ].map((l) => `${l}\x1b[K`).join('\n');
 }
@@ -84,10 +84,10 @@ export function iniciarJanela(dados) {
   const info = { ...dados, inicio: Date.now() };
   // Sem terminal de verdade (ex.: rodando em segundo plano): só uma linha simples.
   if (!process.stdout.isTTY) {
-    process.stdout.write(`PromoZap aberto em ${info.url}\n`);
+    process.stdout.write(`PromoBotGT aberto em ${info.url}\n`);
     return;
   }
-  if (process.platform === 'win32') process.stdout.write('\x1b]0;PromoZap\x07'); // título da janela
+  if (process.platform === 'win32') process.stdout.write('\x1b]0;PromoBotGT\x07'); // título da janela
   const desenhar = () => {
     try {
       // Volta ao topo e redesenha por cima (sem piscar a tela).

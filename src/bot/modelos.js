@@ -5,10 +5,10 @@ import { config } from '../config.js';
 import { LINHAS_PADRAO } from './mensagem.js';
 
 /**
- * Modelos de mensagem: o "Padrão do PromoZap" (fixo, não dá para apagar)
+ * Modelos de mensagem: o "Padrão do PromoBotGT" (fixo, não dá para apagar)
  * e os seus, salvos em data/modelos.json. Um deles fica "em uso".
  */
-const PADRAO = { id: 'padrao', nome: 'Padrão do PromoZap', linhas: LINHAS_PADRAO, padrao: true };
+const PADRAO = { id: 'padrao', nome: 'Padrão do PromoBotGT', linhas: LINHAS_PADRAO, padrao: true };
 const MAX_LINHAS = 40;
 
 export class Modelos {
