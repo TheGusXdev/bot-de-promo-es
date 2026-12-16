@@ -455,7 +455,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
   return new Promise((resolve, reject) => {
     servidor.once('error', (erro) => {
       if (erro.code === 'EADDRINUSE') {
-        reject(new Error(`A porta ${porta} já está em uso. O bot já está aberto em outra janela? Ou mude PAINEL_PORTA no .env.`));
+        reject(Object.assign(new Error(`A porta ${porta} está sendo usada por outro programa. Mude PAINEL_PORTA no .env (ex.: PAINEL_PORTA=3001).`), { code: 'EADDRINUSE' }));
       } else reject(erro);
     });
     servidor.listen(porta, '127.0.0.1', () => resolve(servidor));

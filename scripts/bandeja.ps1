@@ -181,6 +181,7 @@ $script:relogio.add_Tick({
     if ($script:parando) { return }               # parado por nos (atualizacao/encerrar)
     if ($codigo -eq 3) { Iniciar-Bot $false; return }   # pediu para reabrir
     if ($codigo -eq 0) { Fechar; return }          # encerrado pelo painel
+    if ($codigo -eq 4) { Fechar; return }          # ja estava aberto em outra janela: so abriu o painel
     $script:relogio.Stop()
     $r = Perguntar "O PromoBotGT parou por causa de um erro.`n`nQuer abrir o arquivo com os detalhes?" 'YesNo' 'Error'
     if ($r -eq 'Yes') { Start-Process notepad.exe $arquivoLog }

@@ -40,8 +40,20 @@ async function main() {
   const whatsapp = new ConexaoWhatsApp();
   const bot = new Bot({ whatsapp });
 
-  await iniciarPainel({ bot, whatsapp, porta: config.painelPorta });
   const url = `http://localhost:${config.painelPorta}`;
+  try {
+    await iniciarPainel({ bot, whatsapp, porta: config.painelPorta });
+  } catch (erro) {
+    // Já tem um PromoBotGT aberto nesta porta? Então só abre o painel dele.
+    if (erro.code === 'EADDRINUSE' && (await promobotgtAberto(url))) {
+      gravarLog('sistema', 'Já estava aberto: abrindo o painel da outra janela.');
+      process.stdout.write('\n  O PromoBotGT já está aberto. Abrindo o painel...\n');
+      if (process.env.ABRIR_NAVEGADOR !== 'false') abrirNavegador(url);
+      setTimeout(() => process.exit(4), 1500); // 4 = já estava aberto
+      return;
+    }
+    throw erro;
+  }
   // Endereço do painel para o ícone da bandeja do Windows (Abrir painel / Encerrar).
   try {
     fs.mkdirSync('data', { recursive: true });
@@ -84,6 +96,17 @@ function silenciarConsole() {
     console[metodo] = (...partes) =>
       gravarLog('sistema', partes.map((p) => (p instanceof Error ? p.message : typeof p === 'string' ? p : inspect(p, { depth: 1 }))).join(' '),
         metodo === 'error' ? 'erro' : 'info');
+  }
+}
+
+/** Responde como PromoBotGT nesse endereço? (outra janela/ícone já aberto) */
+async function promobotgtAberto(url) {
+  try {
+    const resp = await fetch(`${url}/api/estado`, { signal: AbortSignal.timeout(3000) });
+    const estado = await resp.json();
+    return Boolean(estado?.servidor?.instancia || estado?.bot);
+  } catch {
+    return false;
   }
 }
 
