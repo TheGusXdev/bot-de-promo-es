@@ -25,6 +25,8 @@ pause
 exit /b 1
 
 :projeto_ok
+REM Instalado pelo comando do PowerShell: usa o Node.js proprio (pasta node ao lado).
+if exist "..\node\node.exe" set "PATH=%~dp0..\node;%PATH%"
 REM ---------- Node.js ----------
 call :checar_node
 if "%NODE_OK%"=="1" goto node_ok

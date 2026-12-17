@@ -11,5 +11,4 @@ data/*.json
 data/logs/
 launcher/*.syso
 data/*.png
-/PromoBotGT.exe
 /PromoBotGT-Windows.zip
