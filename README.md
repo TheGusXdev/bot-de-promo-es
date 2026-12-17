@@ -82,6 +82,7 @@ Ideias para as próximas versões: [ROADMAP.md](ROADMAP.md).
 
 - **O painel não abriu**: abra `http://localhost:3000` no navegador.
 - **"A porta 3000 já está em uso"**: o PromoBotGT já está aberto (veja o ícone perto do relógio; ele pode estar na setinha ^ dos ícones escondidos).
+- **Dei dois cliques no .exe e nada aconteceu**: o Windows pode ter barrado. Se aparecer "O Windows protegeu o computador", clique em **Mais informações › Executar assim mesmo**. Se o antivírus apagou o arquivo, libere o PromoBotGT.exe nele. Se der erro ao abrir, o .exe mostra o motivo; os detalhes ficam em `PromoBotGT-arquivos\app\data\abrir.log`.
 - **O ícone sumiu de repente**: o PromoBotGT parou. Abra o `PromoBotGT.exe` de novo; os detalhes do erro ficam em `PromoBotGT-arquivos\app\data\bandeja.log`.
 - **WhatsApp desconectado**: clique em **Conectar WhatsApp** e leia o QR de novo.
 - **Não posta no canal**: confira se o modo teste está desligado e se o número é dono ou admin do canal.
