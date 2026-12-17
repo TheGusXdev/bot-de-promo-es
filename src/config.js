@@ -87,6 +87,8 @@ export const config = {
   canalFiltro: json(process.env.CANAL_FILTRO, {}),
   // Outros destinos: [{ tipo: 'whatsapp'|'telegram', id, nome, temas, palavras, lojas, descontoMinimo, ativo }]
   destinos: json(process.env.DESTINOS, []),
+  // Números extras do WhatsApp: [{ id, nome }] (a sessão de cada um fica em auth-<id>)
+  numeros: json(process.env.NUMEROS, []),
   // Telegram: token do seu bot (do @BotFather)
   telegramToken: process.env.TELEGRAM_TOKEN?.trim() || '',
   // Marca na foto (opcional): selo com sua logo e seu @ num canto da foto
@@ -151,6 +153,7 @@ const CAMPOS = {
   horarioFim: ['HORARIO_FIM', 'hora'],
   canalFiltro: ['CANAL_FILTRO', 'json'],
   destinos: ['DESTINOS', 'json'],
+  numeros: ['NUMEROS', 'json'],
   telegramToken: ['TELEGRAM_TOKEN', 'texto'],
   marcaAtiva: ['MARCA_ATIVA', 'booleano'],
   marcaTexto: ['MARCA_TEXTO', 'texto'],

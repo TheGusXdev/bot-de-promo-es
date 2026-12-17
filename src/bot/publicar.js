@@ -6,6 +6,14 @@ import { gravarLog } from '../sistema/log.js';
 import { fotoComMarca } from './marca.js';
 import { enviarTelegram } from './telegram.js';
 import { combinaComDestino } from './temas.js';
+import { numeros, PRINCIPAL } from '../whatsapp/numeros.js';
+
+/** A conexão do WhatsApp que posta neste destino (o número escolhido para ele). */
+function conexaoDo(destino, whatsapp) {
+  if (!destino.numero || destino.numero === PRINCIPAL) return whatsapp ?? numeros.principal;
+  return numeros.conexao(destino.numero);
+}
+const pronto = (destino, whatsapp) => destino.tipo === 'telegram' || conexaoDo(destino, whatsapp)?.estado === 'conectado';
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,7 +31,7 @@ export function destinos() {
     if (d.tipo === 'whatsapp' && d.id === config.canalJid) continue;
     if (d.tipo === 'telegram' && !config.telegramToken) continue;
     if (!['whatsapp', 'telegram'].includes(d.tipo)) continue;
-    lista.push({ tipo: d.tipo, id: d.id, nome: d.nome || d.id, filtro: d, marca: d.marca !== false });
+    lista.push({ tipo: d.tipo, id: d.id, nome: d.nome || d.id, filtro: d, marca: d.marca !== false, numero: d.tipo === 'whatsapp' ? d.numero || PRINCIPAL : undefined });
   }
   return lista;
 }
@@ -36,7 +44,7 @@ export function destinosDaOferta(oferta, lista = destinos()) {
 /** O que impede de postar agora (null = pode). */
 export function problemaParaPostar(whatsapp, lista = destinos()) {
   if (!lista.length) return 'nenhum canal escolhido';
-  if (lista.every((d) => d.tipo === 'whatsapp') && whatsapp?.estado !== 'conectado') return 'WhatsApp não está conectado';
+  if (!lista.some((d) => pronto(d, whatsapp))) return 'WhatsApp não está conectado';
   return null;
 }
 
@@ -58,15 +66,17 @@ export async function publicar(whatsapp, texto, imagem, { oferta, lista } = {}) 
   }
   const enviados = [];
   const erros = [];
-  let ultimoWhats = false;
+  const usados = new Set(); // números que já postaram agora (cada um espera entre um destino e outro)
   for (const d of alvos) {
     const foto = d.marca ? comMarca : imagem;
     try {
       if (d.tipo === 'whatsapp') {
-        if (whatsapp?.estado !== 'conectado') throw new Error('WhatsApp não está conectado.');
-        if (ultimoWhats) await esperar(2000 + Math.random() * 3000);
-        await whatsapp.enviarParaCanal(d.id, texto, foto);
-        ultimoWhats = true;
+        const conexao = conexaoDo(d, whatsapp);
+        if (!conexao) throw new Error('o número escolhido para este destino foi removido.');
+        if (conexao.estado !== 'conectado') throw new Error(`${numeros.nome(d.numero)} não está conectado.`);
+        if (usados.has(conexao)) await esperar(2000 + Math.random() * 3000);
+        await conexao.enviarParaCanal(d.id, texto, foto);
+        usados.add(conexao);
       } else {
         await enviarTelegram(d.id, texto, foto);
       }
