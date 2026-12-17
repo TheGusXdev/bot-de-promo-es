@@ -35,7 +35,7 @@ class Numeros {
   }
 
   nome(id) {
-    if (!id || id === PRINCIPAL) return 'Número principal';
+    if (!id || id === PRINCIPAL) return config.numeroPrincipalNome || 'Número principal';
     return this.extras.get(id)?.nome ?? 'número removido';
   }
 
@@ -51,6 +51,16 @@ class Numeros {
     this.salvar();
     gravarLog('whatsapp', `número extra adicionado: ${limpo}`);
     return id;
+  }
+
+  renomear(id, nome) {
+    const limpo = String(nome ?? '').replace(/[\r\n]/g, ' ').trim().slice(0, 40);
+    if (!limpo) throw new Error('Escreva um nome.');
+    if (!id || id === PRINCIPAL) return atualizarConfig({ numeroPrincipalNome: limpo });
+    const n = this.extras.get(id);
+    if (!n) throw new Error('Número não encontrado.');
+    n.nome = limpo;
+    this.salvar();
   }
 
   async remover(id) {

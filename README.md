@@ -58,7 +58,7 @@ O painel guia você em 4 passos:
 
 1. **Número do WhatsApp**: clique em **Conectar WhatsApp** e leia o QR Code com o celular do bot.
 2. **Canal**: cole o link do seu canal e envie uma mensagem de teste.
-3. **Lojas**: em **Configurações › Lojas e afiliados**, cole suas chaves da Shopee, do AliExpress ou do Mercado Livre e clique em **Salvar** (ele já confere se as chaves funcionam).
+3. **Lojas**: em **Configurações › Configurar lojas**, cole suas chaves da Shopee, do AliExpress ou do Mercado Livre e clique em **Salvar** (ele já confere se as chaves funcionam).
 4. **Modo teste**: o PromoBotGT começa em modo teste (nada vai para o canal). Quando estiver tudo ✅, desligue a chave **Modo teste** no topo e confirme.
 
 Deixe o computador ligado e o PromoBotGT aberto (o ícone perto do relógio). Ele busca e publica sozinho.
@@ -67,11 +67,11 @@ Deixe o computador ligado e o PromoBotGT aberto (o ícone perto do relógio). El
 
 ### Extras (opcionais)
 
-- **Horário de postar** (Configurações › Busca e filtros): ex.: só das 08:00 às 23:00. Fora dele a fila espera.
-- **Onde postar** (Configurações › Onde postar): poste em mais canais e grupos do WhatsApp e no Telegram. Cada destino pode receber só alguns temas (ex.: um canal só de Informática, outro só de Roupas). Sem tema, recebe de tudo.
-- **Vários números** (Configurações › Onde postar): conecte até 5 números extras, cada um com o próprio QR Code, e escolha por qual número cada canal ou grupo recebe. Os envios ficam divididos. Mais números não evitam bloqueio: poste com calma em cada um.
+- **Horário de postar** (Configurações › Gerenciamento de posts): ex.: só das 08:00 às 23:00. Fora dele a fila espera.
+- **Gerenciar canais** (Configurações › Gerenciar canais): poste em mais canais e grupos do WhatsApp e no Telegram. Cada destino pode receber só alguns temas (ex.: um canal só de Informática, outro só de Roupas). Sem tema, recebe de tudo.
+- **Vários números** (Configurações › Gerenciar números): conecte até 5 números extras, cada um com o próprio QR Code e um nome, e escolha por qual número cada canal ou grupo recebe. Os envios ficam divididos. Mais números não evitam bloqueio: poste com calma em cada um.
 - **Telegram**: crie um bot no [@BotFather](https://t.me/BotFather), cole o token em Onde postar, coloque o bot como administrador do canal e adicione o @ do canal.
-- **Marca na foto** (Configurações › Marca na foto): ligue a chave, envie a sua logo e escreva o seu @. O bot coloca um selo num canto da foto de cada oferta. A logo fica salva (também na sua pasta de usuário, como `promobotgt-logo.png`).
+- **Marca na foto** (Configurações › Gerenciamento de posts): ligue a chave, envie a sua logo e escreva o seu @. O bot coloca um selo num canto da foto de cada oferta. A logo fica salva (também na sua pasta de usuário, como `promobotgt-logo.png`).
 
 > ⚠️ Use um **número de WhatsApp só para o bot**. O PromoBotGT se conecta como o WhatsApp Web, e o WhatsApp pode bloquear números que enviam mensagens demais.
 
@@ -81,7 +81,7 @@ Tudo o que você salva no painel (chaves da Shopee, AliExpress e Mercado Livre, 
 
 - Funciona para qualquer pessoa: cada um tem o seu próprio arquivo, no próprio computador.
 - Não se perde ao atualizar nem ao baixar o PromoBotGT de novo.
-- Para levar para outro computador, copie o seu promobotgt.conf para a pasta de usuário de lá (o botão **Configurações › Automático › Mostrar o arquivo** mostra onde ele está).
+- Para levar para outro computador, copie o seu promobotgt.conf para a pasta de usuário de lá (o botão **Configurações › Inicialização › Mostrar o arquivo** mostra onde ele está).
 - O [promobotgt.conf.example](promobotgt.conf.example) mostra os campos, caso queira preencher à mão.
 
 > 🔒 O promobotgt.conf tem as suas senhas: ele nunca vai para o GitHub e você não deve compartilhar com ninguém.

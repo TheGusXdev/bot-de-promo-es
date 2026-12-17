@@ -89,6 +89,7 @@ export const config = {
   destinos: json(process.env.DESTINOS, []),
   // Números extras do WhatsApp: [{ id, nome }] (a sessão de cada um fica em auth-<id>)
   numeros: json(process.env.NUMEROS, []),
+  numeroPrincipalNome: process.env.NUMERO_PRINCIPAL_NOME?.trim() || '',
   // Telegram: token do seu bot (do @BotFather)
   telegramToken: process.env.TELEGRAM_TOKEN?.trim() || '',
   // Marca na foto (opcional): selo com sua logo e seu @ num canto da foto
@@ -154,6 +155,7 @@ const CAMPOS = {
   canalFiltro: ['CANAL_FILTRO', 'json'],
   destinos: ['DESTINOS', 'json'],
   numeros: ['NUMEROS', 'json'],
+  numeroPrincipalNome: ['NUMERO_PRINCIPAL_NOME', 'texto'],
   telegramToken: ['TELEGRAM_TOKEN', 'texto'],
   marcaAtiva: ['MARCA_ATIVA', 'booleano'],
   marcaTexto: ['MARCA_TEXTO', 'texto'],
@@ -262,6 +264,7 @@ export function configPublica() {
     canalFiltro: config.canalFiltro,
     destinos: config.destinos,
     telegramSalvo: Boolean(config.telegramToken),
+    numeroPrincipalNome: config.numeroPrincipalNome,
     marcaAtiva: config.marcaAtiva,
     marcaTexto: config.marcaTexto,
     marcaPosicao: config.marcaPosicao,

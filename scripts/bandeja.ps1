@@ -128,6 +128,7 @@ function Faltam-Dependencias {
 function Instalar-Dependencias {
   $script:icone.Text = 'PromoBotGT - preparando os arquivos...'
   Rodar-Escondido $env:ComSpec '/d /c npm install --omit=dev --omit=optional --no-fund --no-audit --loglevel=error --silent' | Out-Null
+  $script:icone.Text = 'PromoBotGT'
 }
 
 # ---------- Atualizacao ----------
@@ -186,6 +187,46 @@ else { $script:icone.Icon = [System.Drawing.SystemIcons]::Application }
 $script:icone.Text = 'PromoBotGT'
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
+# Status no topo do menu: bolinha verde (ok), amarela (esperando) ou vermelha (parado)
+function Bolinha($cor) {
+  $bmp = New-Object System.Drawing.Bitmap 16, 16
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $pincel = New-Object System.Drawing.SolidBrush $cor
+  $g.FillEllipse($pincel, 3, 3, 10, 10)
+  $pincel.Dispose(); $g.Dispose()
+  return $bmp
+}
+$script:bolinhas = @{
+  verde = Bolinha ([System.Drawing.Color]::FromArgb(18, 160, 80))
+  amarela = Bolinha ([System.Drawing.Color]::FromArgb(230, 160, 20))
+  vermelha = Bolinha ([System.Drawing.Color]::FromArgb(210, 50, 50))
+}
+$itemStatusBot = $menu.Items.Add('Bot: verificando...')
+$itemStatusWa = $menu.Items.Add('WhatsApp: verificando...')
+$itemStatusBot.Image = $script:bolinhas.amarela
+$itemStatusWa.Image = $script:bolinhas.amarela
+$itemStatusBot.add_Click({ Start-Process (Endereco-Painel) })
+$itemStatusWa.add_Click({ Start-Process (Endereco-Painel) })
+$menu.Items.Add('-') | Out-Null
+function Mostrar-Status($estado) {
+  if (-not $estado) {
+    $itemStatusBot.Text = 'Bot: parado'; $itemStatusBot.Image = $script:bolinhas.vermelha
+    $itemStatusWa.Text = 'WhatsApp: sem conexão'; $itemStatusWa.Image = $script:bolinhas.vermelha
+    return
+  }
+  $b = $estado.bot.estado
+  $itemStatusBot.Text = 'Bot: ' + @{ ligado = 'ligado'; pausado = 'pausado'; desligado = 'desligado' }[$b]
+  $itemStatusBot.Image = $script:bolinhas[$(if ($b -eq 'ligado') { 'verde' } elseif ($b -eq 'pausado') { 'amarela' } else { 'vermelha' })]
+  $w = $estado.whatsapp.estado
+  $itemStatusWa.Text = 'WhatsApp: ' + @{ conectado = 'conectado'; conectando = 'conectando'; aguardando_leitura = 'esperando o QR Code'; desligado = 'desconectado' }[$w]
+  $itemStatusWa.Image = $script:bolinhas[$(if ($w -eq 'conectado') { 'verde' } elseif ($w -eq 'desligado') { 'vermelha' } else { 'amarela' })]
+}
+$menu.add_Opening({
+  $e = $null
+  try { $e = Invoke-RestMethod -Uri ((Endereco-Painel) + '/api/estado') -TimeoutSec 1 } catch {}
+  Mostrar-Status $e
+})
 $itemAbrir = $menu.Items.Add('Abrir painel')
 $itemAbrir.Font = New-Object System.Drawing.Font($itemAbrir.Font, [System.Drawing.FontStyle]::Bold)
 $itemAtualizar = $menu.Items.Add('Procurar atualizações')
@@ -231,16 +272,12 @@ $script:relogio.add_Tick({
     Fechar
     return
   }
-  # A cada 15 s: atualiza a dica do icone e avisa se o WhatsApp cair.
+  # A cada 15 s: atualiza o status do menu e avisa se o WhatsApp cair.
   $script:contagem++
   if ($script:contagem % 15 -ne 0 -or -not $script:bot) { return }
   try {
     $estado = Invoke-RestMethod -Uri ((Endereco-Painel) + '/api/estado') -TimeoutSec 3
-    $nomesBot = @{ ligado = 'ligado'; pausado = 'pausado'; desligado = 'desligado' }
-    $nomesWa = @{ conectado = 'conectado'; conectando = 'conectando'; aguardando_leitura = 'esperando o QR Code'; desligado = 'desconectado' }
-    $dica = "PromoBotGT`nBot " + $nomesBot[$estado.bot.estado] + ' · WhatsApp ' + $nomesWa[$estado.whatsapp.estado]
-    if ($dica.Length -gt 63) { $dica = $dica.Substring(0, 63) }
-    $script:icone.Text = $dica
+    Mostrar-Status $estado   # o status fica no menu (botão direito); ao passar o mouse, só o nome
     if ($script:ultimoWhats -eq 'conectado' -and $estado.whatsapp.estado -eq 'desligado') {
       Avisar 'O WhatsApp desconectou. Clique aqui para abrir o painel e conectar de novo.' 'Warning'
     }
