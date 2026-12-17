@@ -12,11 +12,13 @@ package main
 
 import (
 	_ "embed"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -99,11 +101,51 @@ func main() {
 	}
 	cmd.Dir = pasta
 	cmd.Env = env
+	if pronto {
+		acompanhar(cmd, filepath.Join(pasta, "data", "abrir.log"), "Não deu para abrir o PromoBotGT.")
+		return
+	}
 	if err := cmd.Start(); err != nil {
 		aviso("Não deu para abrir o PromoBotGT:\n\n" + err.Error() + "\n\nTente abrir o iniciar.bat.")
 		return
 	}
 	cmd.Process.Release()
+}
+
+// acompanhar abre o PowerShell escondido guardando os erros num arquivo. Se ele
+// fechar com erro logo no começo, mostra o erro (em vez de não acontecer nada).
+// Se continuar aberto (o normal), o .exe sai e ele segue rodando sozinho.
+func acompanhar(cmd *exec.Cmd, arquivoLog, titulo string) {
+	os.MkdirAll(filepath.Dir(arquivoLog), 0o755)
+	log, err := os.Create(arquivoLog)
+	if err == nil {
+		fmt.Fprintf(log, "PromoBotGT.exe %s\n%s\n\n", time.Now().Format("02/01/2006 15:04:05"), strings.Join(cmd.Args, " "))
+		cmd.Stdout = log
+		cmd.Stderr = log
+		defer log.Close()
+	}
+	if err := cmd.Start(); err != nil {
+		aviso(titulo + "\n\n" + err.Error() + "\n\nSe o antivírus bloqueou, libere o PromoBotGT.exe e tente de novo.")
+		return
+	}
+	fim := make(chan error, 1)
+	go func() { fim <- cmd.Wait() }()
+	select {
+	case err := <-fim:
+		if err == nil {
+			return // fechou sem erro (ex.: já estava aberto e só abriu o painel)
+		}
+		detalhes := ""
+		if b, e := os.ReadFile(arquivoLog); e == nil {
+			detalhes = string(b)
+			if len(detalhes) > 1200 {
+				detalhes = "..." + detalhes[len(detalhes)-1200:]
+			}
+		}
+		aviso(titulo + "\n\n" + err.Error() + "\n\n" + detalhes + "\n\nOs detalhes ficam em:\n" + arquivoLog)
+	case <-time.After(25 * time.Second):
+		// Rodando normalmente: deixa seguir.
+	}
 }
 
 func ehPastaDoBot(p string) bool {
@@ -126,9 +168,5 @@ func prepararPortatil(exe, base string) {
 		"-File", filepath.Join(tmp, "preparar.ps1"), "-Destino", base, "-Exe", exe)
 	cmd.Dir = tmp
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: criarSemJanela}
-	if err := cmd.Start(); err != nil {
-		aviso("Não deu para preparar o PromoBotGT:\n\n" + err.Error())
-		return
-	}
-	cmd.Process.Release()
+	acompanhar(cmd, filepath.Join(os.TempDir(), "PromoBotGT-preparar.log"), "Não deu para preparar o PromoBotGT.")
 }
