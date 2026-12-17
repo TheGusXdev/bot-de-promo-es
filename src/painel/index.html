@@ -149,6 +149,8 @@
   .config { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
   @media (max-width: 800px) { .config { grid-template-columns: 1fr; } .submenu { flex-direction: row; flex-wrap: wrap; position: static; } }
   .submenu { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 120px; }
+  .submenu .grupo-menu { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--suave); padding: 12px 12px 2px; }
+  .submenu .grupo-menu:first-child { padding-top: 0; }
   .submenu button { text-align: left; border: 0; background: none; padding: 10px 12px; color: var(--suave); }
   .submenu button:hover { background: var(--cinza-claro); color: var(--texto); }
   .submenu button.ativa { background: var(--card); color: var(--texto); box-shadow: inset 3px 0 0 var(--verde), 0 0 0 1px var(--borda); }
@@ -355,12 +357,15 @@
   <section class="aba larga" id="aba-config">
     <div class="config">
       <aside class="submenu">
-        <button data-sub="lojas">🛍️ Lojas e afiliados</button>
+        <div class="grupo-menu">Onde postar</div>
+        <button data-sub="destinos">📣 Gerenciar canais</button>
+        <button data-sub="numeros">📱 Gerenciar números</button>
+        <button data-sub="posts">🗓️ Gerenciamento de posts</button>
+        <div class="grupo-menu">Configurações</div>
+        <button data-sub="lojas">🛍️ Configurar lojas</button>
         <button data-sub="busca">🔎 Busca e filtros</button>
-        <button data-sub="destinos">📣 Onde postar</button>
-        <button data-sub="marca">🏷️ Marca na foto</button>
-        <button data-sub="mensagens">💬 Texto das mensagens</button>
-        <button data-sub="automatico">⚙️ Automático</button>
+        <button data-sub="mensagens">💬 Mensagens e textos</button>
+        <button data-sub="automatico">⚙️ Inicialização</button>
         <button data-sub="logs">📋 Logs</button>
         <button id="btnEncerrar" class="encerrar" title="Fecha o PromoBotGT">⏻ Encerrar PromoBotGT</button>
       </aside>
@@ -474,41 +479,14 @@
             <div><label for="cfgPreco">Preço máximo (0 = sem limite)</label><input type="number" id="cfgPreco" min="0"></div>
             <div><label for="cfgIntervalo">Buscar a cada (minutos)</label><input type="number" id="cfgIntervalo" min="5"></div>
             <div><label for="cfgMax">Máximo de ofertas novas por busca (0 = sem limite)</label><input type="number" id="cfgMax" min="0"></div>
-            <div><label for="cfgEsperaMin">Intervalo entre posts: mínimo (minutos)</label><input type="number" id="cfgEsperaMin" min="0.5" step="0.5"></div>
-            <div><label for="cfgEsperaMax">Intervalo entre posts: máximo (minutos)</label><input type="number" id="cfgEsperaMax" min="0.5" step="0.5"></div>
-            <div><label for="cfgRepetir">Não repetir a mesma oferta por (horas)</label><input type="number" id="cfgRepetir" min="1"></div>
           </div>
           <div class="linha" style="margin-top:16px"><button type="submit" class="principal">Salvar</button></div>
         </form>
       </div>
-      <div class="card" style="margin-top:16px">
-        <h2>🌙 Horário de postar</h2>
-        <div class="linha" style="justify-content:space-between">
-          <div><b>Postar só em um horário</b><div class="dica" style="margin:2px 0 0">Fora dele o bot não busca nem posta: a fila espera e continua no horário seguinte. O botão "Enviar agora" funciona a qualquer hora.</div></div>
-          <label class="chave" title="Ligar ou desligar">
-            <input type="checkbox" id="chkHorario"><span class="trilho"></span><span id="textoChaveHorario">OFF</span>
-          </label>
-        </div>
-        <div id="camposHorario">
-          <div class="grade2" style="max-width:420px">
-            <div><label for="cfgHorarioInicio">Das</label><input type="time" id="cfgHorarioInicio"></div>
-            <div><label for="cfgHorarioFim">Até</label><input type="time" id="cfgHorarioFim"></div>
-          </div>
-          <p class="dica" id="statusHorario"></p>
-          <div class="linha"><button class="principal" id="btnSalvarHorario">Salvar horário</button></div>
-        </div>
-      </div>
         </div>
         <div class="sub" id="sub-destinos">
-      <div class="card" style="margin-bottom:16px">
-        <h2>📱 Números do WhatsApp</h2>
-        <p class="dica" style="margin-top:0">Conecte mais números para dividir os envios: cada destino posta pelo número que você escolher (em "Escolher temas e filtros"). Cada número lê o próprio QR Code. O número principal é o do Início.</p>
-        <div id="listaNumeros"></div>
-        <div class="linha" style="margin-top:12px"><button id="btnAddNumero">＋ Adicionar número</button></div>
-        <p class="dica">⚠️ Mais números não evitam bloqueio: o WhatsApp pode bloquear números que mandam muitas mensagens parecidas. Use números só para o bot, poste com calma em cada um e coloque cada número como admin dos canais e grupos dele.</p>
-      </div>
       <div class="card">
-        <h2>📣 Onde postar</h2>
+        <h2>📣 Gerenciar canais</h2>
         <p class="dica" style="margin-top:0">Poste em mais de um canal ou grupo do WhatsApp, e no Telegram. Cada destino pode receber <b>só os temas que você escolher</b> (ex.: um canal só de Informática, outro só de Roupas). Sem tema marcado, o destino recebe de tudo. O bot também passa a buscar ofertas dos temas escolhidos.</p>
         <div id="listaDestinos"></div>
         <div class="linha" style="margin-top:14px;gap:6px">
@@ -536,7 +514,36 @@
         <p class="dica" id="statusTelegram"></p>
       </div>
         </div>
-        <div class="sub" id="sub-marca">
+        <div class="sub" id="sub-posts">
+      <div class="card">
+        <h2>⏱️ Ritmo dos posts</h2>
+        <form id="formRitmo">
+          <div class="grade2">
+            <div><label for="cfgEsperaMin">Intervalo entre posts: mínimo (minutos)</label><input type="number" id="cfgEsperaMin" min="0.5" step="0.5"></div>
+            <div><label for="cfgEsperaMax">Intervalo entre posts: máximo (minutos)</label><input type="number" id="cfgEsperaMax" min="0.5" step="0.5"></div>
+            <div><label for="cfgRepetir">Não repetir a mesma oferta por (horas)</label><input type="number" id="cfgRepetir" min="1"></div>
+          </div>
+          <div class="linha" style="margin-top:16px"><button type="submit" class="principal">Salvar</button></div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>🌙 Horário de postar</h2>
+        <div class="linha" style="justify-content:space-between">
+          <div><b>Postar só em um horário</b><div class="dica" style="margin:2px 0 0">Fora dele o bot não busca nem posta: a fila espera e continua no horário seguinte. O botão "Enviar agora" funciona a qualquer hora.</div></div>
+          <label class="chave" title="Ligar ou desligar">
+            <input type="checkbox" id="chkHorario"><span class="trilho"></span><span id="textoChaveHorario">OFF</span>
+          </label>
+        </div>
+        <div id="camposHorario">
+          <div class="grade2" style="max-width:420px">
+            <div><label for="cfgHorarioInicio">Das</label><input type="time" id="cfgHorarioInicio"></div>
+            <div><label for="cfgHorarioFim">Até</label><input type="time" id="cfgHorarioFim"></div>
+          </div>
+          <p class="dica" id="statusHorario"></p>
+          <div class="linha"><button class="principal" id="btnSalvarHorario">Salvar horário</button></div>
+        </div>
+      </div>
+      <div style="margin-top:16px"></div>
       <div class="card">
         <h2>🏷️ Marca na foto</h2>
         <div class="linha" style="justify-content:space-between">
@@ -576,6 +583,15 @@
             </div>
           </div>
         </div>
+      </div>
+        </div>
+        <div class="sub" id="sub-numeros">
+      <div class="card">
+        <h2>📱 Números do WhatsApp</h2>
+        <p class="dica" style="margin-top:0">Conecte mais números para dividir os envios: cada destino posta pelo número que você escolher (em "Escolher temas e filtros"). Cada número lê o próprio QR Code. O número principal é o do Início.</p>
+        <div id="listaNumeros"></div>
+        <div class="linha" style="margin-top:12px"><button id="btnAddNumero">＋ Adicionar número</button></div>
+        <p class="dica">⚠️ Mais números não evitam bloqueio: o WhatsApp pode bloquear números que mandam muitas mensagens parecidas. Use números só para o bot, poste com calma em cada um e coloque cada número como admin dos canais e grupos dele.</p>
       </div>
         </div>
         <div class="sub" id="sub-mensagens">
@@ -636,7 +652,7 @@
         </div>
         <div class="sub" id="sub-automatico">
       <div class="card">
-        <h2>⚙️ Automático</h2>
+        <h2>⚙️ Inicialização</h2>
         <div class="linha" style="justify-content:space-between">
           <div><b>Abrir junto com o Windows</b><div class="dica" style="margin:2px 0 0" id="textoInicializacao"></div></div>
           <label class="chave" title="Ligar ou desligar">
@@ -727,6 +743,7 @@ function abrirAba(destino) {
   let [nome, sub] = String(destino).split('/');
   // nomes antigos
   if (['lojas', 'mensagens'].includes(nome)) { sub = nome; nome = 'config'; }
+  sub = { marca: 'posts' }[sub] || sub;
   if (!document.getElementById(`aba-${nome}`)) nome = 'inicio';
   if (nome === 'config' && document.getElementById(`sub-${sub}`)) subAtual = sub;
   document.querySelectorAll('nav button[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === nome));
@@ -1108,6 +1125,11 @@ $('formBusca').addEventListener('submit', (ev) => {
     precoMaximo: $('cfgPreco').value,
     intervaloMinutos: $('cfgIntervalo').value,
     maxPorRodada: $('cfgMax').value,
+  }), 'Salvo!');
+});
+$('formRitmo').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  acao(ev.submitter, () => api('/api/config', {
     esperaMinMinutos: $('cfgEsperaMin').value,
     esperaMaxMinutos: $('cfgEsperaMax').value,
     naoRepetirHoras: $('cfgRepetir').value,
@@ -1963,10 +1985,10 @@ function atualizarPrevia() {
   }, 300);
 }
 
-async function pedirNome(titulo, valor = '') {
+async function pedirNome(titulo, valor = '', { rotulo = 'Nome do modelo', exemplo = 'Ex.: Meu modelo com emojis' } = {}) {
   const ok = await confirmar({
     titulo,
-    html: `<label for="modalNome">Nome do modelo</label><input type="text" id="modalNome" maxlength="60" value="${esc(valor)}" placeholder="Ex.: Meu modelo com emojis">`,
+    html: `<label for="modalNome">${esc(rotulo)}</label><input type="text" id="modalNome" maxlength="60" value="${esc(valor)}" placeholder="${esc(exemplo)}" style="width:100%">`,
     botao: 'Salvar',
   });
   return ok ? $('modalNome').value.trim() : null;
@@ -2068,11 +2090,12 @@ function renderDestinos() {
       <div class="cab">
         <span class="pilula">${iconeDestino(d)}</span>
         <span class="nome">${esc(d.nome)}${d.principal ? ' <span class="dica">(principal)</span>' : ''}</span>
+        <button data-acao="renomear" title="Dar um nome para não se perder">✏️ Nome</button>
         ${d.principal ? '' : `<label class="chave" title="Ligar ou desligar este destino"><input type="checkbox" data-campo="ativo" ${d.ativo !== false ? 'checked' : ''}><span class="trilho"></span></label>`}
         <button data-acao="testar" title="Manda uma mensagem de teste só para este destino">Enviar teste</button>
         ${d.principal ? '' : '<button data-acao="remover" class="perigo" title="Tirar da lista">🗑</button>'}
       </div>
-      <div class="dica" style="margin:6px 0 0">Recebe: <b>${esc(resumo)}</b>${d.tipo === 'whatsapp' && (estado.numeros || []).length ? ` · posta pelo <b>${esc(d.principal || !d.numero || d.numero === 'principal' ? 'Número principal' : (estado.numeros.find((n) => n.id === d.numero)?.nome || 'número removido'))}</b>` : ''}</div>
+      <div class="dica" style="margin:6px 0 0">Recebe: <b>${esc(resumo)}</b>${d.tipo === 'whatsapp' && (estado.numeros || []).length ? ` · posta pelo <b>${esc(d.principal || !d.numero || d.numero === 'principal' ? (estado.config.numeroPrincipalNome || 'Número principal') : (estado.numeros.find((n) => n.id === d.numero)?.nome || 'número removido'))}</b>` : ''}</div>
       ${d.tipo === 'telegram' && !estado.config.telegramSalvo ? '<div class="dica" style="margin:4px 0 0;color:var(--vermelho)">Salve o token do bot do Telegram (embaixo) para este destino funcionar.</div>' : ''}
       <details ${d.aberto ? 'open' : ''} data-acao="abrir"><summary>Escolher temas e filtros</summary>
         <div class="chips">${temas.map((t) => `<label class="chip escolha"><input type="checkbox" data-tema="${esc(t.chave)}" ${d.temas.includes(t.chave) ? 'checked' : ''}> ${esc(t.nome)}</label>`).join('')}</div>
@@ -2122,6 +2145,13 @@ $('listaDestinos').addEventListener('click', async (ev) => {
   if (!botao || !box) return;
   const i = Number(box.dataset.i);
   const d = destinosEdit[i];
+  if (botao.dataset.acao === 'renomear') {
+    const nome = await pedirNome('Nome do destino', d.nome, { rotulo: 'Nome para você reconhecer', exemplo: 'Ex.: Canal de Informática' });
+    if (!nome) return;
+    d.nome = nome;
+    await salvarDestinos(botao);
+    return;
+  }
   if (botao.dataset.acao === 'remover') {
     const ok = await confirmar({ titulo: 'Tirar este destino?', texto: `"${d.nome}" não vai mais receber ofertas.`, botao: 'Tirar', perigo: true });
     if (!ok) return;
@@ -2146,7 +2176,7 @@ async function salvarDestinos(botao) {
   const principal = destinosEdit.find((d) => d.principal);
   const limpar = ({ aberto, principal: _p, ...d }) => d;
   const corpo = { destinos: destinosEdit.filter((d) => !d.principal).map(limpar) };
-  if (principal) corpo.canalFiltro = limpar(principal);
+  if (principal) { corpo.canalFiltro = limpar(principal); corpo.canalNome = principal.nome; }
   await acao(botao, () => api('/api/destinos/salvar', corpo), 'Destinos salvos!');
   carregarDestinos(estado.config);
 }
@@ -2414,12 +2444,12 @@ document.querySelectorAll('input[name=marcaPosicao]').forEach((el) => el.addEven
 let numerosRenderizados = '';
 function opcoesNumero(selecionado, soConectados = false) {
   const principal = estado?.whatsapp;
-  const lista = [{ id: 'principal', nome: 'Número principal', estado: principal?.estado, numero: principal?.numero }, ...(estado?.numeros || [])];
+  const lista = [{ id: 'principal', nome: estado?.config.numeroPrincipalNome || 'Número principal', estado: principal?.estado, numero: principal?.numero }, ...(estado?.numeros || [])];
   return lista.filter((n) => !soConectados || n.estado === 'conectado')
     .map((n) => `<option value="${esc(n.id)}" ${n.id === (selecionado || 'principal') ? 'selected' : ''}>${esc(n.nome)}${n.numero ? ` (+${esc(n.numero)})` : ''}${n.estado === 'conectado' ? '' : ' · desconectado'}</option>`).join('');
 }
 function renderNumeros(e) {
-  const chave = JSON.stringify([e.whatsapp.estado, e.whatsapp.numero, e.numeros]);
+  const chave = JSON.stringify([e.whatsapp.estado, e.whatsapp.numero, e.numeros, e.config.numeroPrincipalNome]);
   if (chave === numerosRenderizados) return;
   numerosRenderizados = chave;
   const digitados = Object.fromEntries([...document.querySelectorAll('[data-num-tel]')].map((el) => [el.dataset.numTel, el.value]));
@@ -2428,7 +2458,7 @@ function renderNumeros(e) {
     const [texto, cor] = { conectado: ['Conectado', 'verde'], aguardando_leitura: ['Esperando o QR Code', 'amarelo'], conectando: ['Conectando...', 'amarelo'] }[estadoN] || ['Desconectado', 'vermelho'];
     return `<span class="pilula ${cor}">${texto}</span>`;
   };
-  let html = `<div class="destino"><div class="cab"><span class="nome">Número principal${w.numero ? ` <span class="dica">+${esc(w.numero)}</span>` : ''}</span>${pilula(w.estado)}<button data-ir-inicio>Ver no Início</button></div></div>`;
+  let html = `<div class="destino" data-num-id="principal"><div class="cab"><span class="nome">${esc(e.config.numeroPrincipalNome || 'Número principal')} <span class="dica">(principal)</span>${w.numero ? ` <span class="dica">+${esc(w.numero)}</span>` : ''}</span>${pilula(w.estado)}<button data-num="renomear">✏️ Nome</button><button data-ir-inicio>Ver no Início</button></div></div>`;
   html += (e.numeros || []).map((n) => {
     let corpo = n.erro ? `<p class="dica" style="color:var(--vermelho)">${esc(n.erro)}</p>` : '';
     if (n.estado === 'aguardando_leitura') {
@@ -2439,7 +2469,7 @@ function renderNumeros(e) {
     }
     const botoes = n.estado === 'conectado' ? '<button data-num="sair" class="perigo">Desconectar</button>'
       : n.estado === 'desligado' ? '<button data-num="conectar" class="principal">Conectar</button>' : '';
-    return `<div class="destino" data-num-id="${esc(n.id)}"><div class="cab"><span class="nome">${esc(n.nome)}${n.numero ? ` <span class="dica">+${esc(n.numero)}</span>` : ''}</span>${pilula(n.estado)}${botoes}<button data-num="remover" class="perigo" title="Tirar este número">🗑</button></div>${corpo}</div>`;
+    return `<div class="destino" data-num-id="${esc(n.id)}"><div class="cab"><span class="nome">${esc(n.nome)}${n.numero ? ` <span class="dica">+${esc(n.numero)}</span>` : ''}</span>${pilula(n.estado)}${botoes}<button data-num="renomear">✏️ Nome</button><button data-num="remover" class="perigo" title="Tirar este número">🗑</button></div>${corpo}</div>`;
   }).join('');
   $('listaNumeros').innerHTML = html;
   for (const [id, v] of Object.entries(digitados)) { const el = document.querySelector(`[data-num-tel="${CSS.escape(id)}"]`); if (el) el.value = v; }
@@ -2450,8 +2480,13 @@ $('listaNumeros').addEventListener('click', async (ev) => {
   const box = ev.target.closest('[data-num-id]');
   if (!botao || !box) return;
   const id = box.dataset.numId;
-  const nome = estado.numeros.find((n) => n.id === id)?.nome || 'este número';
+  const nome = id === 'principal' ? (estado.config.numeroPrincipalNome || 'Número principal') : estado.numeros.find((n) => n.id === id)?.nome || 'este número';
   const tipo = botao.dataset.num;
+  if (tipo === 'renomear') {
+    const novo = await pedirNome('Nome do número', nome, { rotulo: 'Nome para você reconhecer', exemplo: 'Ex.: Número das roupas' });
+    if (novo) await acao(botao, () => api('/api/numeros/renomear', { id, nome: novo }), 'Nome salvo!');
+    return;
+  }
   if (tipo === 'conectar') return acao(botao, () => api('/api/numeros/conectar', { id }));
   if (tipo === 'codigo') return acao(botao, () => api('/api/numeros/codigo', { id, numero: box.querySelector('[data-num-tel]').value }));
   if (tipo === 'sair') {

@@ -445,8 +445,12 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     },
 
     // ---------- Onde postar: destinos, temas e Telegram ----------
-    'POST /api/destinos/salvar': async ({ canalFiltro, destinos }) => {
+    'POST /api/destinos/salvar': async ({ canalFiltro, destinos, canalNome }) => {
       const novos = {};
+      if (canalNome !== undefined && config.canalJid) {
+        const nome = String(canalNome).replace(/[\r\n]/g, ' ').trim().slice(0, 80);
+        if (nome) novos.canalNome = nome;
+      }
       if (canalFiltro !== undefined) novos.canalFiltro = limparFiltro(canalFiltro);
       if (destinos !== undefined) {
         if (!Array.isArray(destinos) || destinos.length > 50) throw new Error('Lista de destinos inválida.');
@@ -486,6 +490,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       if (!c) throw new Error('Número não encontrado.');
       return { codigo: await c.pedirCodigo(numero) };
     },
+    'POST /api/numeros/renomear': async ({ id, nome }) => numeros.renomear(id, nome),
     'POST /api/numeros/sair': async ({ id }) => {
       const c = numeros.extras.get(id)?.conexao;
       if (!c) throw new Error('Número não encontrado.');
