@@ -1,5 +1,7 @@
 # PromoBotGT.exe
 
+> ⚠️ O .exe não é mais distribuído: sem assinatura digital, o Chrome e o Windows Defender barram ele como vírus. No Windows, o PromoBotGT é baixado pelo `scripts/baixar.ps1` (comando no README), que usa o mesmo `preparar.ps1` daqui. O código fica guardado para quando houver um certificado de assinatura.
+
 Código do `PromoBotGT.exe`, o PromoBotGT **portátil** para Windows. É um arquivo só, que abre sem janela preta.
 
 - **Sozinho em qualquer pasta:** na primeira vez, abre a janela do `preparar.ps1` (que vai dentro do .exe). Ela baixa a versão mais nova do PromoBotGT e um Node.js próprio para `PromoBotGT-arquivos\{app,node}`, ao lado do .exe, e traz o WhatsApp e as configurações de uma pasta antiga, se achar uma. Depois disso, ele só abre.

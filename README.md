@@ -8,23 +8,22 @@ O PromoBotGT é **portátil**: não instala nada no computador. Ele baixa o que 
 
 ### 🪟 Windows
 
-**[👉 Baixar o PromoBotGT (Windows, .zip)](https://github.com/TheGusXdev/promobotgt/raw/main/PromoBotGT-Windows.zip)**
+1. Aperte a tecla **Windows**, digite **PowerShell** e aperte **Enter**.
+2. Cole este comando e aperte **Enter**:
 
-1. Abra o .zip, arraste o **PromoBotGT.exe** para uma pasta que você vai manter (ex.: Documentos) e dê dois cliques.
+   ```powershell
+   irm https://raw.githubusercontent.com/TheGusXdev/promobotgt/main/scripts/baixar.ps1 | iex
+   ```
 
-> 🛡️ O PromoBotGT ainda não tem assinatura digital (ela é paga), então o navegador e o Windows podem desconfiar dele por ser novo:
-> - **Chrome bloqueou o download**: abra os downloads (Ctrl+J) e clique em **Manter** (ou em ⋮ › **Fazer o download do arquivo não verificado**). O .zip costuma ser menos barrado que o .exe solto.
-> - **"O Windows protegeu o computador"**: clique em **Mais informações › Executar assim mesmo**. Só aparece na primeira vez.
->
-> Também dá para baixar o [.exe direto](https://github.com/TheGusXdev/promobotgt/raw/main/PromoBotGT.exe).
-
-2. Na primeira vez ele baixa tudo sozinho para a pasta **PromoBotGT-arquivos**, ao lado dele. Depois abre o **painel no navegador**.
-3. Ele fica no **ícone ⚡ perto do relógio** (sem janela preta). Clique com o botão direito no ícone para:
+3. Abre uma janela que baixa tudo sozinha (o PromoBotGT e um Node.js só dele) para a pasta **PromoBotGT**, dentro da sua pasta de usuário. No fim, abre o **painel no navegador**.
+4. Ele fica no **ícone ⚡ perto do relógio** (sem janela preta). Clique com o botão direito no ícone para:
    - **Abrir painel** (ou dê dois cliques no ícone)
    - **Procurar atualizações**: mostra o que mudou e pergunta se você quer instalar
    - **Encerrar**: pergunta se quer desconectar o WhatsApp ou manter conectado
 
-Para abrir outro dia, é o mesmo **PromoBotGT.exe**. Já usava o PromoBotGT numa pasta (ZIP)? Na primeira vez, o .exe traz o seu WhatsApp conectado e as suas configurações sozinho.
+Para abrir outro dia, use o atalho **PromoBotGT** na Área de Trabalho (ou no menu Iniciar). Já usava o PromoBotGT numa pasta (ZIP)? Na primeira vez, ele traz o seu WhatsApp conectado e as suas configurações sozinho.
+
+> 🛡️ Por que um comando e não um .exe? Um .exe novo e sem assinatura digital (que é paga) é barrado pelo Chrome e pelo Windows Defender como "vírus", mesmo sem ser. Pelo comando, nada é barrado e nada é instalado no Windows: para remover, apague a pasta PromoBotGT e o atalho.
 
 ### 🍎 Mac
 
@@ -89,8 +88,7 @@ Ideias para as próximas versões: [ROADMAP.md](ROADMAP.md).
 
 - **O painel não abriu**: abra `http://localhost:3000` no navegador.
 - **"A porta 3000 já está em uso"**: o PromoBotGT já está aberto (veja o ícone perto do relógio; ele pode estar na setinha ^ dos ícones escondidos).
-- **Dei dois cliques no .exe e nada aconteceu**: o Windows pode ter barrado. Se aparecer "O Windows protegeu o computador", clique em **Mais informações › Executar assim mesmo**. Se o antivírus apagou o arquivo, libere o PromoBotGT.exe nele. Se der erro ao abrir, o .exe mostra o motivo; os detalhes ficam em `PromoBotGT-arquivos\app\data\abrir.log`.
-- **O ícone sumiu de repente**: o PromoBotGT parou. Abra o `PromoBotGT.exe` de novo; os detalhes do erro ficam em `PromoBotGT-arquivos\app\data\bandeja.log`.
+- **O ícone sumiu de repente**: o PromoBotGT parou. Abra o atalho PromoBotGT de novo; os detalhes do erro ficam em `PromoBotGT\app\data\bandeja.log` (na sua pasta de usuário).
 - **WhatsApp desconectado**: clique em **Conectar WhatsApp** e leia o QR de novo.
 - **Não posta no canal**: confira se o modo teste está desligado e se o número é dono ou admin do canal.
 
