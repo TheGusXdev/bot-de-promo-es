@@ -15,3 +15,10 @@ cd launcher
 x86_64-w64-mingw32-windres --preprocessor=cpp -c 65001 -i recursos.rc -O coff -o rsrc_windows_amd64.syso
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w -buildid=" -o ../PromoBotGT.exe .
 ```
+
+Depois de gerar o .exe, atualize também o .zip que o README usa para o download (o Chrome barra menos um .zip do que um .exe solto):
+
+```sh
+cd .. && rm -f PromoBotGT-Windows.zip && TZ=UTC touch -t 202612170000 PromoBotGT.exe && zip -X -9 PromoBotGT-Windows.zip PromoBotGT.exe
+```
+

@@ -8,9 +8,16 @@ O PromoBotGT é **portátil**: não instala nada no computador. Ele baixa o que 
 
 ### 🪟 Windows
 
-**[👉 Baixar o PromoBotGT.exe](https://github.com/TheGusXdev/promobotgt/raw/main/PromoBotGT.exe)**
+**[👉 Baixar o PromoBotGT (Windows, .zip)](https://github.com/TheGusXdev/promobotgt/raw/main/PromoBotGT-Windows.zip)**
 
-1. Coloque o **PromoBotGT.exe** numa pasta que você vai manter (ex.: Documentos) e dê dois cliques.
+1. Abra o .zip, arraste o **PromoBotGT.exe** para uma pasta que você vai manter (ex.: Documentos) e dê dois cliques.
+
+> 🛡️ O PromoBotGT ainda não tem assinatura digital (ela é paga), então o navegador e o Windows podem desconfiar dele por ser novo:
+> - **Chrome bloqueou o download**: abra os downloads (Ctrl+J) e clique em **Manter** (ou em ⋮ › **Fazer o download do arquivo não verificado**). O .zip costuma ser menos barrado que o .exe solto.
+> - **"O Windows protegeu o computador"**: clique em **Mais informações › Executar assim mesmo**. Só aparece na primeira vez.
+>
+> Também dá para baixar o [.exe direto](https://github.com/TheGusXdev/promobotgt/raw/main/PromoBotGT.exe).
+
 2. Na primeira vez ele baixa tudo sozinho para a pasta **PromoBotGT-arquivos**, ao lado dele. Depois abre o **painel no navegador**.
 3. Ele fica no **ícone ⚡ perto do relógio** (sem janela preta). Clique com o botão direito no ícone para:
    - **Abrir painel** (ou dê dois cliques no ícone)
