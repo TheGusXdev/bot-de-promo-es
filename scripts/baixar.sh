@@ -18,7 +18,7 @@ erro() { printf '  \033[31m!\033[0m %s\n' "$1"; exit 1; }
 case "$(uname -s)" in
   Darwin) so=darwin ;;
   Linux) so=linux ;;
-  *) erro "Sistema não suportado: $(uname -s). No Windows, use o PromoBotGT.exe." ;;
+  *) erro "Sistema não suportado: $(uname -s). No Windows, use o comando do README (PowerShell)." ;;
 esac
 case "$(uname -m)" in
   x86_64 | amd64) arq=x64 ;;

@@ -53,7 +53,7 @@ $nome.Font = New-Object System.Drawing.Font('Segoe UI', 18, [System.Drawing.Font
 $autor = Novo Label 99 60 380 22 'desenvolvido por GT'
 $autor.ForeColor = $cinza
 
-$textoInfo = 'Preparando o PromoBotGT para o primeiro uso. Ele baixa o que precisa da internet (só desta vez) e guarda tudo na pasta abaixo, ao lado do PromoBotGT.exe.'
+$textoInfo = 'Preparando o PromoBotGT para o primeiro uso. Ele baixa o que precisa da internet (só desta vez) e guarda tudo na pasta abaixo.'
 $info = Novo Label 28 100 464 48 $textoInfo
 $pasta = Novo Label 28 152 464 20 "Pasta: $destino"
 $pasta.ForeColor = $cinza
@@ -257,12 +257,12 @@ function Instalar {
   if (-not (Test-Path (Join-Path $app 'node_modules\baileys'))) { throw 'Não deu para baixar os arquivos do PromoBotGT (npm). Confira a internet e tente de novo.' }
 
   # 7. Ja abria junto com o Windows? Continua, agora por esta pasta.
-  $exeApp = Join-Path $app 'PromoBotGT.exe'
+  $bandeja = Join-Path $app 'scripts\bandeja.ps1'
   $inicializar = [Environment]::GetFolderPath('Startup')
   $antigos = 'PromoBotGT.cmd', 'PromoBotGT.vbs', 'PromoZap.cmd', 'Bot de Promocoes.cmd' | ForEach-Object { Join-Path $inicializar $_ } | Where-Object { Test-Path $_ }
   if ($antiga -and $antigos) {
     $antigos | Remove-Item -Force
-    $vbs = "Set shell = CreateObject(""WScript.Shell"")`r`nshell.CurrentDirectory = ""$app""`r`nshell.Run """"""$exeApp"""" --inicio"", 0, False`r`n"
+    $vbs = "Set shell = CreateObject(""WScript.Shell"")`r`nshell.CurrentDirectory = ""$app""`r`nshell.Run ""powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """"$bandeja"""" -Inicio"", 0, False`r`n"
     [System.IO.File]::WriteAllText((Join-Path $inicializar 'PromoBotGT.vbs'), $vbs, [System.Text.Encoding]::Unicode)
   }
 
