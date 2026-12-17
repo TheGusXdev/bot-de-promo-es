@@ -500,6 +500,13 @@
       </div>
         </div>
         <div class="sub" id="sub-destinos">
+      <div class="card" style="margin-bottom:16px">
+        <h2>📱 Números do WhatsApp</h2>
+        <p class="dica" style="margin-top:0">Conecte mais números para dividir os envios: cada destino posta pelo número que você escolher (em "Escolher temas e filtros"). Cada número lê o próprio QR Code. O número principal é o do Início.</p>
+        <div id="listaNumeros"></div>
+        <div class="linha" style="margin-top:12px"><button id="btnAddNumero">＋ Adicionar número</button></div>
+        <p class="dica">⚠️ Mais números não evitam bloqueio: o WhatsApp pode bloquear números que mandam muitas mensagens parecidas. Use números só para o bot, poste com calma em cada um e coloque cada número como admin dos canais e grupos dele.</p>
+      </div>
       <div class="card">
         <h2>📣 Onde postar</h2>
         <p class="dica" style="margin-top:0">Poste em mais de um canal ou grupo do WhatsApp, e no Telegram. Cada destino pode receber <b>só os temas que você escolher</b> (ex.: um canal só de Informática, outro só de Roupas). Sem tema marcado, o destino recebe de tudo. O bot também passa a buscar ofertas dos temas escolhidos.</p>
@@ -2065,7 +2072,7 @@ function renderDestinos() {
         <button data-acao="testar" title="Manda uma mensagem de teste só para este destino">Enviar teste</button>
         ${d.principal ? '' : '<button data-acao="remover" class="perigo" title="Tirar da lista">🗑</button>'}
       </div>
-      <div class="dica" style="margin:6px 0 0">Recebe: <b>${esc(resumo)}</b></div>
+      <div class="dica" style="margin:6px 0 0">Recebe: <b>${esc(resumo)}</b>${d.tipo === 'whatsapp' && (estado.numeros || []).length ? ` · posta pelo <b>${esc(d.principal || !d.numero || d.numero === 'principal' ? 'Número principal' : (estado.numeros.find((n) => n.id === d.numero)?.nome || 'número removido'))}</b>` : ''}</div>
       ${d.tipo === 'telegram' && !estado.config.telegramSalvo ? '<div class="dica" style="margin:4px 0 0;color:var(--vermelho)">Salve o token do bot do Telegram (embaixo) para este destino funcionar.</div>' : ''}
       <details ${d.aberto ? 'open' : ''} data-acao="abrir"><summary>Escolher temas e filtros</summary>
         <div class="chips">${temas.map((t) => `<label class="chip escolha"><input type="checkbox" data-tema="${esc(t.chave)}" ${d.temas.includes(t.chave) ? 'checked' : ''}> ${esc(t.nome)}</label>`).join('')}</div>
@@ -2077,6 +2084,7 @@ function renderDestinos() {
           </div></div>
           <div><label>Desconto mínimo aqui (%)</label><input type="number" min="0" max="99" data-campo="descontoMinimo" value="${Number(d.descontoMinimo) || 0}"></div>
         </div>
+        ${d.tipo === 'whatsapp' && !d.principal && (estado.numeros || []).length ? `<label>Postar pelo número</label><select data-campo="numero">${opcoesNumero(d.numero)}</select>` : ''}
         <label class="usar"><input type="checkbox" data-campo="marca" ${d.marca !== false ? 'checked' : ''}> Usar a marca na foto neste destino</label>
       </details>
     </div>`;
@@ -2099,6 +2107,7 @@ $('listaDestinos').addEventListener('change', (ev) => {
   else if (el.dataset.campo === 'descontoMinimo') d.descontoMinimo = Number(el.value) || 0;
   else if (el.dataset.campo === 'ativo') d.ativo = el.checked;
   else if (el.dataset.campo === 'marca') d.marca = el.checked;
+  else if (el.dataset.campo === 'numero') d.numero = el.value;
   destinosMudou = true;
   d.aberto = true;
   renderDestinos();
@@ -2143,35 +2152,53 @@ async function salvarDestinos(botao) {
 }
 $('btnSalvarDestinos').addEventListener('click', (e) => salvarDestinos(e.target));
 
+/** Qual número vai postar no destino novo: com números extras, pergunta (só os conectados). */
+function numerosConectados() {
+  const lista = [];
+  if (estado.whatsapp.estado === 'conectado') lista.push('principal');
+  for (const n of estado.numeros || []) if (n.estado === 'conectado') lista.push(n.id);
+  return lista;
+}
+const campoNumero = () => (estado.numeros || []).length
+  ? `<label for="numeroDestino">Postar pelo número</label><select id="numeroDestino" style="width:100%">${opcoesNumero(numerosConectados()[0], true)}</select>`
+  : '';
+
 $('btnAddCanal').addEventListener('click', async (e) => {
-  if (!estado.liberacao.numero) return aviso('Conecte o WhatsApp primeiro (Início).', true);
+  if (!numerosConectados().length) return aviso('Conecte o WhatsApp primeiro (Início).', true);
   const ok = await confirmar({
     titulo: '＋ Canal do WhatsApp',
-    html: `<label for="linkNovoCanal">Link do canal</label><input type="text" id="linkNovoCanal" placeholder="https://whatsapp.com/channel/0029Va..." style="width:100%">
-      <p class="dica">O número do bot precisa ser dono ou admin do canal.</p>`,
+    html: `${campoNumero()}<label for="linkNovoCanal">Link do canal</label><input type="text" id="linkNovoCanal" placeholder="https://whatsapp.com/channel/0029Va..." style="width:100%">
+      <p class="dica">O número que posta precisa ser dono ou admin do canal.</p>`,
     botao: 'Adicionar',
   });
   if (!ok) return;
   const link = $('linkNovoCanal').value;
-  const canal = await acao(e.target, () => api('/api/destinos/canal', { link }));
-  if (canal?.id) adicionarDestino({ tipo: 'whatsapp', id: canal.id, nome: canal.nome });
+  const numero = $('numeroDestino')?.value || numerosConectados()[0];
+  const canal = await acao(e.target, () => api('/api/destinos/canal', { link, numero }));
+  if (canal?.id) adicionarDestino({ tipo: 'whatsapp', id: canal.id, nome: canal.nome, numero });
 });
 
 $('btnAddGrupo').addEventListener('click', async (e) => {
-  if (!estado.liberacao.numero) return aviso('Conecte o WhatsApp primeiro (Início).', true);
-  const r = await acao(e.target, () => api('/api/whatsapp/grupos', {}));
+  if (!numerosConectados().length) return aviso('Conecte o WhatsApp primeiro (Início).', true);
+  let numero = numerosConectados()[0];
+  if ((estado.numeros || []).length && numerosConectados().length > 1) {
+    const ok = await confirmar({ titulo: '＋ Grupo do WhatsApp', html: `${campoNumero()}<p class="dica">Mostramos os grupos em que este número está.</p>`, botao: 'Ver grupos' });
+    if (!ok) return;
+    numero = $('numeroDestino').value;
+  }
+  const r = await acao(e.target, () => api('/api/whatsapp/grupos', { numero }));
   if (!r) return;
-  if (!r.grupos.length) return aviso('O número do bot não está em nenhum grupo. Adicione ele no grupo primeiro.', true);
+  if (!r.grupos.length) return aviso('Este número não está em nenhum grupo. Adicione ele no grupo primeiro.', true);
   const ok = await confirmar({
     titulo: '＋ Grupo do WhatsApp',
-    html: `<p class="dica" style="margin-top:0">Grupos em que o número do bot está. Marque os que vão receber ofertas.</p>
+    html: `<p class="dica" style="margin-top:0">Grupos em que o número está. Marque os que vão receber ofertas.</p>
       <div class="lista-grupos">${r.grupos.map((g) => `<label><input type="checkbox" data-grupo="${esc(g.id)}" data-nome="${esc(g.nome)}" ${destinosEdit.some((d) => d.id === g.id) ? 'checked disabled' : ''}>
-        <span style="flex:1">${esc(g.nome)} <span class="dica">· ${g.participantes} pessoas${g.soAdmins && !g.admin ? ' · só admins falam: o bot precisa ser admin' : ''}</span></span></label>`).join('')}</div>`,
+        <span style="flex:1">${esc(g.nome)} <span class="dica">· ${g.participantes} pessoas${g.soAdmins && !g.admin ? ' · só admins falam: o número precisa ser admin' : ''}</span></span></label>`).join('')}</div>`,
     botao: 'Adicionar',
   });
   if (!ok) return;
   const marcados = [...document.querySelectorAll('[data-grupo]:checked:not(:disabled)')];
-  for (const m of marcados) destinosEdit.push({ ...filtroVazio(), ativo: true, tipo: 'whatsapp', id: m.dataset.grupo, nome: m.dataset.nome, aberto: marcados.length === 1 });
+  for (const m of marcados) destinosEdit.push({ ...filtroVazio(), ativo: true, tipo: 'whatsapp', id: m.dataset.grupo, nome: m.dataset.nome, numero, aberto: marcados.length === 1 });
   if (marcados.length) { destinosMudou = true; renderDestinos(); aviso(`${marcados.length} grupo(s) adicionado(s). Escolha os temas e clique em Salvar destinos.`); }
 });
 
@@ -2383,6 +2410,71 @@ $('marcaTexto').addEventListener('input', () => desenharPrevia());
 $('marcaTamanho').addEventListener('input', () => mostrarMarca());
 document.querySelectorAll('input[name=marcaPosicao]').forEach((el) => el.addEventListener('change', () => desenharPrevia()));
 
+// ---------- números extras do WhatsApp ----------
+let numerosRenderizados = '';
+function opcoesNumero(selecionado, soConectados = false) {
+  const principal = estado?.whatsapp;
+  const lista = [{ id: 'principal', nome: 'Número principal', estado: principal?.estado, numero: principal?.numero }, ...(estado?.numeros || [])];
+  return lista.filter((n) => !soConectados || n.estado === 'conectado')
+    .map((n) => `<option value="${esc(n.id)}" ${n.id === (selecionado || 'principal') ? 'selected' : ''}>${esc(n.nome)}${n.numero ? ` (+${esc(n.numero)})` : ''}${n.estado === 'conectado' ? '' : ' · desconectado'}</option>`).join('');
+}
+function renderNumeros(e) {
+  const chave = JSON.stringify([e.whatsapp.estado, e.whatsapp.numero, e.numeros]);
+  if (chave === numerosRenderizados) return;
+  numerosRenderizados = chave;
+  const digitados = Object.fromEntries([...document.querySelectorAll('[data-num-tel]')].map((el) => [el.dataset.numTel, el.value]));
+  const w = e.whatsapp;
+  const pilula = (estadoN) => {
+    const [texto, cor] = { conectado: ['Conectado', 'verde'], aguardando_leitura: ['Esperando o QR Code', 'amarelo'], conectando: ['Conectando...', 'amarelo'] }[estadoN] || ['Desconectado', 'vermelho'];
+    return `<span class="pilula ${cor}">${texto}</span>`;
+  };
+  let html = `<div class="destino"><div class="cab"><span class="nome">Número principal${w.numero ? ` <span class="dica">+${esc(w.numero)}</span>` : ''}</span>${pilula(w.estado)}<button data-ir-inicio>Ver no Início</button></div></div>`;
+  html += (e.numeros || []).map((n) => {
+    let corpo = n.erro ? `<p class="dica" style="color:var(--vermelho)">${esc(n.erro)}</p>` : '';
+    if (n.estado === 'aguardando_leitura') {
+      corpo += n.codigoPareamento
+        ? `<p class="dica">No celular deste número: <b>Aparelhos conectados › Conectar um aparelho › Conectar com número de telefone</b> e digite:</p><div class="codigo">${esc(n.codigoPareamento)}</div>`
+        : `<p class="dica">No celular deste número: <b>Configurações › Aparelhos conectados › Conectar um aparelho</b> e leia o QR Code:</p><img class="qr" src="${n.qrImagem}" alt="QR Code">`;
+      corpo += `<details><summary>Não consegue ler o QR? Conecte pelo número</summary><div class="linha"><input type="tel" data-num-tel="${esc(n.id)}" placeholder="55 11 91234-5678" style="flex:1"><button data-num="codigo">Gerar código</button></div></details>`;
+    }
+    const botoes = n.estado === 'conectado' ? '<button data-num="sair" class="perigo">Desconectar</button>'
+      : n.estado === 'desligado' ? '<button data-num="conectar" class="principal">Conectar</button>' : '';
+    return `<div class="destino" data-num-id="${esc(n.id)}"><div class="cab"><span class="nome">${esc(n.nome)}${n.numero ? ` <span class="dica">+${esc(n.numero)}</span>` : ''}</span>${pilula(n.estado)}${botoes}<button data-num="remover" class="perigo" title="Tirar este número">🗑</button></div>${corpo}</div>`;
+  }).join('');
+  $('listaNumeros').innerHTML = html;
+  for (const [id, v] of Object.entries(digitados)) { const el = document.querySelector(`[data-num-tel="${CSS.escape(id)}"]`); if (el) el.value = v; }
+  document.querySelector('[data-ir-inicio]')?.addEventListener('click', () => abrirAba('inicio'));
+}
+$('listaNumeros').addEventListener('click', async (ev) => {
+  const botao = ev.target.closest('button[data-num]');
+  const box = ev.target.closest('[data-num-id]');
+  if (!botao || !box) return;
+  const id = box.dataset.numId;
+  const nome = estado.numeros.find((n) => n.id === id)?.nome || 'este número';
+  const tipo = botao.dataset.num;
+  if (tipo === 'conectar') return acao(botao, () => api('/api/numeros/conectar', { id }));
+  if (tipo === 'codigo') return acao(botao, () => api('/api/numeros/codigo', { id, numero: box.querySelector('[data-num-tel]').value }));
+  if (tipo === 'sair') {
+    if (!(await confirmar({ titulo: `Desconectar ${nome}?`, texto: 'Para usar de novo vai precisar ler o QR Code. Os destinos dele param de receber até você conectar de novo.', botao: 'Desconectar', perigo: true }))) return;
+    return acao(botao, () => api('/api/numeros/sair', { id }), 'Número desconectado.');
+  }
+  if (tipo === 'remover') {
+    if (!(await confirmar({ titulo: `Tirar ${nome}?`, texto: 'Ele é desconectado e os destinos dele passam a postar pelo número principal.', botao: 'Tirar', perigo: true }))) return;
+    await acao(botao, () => api('/api/numeros/remover', { id }), 'Número removido.');
+    carregarDestinos(estado.config);
+  }
+});
+$('btnAddNumero').addEventListener('click', async (e) => {
+  const ok = await confirmar({
+    titulo: '＋ Adicionar número',
+    html: `<label for="nomeNumero">Nome para você reconhecer</label><input type="text" id="nomeNumero" maxlength="40" placeholder="Ex.: Número 2 (roupas)" style="width:100%">
+      <p class="dica">Depois aparece o QR Code: leia com o celular desse número (Aparelhos conectados › Conectar um aparelho). Use um número só para o bot.</p>`,
+    botao: 'Adicionar',
+  });
+  if (!ok) return;
+  await acao(e.target, () => api('/api/numeros/adicionar', { nome: $('nomeNumero').value }), 'Número adicionado. Leia o QR Code.');
+});
+
 function renderExtras(e) {
   const c = e.config;
   if (!renderExtras.feito) {
@@ -2401,6 +2493,7 @@ function renderExtras(e) {
     ? (e.horario.dentro ? `✅ Agora está dentro do horário (${e.horario.texto}).` : `🌙 Agora está fora do horário (${e.horario.texto}). A fila espera.`)
     : '';
   renderResumoDestinos(c);
+  renderNumeros(e);
 }
 
 atualizar();

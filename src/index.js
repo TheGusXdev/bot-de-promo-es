@@ -38,6 +38,8 @@ async function main() {
   const { iniciarPainel } = await import('./painel/servidor.js');
 
   const whatsapp = new ConexaoWhatsApp();
+  const { numeros } = await import('./whatsapp/numeros.js');
+  numeros.carregar(whatsapp); // números extras (cada um com o próprio QR Code)
   const bot = new Bot({ whatsapp });
 
   const url = `http://localhost:${config.painelPorta}`;
@@ -71,6 +73,7 @@ async function main() {
 
   // Já tinha conectado antes? Reconecta sozinho.
   if (!limpouSessaoAntiga && whatsapp.temSessaoSalva()) await whatsapp.iniciar();
+  if (!limpouSessaoAntiga) numeros.iniciarSalvos().catch(() => {});
   // Estava ligado quando fechou? Volta a rodar.
   if (config.botEstado === 'ligado') bot.ligar();
   else if (config.botEstado === 'pausado') bot.pausado = true;

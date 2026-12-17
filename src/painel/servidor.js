@@ -21,9 +21,10 @@ import { destinos as listarDestinos, publicar } from '../bot/publicar.js';
 import { testarTelegram } from '../bot/telegram.js';
 import { salvarMarca, removerMarca, restaurarMarca, logoSalva, temSelo } from '../bot/marca.js';
 import { dentroDoHorario, textoHorario } from '../bot/horario.js';
+import { numeros, PRINCIPAL } from '../whatsapp/numeros.js';
 
 // Campos que o painel não pode mudar pelo /api/config (têm rota própria, com conferência).
-const SO_ROTA_PROPRIA = new Set(['destinos', 'canalFiltro', 'telegramToken']);
+const SO_ROTA_PROPRIA = new Set(['destinos', 'canalFiltro', 'telegramToken', 'numeros']);
 const LOJAS_VALIDAS = ['shopee', 'aliexpress', 'mercadolivre'];
 
 /** Limpa o filtro de um destino (o que veio do navegador). */
@@ -50,6 +51,7 @@ function limparDestino(d = {}) {
   } else if (!/^[\w.-]+@(newsletter|g\.us)$/.test(id)) throw new Error(`Destino do WhatsApp inválido: ${d.nome || id}`);
   return {
     tipo, id,
+    ...(tipo === 'whatsapp' ? { numero: d.numero && numeros.existe(d.numero) ? d.numero : PRINCIPAL } : {}),
     nome: String(d.nome ?? '').replace(/[\r\n]/g, ' ').trim().slice(0, 80) || id,
     ativo: d.ativo !== false,
     ...limparFiltro(d),
@@ -130,6 +132,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       ),
       liberacao: checarLiberacao(whatsapp),
       temas: listaDeTemas(),
+      numeros: numeros.lista(qrComoImagem),
       horario: { dentro: dentroDoHorario(), texto: textoHorario() },
       marca: { selo: temSelo() },
       servidor: { instancia: INSTANCIA, pasta: process.cwd() }, // pasta: o modo portátil usa para trazer a instalação antiga
@@ -454,8 +457,49 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       atualizarConfig(novos);
       bot.registrarLog('Destinos salvos.');
     },
-    'POST /api/whatsapp/grupos': async () => ({ grupos: await whatsapp.listarGrupos() }),
-    'POST /api/destinos/canal': async ({ link }) => whatsapp.descobrirCanal(link),
+    'POST /api/whatsapp/grupos': async ({ numero }) => {
+      const c = numeros.conexao(numero);
+      if (!c) throw new Error('Número não encontrado.');
+      return { grupos: await c.listarGrupos() };
+    },
+    'POST /api/destinos/canal': async ({ link, numero }) => {
+      const c = numeros.conexao(numero);
+      if (!c) throw new Error('Número não encontrado.');
+      return c.descobrirCanal(link);
+    },
+
+    // ---------- Números extras do WhatsApp ----------
+    'POST /api/numeros/adicionar': async ({ nome }) => {
+      const id = numeros.adicionar(nome);
+      await numeros.conexao(id).iniciar(); // já mostra o QR Code
+      bot.registrarLog(`Número extra adicionado: ${numeros.nome(id)}. Leia o QR Code com o celular dele.`);
+      return { id };
+    },
+    'POST /api/numeros/conectar': async ({ id }) => {
+      const c = numeros.extras.get(id)?.conexao;
+      if (!c) throw new Error('Número não encontrado.');
+      c.erro = null;
+      await c.iniciar();
+    },
+    'POST /api/numeros/codigo': async ({ id, numero }) => {
+      const c = numeros.extras.get(id)?.conexao;
+      if (!c) throw new Error('Número não encontrado.');
+      return { codigo: await c.pedirCodigo(numero) };
+    },
+    'POST /api/numeros/sair': async ({ id }) => {
+      const c = numeros.extras.get(id)?.conexao;
+      if (!c) throw new Error('Número não encontrado.');
+      await c.sair();
+      bot.registrarLog(`${numeros.nome(id)} desconectado.`);
+    },
+    'POST /api/numeros/remover': async ({ id }) => {
+      const nome = numeros.nome(id);
+      await numeros.remover(id);
+      // Destinos que usavam esse número passam para o número principal.
+      const lista = (config.destinos ?? []).map((d) => (d.numero === id ? { ...d, numero: PRINCIPAL } : d));
+      atualizarConfig({ destinos: lista });
+      bot.registrarLog(`Número removido: ${nome}. Os destinos dele voltaram para o número principal.`);
+    },
     'POST /api/destinos/testar': async ({ id }) => {
       const alvo = listarDestinos().find((d) => d.id === id);
       if (!alvo) throw new Error('Salve o destino antes de testar.');

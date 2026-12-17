@@ -7,6 +7,7 @@ Ideias guardadas para as próximas versões. A ordem pode mudar.
 - ✅ Marca na foto (sua logo e o seu @ num canto da foto, opcional)
 - ✅ Vários destinos: mais canais e grupos do WhatsApp, cada um com os próprios temas
 - ✅ Telegram (canais e grupos, com o seu próprio bot)
+- ✅ Vários números de WhatsApp: cada número lê o próprio QR Code e posta nos destinos escolhidos para ele
 
 ## Cupons
 - **Cupons cadastrados por regra**: você cadastra cupons (ex.: "SHOPEE10 em compras acima de R$ 79") e o bot coloca na mensagem das ofertas que se encaixam.
@@ -21,8 +22,3 @@ Ideias guardadas para as próximas versões. A ordem pode mudar.
 
 ## Ferramentas
 - **Extensão do Chrome**: postar no canal, com um clique, o produto que você está vendo no site da loja.
-
-## Mais números de WhatsApp
-- **Vários números**: cada número do bot posta nos próprios canais e grupos, dividindo o trabalho.
-  - É possível, mas é mais complexo: cada número precisa da própria conexão (QR Code), da própria fila e do próprio ritmo.
-  - ⚠️ Risco de bloqueio: o WhatsApp pode bloquear números que mandam muitas mensagens parecidas. Mais números não deixam o envio "invisível". O certo é cada número postar pouco, com intervalos, em canais e grupos onde ele é admin.

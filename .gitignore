@@ -5,6 +5,7 @@ promobotgt.conf
 promozap.conf
 # Sessão do WhatsApp (equivale a estar logado no seu número: nunca suba isso pro GitHub)
 auth/
+auth-*/
 # Histórico de promoções já enviadas
 data/*.json
 *.novo

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.js';
 import { gravarLog } from './log.js';
+import { numeros } from '../whatsapp/numeros.js';
 
 // Marca que a pessoa escolheu "encerrar mantendo o WhatsApp conectado".
 const MANTER = path.join('data', 'manter-whatsapp');
@@ -18,9 +19,10 @@ export function prepararEncerramento({ bot, whatsapp }) {
   // A última vez não conseguiu desconectar (ex.: janela fechada sem internet)? Termina agora.
   const manter = fs.existsSync(MANTER);
   fs.rmSync(MANTER, { force: true });
-  if (config.desconectarAoFechar && !manter && whatsapp.temSessaoSalva()) {
+  if (config.desconectarAoFechar && !manter && (whatsapp.temSessaoSalva() || numeros.temSessaoExtra())) {
     gravarLog('sistema', 'Terminando de desconectar o WhatsApp da última vez.');
-    whatsapp.sair().catch(() => {});
+    if (whatsapp.temSessaoSalva()) whatsapp.sair().catch(() => {});
+    numeros.sairExtras().catch(() => {});
     return { limpouSessaoAntiga: true };
   }
   return { limpouSessaoAntiga: false };
@@ -47,7 +49,10 @@ export async function encerrar({ desconectar = config.desconectarAoFechar, motiv
     } else if (app?.whatsapp) {
       // Fechando a janela no X, o Windows dá só uns 5 s; pelo painel ou pela tecla Q dá para esperar mais.
       const limite = motivo === 'janela fechada' ? 4500 : 12000;
-      await Promise.race([app.whatsapp.sair({ espera: limite - 4000 }), new Promise((r) => setTimeout(r, limite))]);
+      await Promise.race([
+        Promise.all([app.whatsapp.sair({ espera: limite - 4000 }), numeros.sairExtras({ espera: limite - 4000 })]),
+        new Promise((r) => setTimeout(r, limite)),
+      ]);
     }
   } catch (e) {
     gravarLog('sistema', `Erro ao encerrar: ${e.message}`, 'erro');
