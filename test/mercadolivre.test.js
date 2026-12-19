@@ -5,11 +5,12 @@ import { buscarPorPalavra } from '../src/lojas/mercadolivre.js';
 
 function simularML(rotas) {
   const real = globalThis.fetch;
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, opcoes = {}) => {
     const caminho = String(url).replace('https://api.mercadolibre.com', '');
+    const token = String(opcoes.headers?.Authorization ?? '').replace('Bearer ', '');
     for (const [prefixo, resposta] of rotas) {
       if (caminho.startsWith(prefixo)) {
-        const [status, corpo] = typeof resposta === 'function' ? resposta(caminho) : resposta;
+        const [status, corpo] = typeof resposta === 'function' ? resposta(caminho, token) : resposta;
         return new Response(JSON.stringify(corpo), { status });
       }
     }
@@ -87,5 +88,23 @@ test('ML: catálogo sem preço "de" usa o anúncio principal e o sale_price', as
     assert.equal(ofertas[0].imagem, 'https://x/p2.jpg');
   } finally {
     desfazer();
+  }
+});
+
+test('ML: anúncios bloqueados para a conta (403) tentam o token do app', async () => {
+  Object.assign(config.mercadoLivre, { accessToken: 'tok', refreshToken: '', appId: '123', secret: 's' });
+  const desfazer = simularML([
+    ['/oauth/token', [200, { access_token: 'app', expires_in: 21600 }]],
+    ['/sites/MLB/search', [403, {}]],
+    ['/products/search', [200, { results: [{ id: 'MLB-P3', name: 'Relógio P3' }] }]],
+    ['/products/MLB-P3/items', (_c, token) => (token === 'app' ? [200, { results: [{ item_id: 'MLB99', price: 90, original_price: 120 }] }] : [403, {}])],
+  ]);
+  try {
+    const ofertas = await buscarPorPalavra('smartwatch');
+    assert.equal(ofertas[0].id, 'ml:MLB99');
+    assert.equal(ofertas[0].desconto, 25);
+  } finally {
+    desfazer();
+    Object.assign(config.mercadoLivre, { appId: '', secret: '' });
   }
 });
