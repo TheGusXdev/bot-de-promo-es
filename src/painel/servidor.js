@@ -16,8 +16,8 @@ import { validarLinkAfiliado, lerLinkDoML, ofertaColada } from '../lojas/mercado
 import { linkAutorizacao, concluirConexao } from '../lojas/mercadolivre-conta.js';
 import { gerarSelos } from '../bot/selos.js';
 import { filtrarOfertas } from '../bot/filtro.js';
-import { listaDeTemas, TEMAS } from '../bot/temas.js';
-import { destinos as listarDestinos, publicar } from '../bot/publicar.js';
+import { listaDeTemas, TEMAS, temasDaOferta } from '../bot/temas.js';
+import { destinos as listarDestinos, destinosDaOferta, publicar } from '../bot/publicar.js';
 import { testarTelegram } from '../bot/telegram.js';
 import { salvarMarca, removerMarca, restaurarMarca, logoSalva, temSelo } from '../bot/marca.js';
 import { dentroDoHorario, textoHorario } from '../bot/horario.js';
@@ -102,7 +102,11 @@ function qrComoImagem(texto) {
 export function iniciarPainel({ bot, whatsapp, porta }) {
   restaurarMarca(); // baixou de novo? a logo volta da pasta de usuário
   const rotas = {
-    'GET /api/estado': async () => ({
+    'GET /api/estado': async () => {
+      const destinosAtuais = listarDestinos();
+      return {
+      // Destinos ligados agora (para a fila inteligente e o Início).
+      destinosAtivos: destinosAtuais.map((d) => ({ id: d.id, nome: d.nome, tipo: d.tipo, grupo: d.id.endsWith('@g.us'), principal: Boolean(d.principal) })),
       whatsapp: {
         estado: whatsapp.estado,
         numero: whatsapp.numero,
@@ -157,6 +161,9 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       })),
       programadas: bot.programadas.itens.map((i) => ({
         id: i.id,
+        // Fila inteligente: para onde esta oferta vai e de que tipo ela é.
+        destinos: destinosDaOferta(i.oferta, destinosAtuais).map((d) => d.id),
+        temas: temasDaOferta(i.oferta).map((t) => TEMAS[t]?.nome ?? t),
         criadoEm: i.criadoEm,
         titulo: i.oferta.titulo,
         loja: i.oferta.loja,
@@ -182,7 +189,8 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       },
       mensagens: bot.mensagens.slice(0, 50),
       log: bot.log.slice(0, 50),
-    }),
+      };
+    },
 
     'POST /api/whatsapp/conectar': async () => {
       whatsapp.erro = null;
@@ -517,6 +525,10 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       const texto = '✅ Teste do PromoBotGT: se você está vendo isto, o bot consegue publicar aqui.';
       await publicar(whatsapp, texto, null, { lista: [alvo] });
       bot.registrarLog(`Mensagem de teste enviada para ${alvo.nome}.`);
+    },
+    'POST /api/telegram/ativo': async ({ ligar }) => {
+      atualizarConfig({ telegramAtivo: Boolean(ligar) });
+      bot.registrarLog(ligar ? 'Telegram ligado.' : 'Telegram desligado: não posta mais lá.');
     },
     'POST /api/telegram/salvar': async ({ token }) => {
       const t = String(token ?? '').trim();

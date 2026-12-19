@@ -104,7 +104,7 @@ const SECOES = [
   ['Ritmo e filtros', ['INTERVALO_MINUTOS', 'ESPERA_MIN_MINUTOS', 'ESPERA_MAX_MINUTOS', 'MAX_POR_RODADA', 'DESCONTO_MINIMO', 'PRECO_MAXIMO', 'NAO_REPETIR_HORAS']],
   ['Mensagens', ['CHAMADAS']],
   ['Horário de postar', ['HORARIO_ATIVO', 'HORARIO_INICIO', 'HORARIO_FIM']],
-  ['Onde postar (canais, grupos e Telegram)', ['CANAL_FILTRO', 'DESTINOS', 'NUMEROS', 'NUMERO_PRINCIPAL_NOME', 'TELEGRAM_TOKEN']],
+  ['Onde postar (canais, grupos e Telegram)', ['CANAL_FILTRO', 'DESTINOS', 'NUMEROS', 'NUMERO_PRINCIPAL_NOME', 'TELEGRAM_TOKEN', 'TELEGRAM_ATIVO']],
   ['Marca na foto', ['MARCA_ATIVA', 'MARCA_TEXTO', 'MARCA_POSICAO', 'MARCA_TAMANHO']],
 ];
 
