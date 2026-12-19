@@ -58,6 +58,38 @@ function Perguntar($texto, $botoes = 'YesNo', $icone = 'Question') {
   return [System.Windows.Forms.MessageBox]::Show($script:dono, $texto, $titulo,
     [System.Windows.Forms.MessageBoxButtons]::$botoes, [System.Windows.Forms.MessageBoxIcon]::$icone)
 }
+# Janelinha com os botoes "Sim" e "Cancelar" (a MessageBox do Windows nao tem esse par).
+function Perguntar-SimCancelar($texto) {
+  $f = New-Object System.Windows.Forms.Form
+  $f.Text = $titulo
+  $f.FormBorderStyle = 'FixedDialog'
+  $f.StartPosition = 'CenterScreen'
+  $f.MaximizeBox = $false
+  $f.MinimizeBox = $false
+  $f.TopMost = $true
+  $f.ShowInTaskbar = $false
+  $f.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+  $f.ClientSize = New-Object System.Drawing.Size(380, 140)
+  $rotulo = New-Object System.Windows.Forms.Label
+  $rotulo.Text = $texto
+  $rotulo.SetBounds(16, 14, 350, 72)
+  $f.Controls.Add($rotulo)
+  $sim = New-Object System.Windows.Forms.Button
+  $sim.Text = 'Sim'
+  $sim.DialogResult = [System.Windows.Forms.DialogResult]::Yes
+  $sim.SetBounds(186, 96, 84, 30)
+  $f.Controls.Add($sim)
+  $cancelar = New-Object System.Windows.Forms.Button
+  $cancelar.Text = 'Cancelar'
+  $cancelar.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+  $cancelar.SetBounds(280, 96, 84, 30)
+  $f.Controls.Add($cancelar)
+  $f.AcceptButton = $sim
+  $f.CancelButton = $cancelar
+  $r = $f.ShowDialog()
+  $f.Dispose()
+  return $r
+}
 function Avisar($texto, $icone = 'Info') {
   $script:icone.BalloonTipTitle = $titulo
   $script:icone.BalloonTipText = $texto
@@ -239,10 +271,10 @@ $script:icone.add_MouseDoubleClick({ Start-Process (Endereco-Painel) })
 $script:icone.add_BalloonTipClicked({ Start-Process (Endereco-Painel) })
 $itemAtualizar.add_Click({ Procurar-Atualizacao $true })
 $itemEncerrar.add_Click({
-  $texto = "Deseja encerrar o PromoBotGT?`n`nSim: encerrar e manter o WhatsApp conectado (abre sem QR Code)`nNão: encerrar e desconectar o WhatsApp`nCancelar: continuar rodando"
-  $resp = Perguntar $texto 'YesNoCancel' 'Question'
-  if ($resp -eq 'Cancel') { return }
-  Parar-Bot ($resp -eq 'No')
+  $texto = "Deseja encerrar o PromoBotGT?`n`nO WhatsApp continua conectado. Para desconectar, use o painel."
+  $resp = Perguntar-SimCancelar $texto
+  if ($resp -ne 'Yes') { return }
+  Parar-Bot $false
   Fechar
 })
 
