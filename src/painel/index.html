@@ -36,6 +36,13 @@
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--texto); }
   header { background: var(--card); border-bottom: 1px solid var(--borda); padding: 12px 24px 0; position: sticky; top: 0; z-index: 2; }
   .topo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .grupo-rodar { position: relative; display: inline-flex; }
+  .grupo-rodar #btnRodar { border-radius: 8px 0 0 8px; }
+  .grupo-rodar #btnLojasRodar { border-radius: 0 8px 8px 0; border-left: 0; padding: 8px 10px; }
+  #menuRodar { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; min-width: 230px; background: var(--card); border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+  #menuRodar label { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-weight: 500; cursor: pointer; }
+  #menuRodar .titulo { font-size: 12px; color: var(--suave); margin-bottom: 4px; }
+  #menuRodar hr { border: 0; border-top: 1px solid var(--borda); margin: 6px 0; }
   .marca { margin-right: auto; display: flex; flex-direction: column; gap: 0; }
   .marca h1 { font-size: 20px; margin: 0; letter-spacing: -.3px; }
   .marca h1 span { color: var(--verde); }
@@ -265,7 +272,11 @@
     <button id="btnTema" type="button" title="Alternar modo claro/escuro">🌙</button>
     <span id="pilulaWhats" class="pilula">WhatsApp</span>
     <span id="pilulaBot" class="pilula">Bot</span>
-    <button id="btnRodar" title="Procura promoções agora, sem esperar o intervalo">🔎 Buscar ofertas agora</button>
+    <span class="grupo-rodar">
+      <button id="btnRodar" title="Procura promoções agora, sem esperar o intervalo">🔎 Buscar ofertas agora</button>
+      <button id="btnLojasRodar" type="button" title="Escolher em quais lojas buscar" aria-haspopup="true">▾</button>
+      <div id="menuRodar" hidden></div>
+    </span>
     <span id="botoesBot" class="linha"></span>
   </div>
   <nav>
@@ -720,6 +731,7 @@
 </div>
 
 <script>
+let lojasDoRodar = []; // lojas ligadas, para o menu do "Buscar ofertas agora"
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hora = (t) => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -920,6 +932,9 @@ function render(e) {
     }[b.estado];
   }
   $('btnRodar').disabled = b.rodando;
+  $('btnLojasRodar').disabled = b.rodando;
+  lojasDoRodar = (estado?.config.fontes ?? []).filter((l) => NOMES_LOJA[l] && (l !== 'exemplo' || estado.config.dryRun));
+  textoBotaoRodar();
 
   // passos
   const passo = (id, ok, n) => { $(id).className = 'passo' + (ok ? ' ok' : ''); $(id).textContent = ok ? '✓' : n; };
@@ -1044,7 +1059,53 @@ $('botoesBot').addEventListener('click', async (e) => {
   }
   acao(botao, () => api(`/api/bot/${tipo}`, {}), { ligar: 'Bot ligado!', pausar: 'Bot pausado. A fila fica guardada.', desligar: 'Bot desligado.' }[tipo]);
 });
-$('btnRodar').addEventListener('click', (e) => acao(e.target, () => api('/api/bot/rodar', {}), 'Buscando promoções...'));
+// "Buscar ofertas agora": em todas as lojas ligadas, ou só nas que você escolher no ▾.
+const escolhaRodar = () => { try { return JSON.parse(localStorage.getItem('lojasRodar') || 'null'); } catch { return null; } };
+function lojasEscolhidasRodar() {
+  const escolha = escolhaRodar();
+  if (!Array.isArray(escolha)) return [];
+  const validas = escolha.filter((l) => lojasDoRodar.includes(l));
+  return validas.length > 0 && validas.length < lojasDoRodar.length ? validas : [];
+}
+function textoBotaoRodar() {
+  const lista = lojasEscolhidasRodar();
+  const btn = $('btnRodar');
+  const texto = lista.length ? `🔎 Buscar em ${lista.map((l) => NOMES_LOJA[l]).join(', ')}` : '🔎 Buscar ofertas agora';
+  if (btn.textContent !== texto) btn.textContent = texto;
+}
+function montarMenuRodar() {
+  const escolhidas = lojasEscolhidasRodar();
+  const todas = !escolhidas.length;
+  $('menuRodar').innerHTML = lojasDoRodar.length
+    ? `<div class="titulo">Buscar ofertas em:</div>
+       <label><input type="checkbox" data-todas ${todas ? 'checked' : ''}> Todas as lojas</label><hr>
+       ${lojasDoRodar.map((l) => `<label><input type="checkbox" data-loja="${l}" ${todas || escolhidas.includes(l) ? 'checked' : ''}> ${NOMES_LOJA[l]}</label>`).join('')}`
+    : '<div class="titulo">Nenhuma loja ligada. Ligue uma em Configurar lojas.</div>';
+}
+$('btnLojasRodar').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const menu = $('menuRodar');
+  if (menu.hidden) montarMenuRodar();
+  menu.hidden = !menu.hidden;
+});
+$('menuRodar').addEventListener('click', (e) => e.stopPropagation());
+$('menuRodar').addEventListener('change', (e) => {
+  const caixas = [...$('menuRodar').querySelectorAll('[data-loja]')];
+  const todasCx = $('menuRodar').querySelector('[data-todas]');
+  if (e.target === todasCx) caixas.forEach((c) => { c.checked = true; });
+  else if (!caixas.some((c) => c.checked)) e.target.checked = true; // pelo menos uma loja
+  const marcadas = caixas.filter((c) => c.checked).map((c) => c.dataset.loja);
+  const todas = marcadas.length >= lojasDoRodar.length;
+  todasCx.checked = todas;
+  localStorage.setItem('lojasRodar', JSON.stringify(todas ? null : marcadas));
+  textoBotaoRodar();
+});
+document.addEventListener('click', () => { $('menuRodar').hidden = true; });
+$('btnRodar').addEventListener('click', (e) => {
+  const lojas = lojasEscolhidasRodar();
+  const nomes = lojas.map((l) => NOMES_LOJA[l]).join(', ');
+  acao(e.target, () => api('/api/bot/rodar', { lojas }), lojas.length ? `Buscando em ${nomes}...` : 'Buscando promoções...');
+});
 $('btnCanal').addEventListener('click', (e) => acao(e.target, async () => {
   const canal = await api('/api/canal', { link: $('linkCanal').value });
   $('linkCanal').value = '';

@@ -113,7 +113,7 @@ export class Bot {
   }
 
   /** Uma rodada completa. Pode ser chamada pelo timer ou pelo botão "Rodar agora". */
-  async rodada() {
+  async rodada({ lojas } = {}) {
     if (this.rodando) return this.registrarLog('Já existe uma rodada em andamento.');
     this.rodando = true;
     try {
@@ -125,7 +125,14 @@ export class Bot {
       }
 
       // Ofertas de exemplo são falsas: nunca vão para o canal de verdade.
-      const fontes = modoTeste ? config.fontes : config.fontes.filter((f) => f !== 'exemplo');
+      let fontes = modoTeste ? config.fontes : config.fontes.filter((f) => f !== 'exemplo');
+      // Botão "Buscar ofertas agora" com lojas escolhidas: busca só nelas.
+      if (Array.isArray(lojas) && lojas.length) {
+        const escolhidas = fontes.filter((f) => lojas.includes(f));
+        if (!escolhidas.length) return this.registrarLog('Nenhuma das lojas escolhidas está ativa. Marque pelo menos uma loja ligada.', 'erro');
+        fontes = escolhidas;
+        this.registrarLog(`Buscando só em: ${fontes.join(', ')}.`);
+      }
       if (!fontes.length) {
         return this.registrarLog('Só a loja "Exemplo" está marcada, e ela só funciona no modo teste. Marque Shopee, AliExpress ou Mercado Livre.', 'erro');
       }

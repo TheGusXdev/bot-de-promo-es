@@ -219,8 +219,9 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
       bot.desligar();
       atualizarConfig({ botEstado: 'desligado' });
     },
-    'POST /api/bot/rodar': async () => {
-      bot.rodada().catch((e) => bot.registrarLog(`Erro na rodada: ${e.message}`, 'erro'));
+    'POST /api/bot/rodar': async ({ lojas } = {}) => {
+      const lista = Array.isArray(lojas) ? lojas.map(String).filter((l) => l in LOJAS) : [];
+      bot.rodada({ lojas: lista }).catch((e) => bot.registrarLog(`Erro na rodada: ${e.message}`, 'erro'));
     },
 
     // Mostra como ficam as mensagens com as ofertas de exemplo (não envia nada).
