@@ -146,37 +146,69 @@ async function buscaComum(palavra, diag) {
   return ofertas;
 }
 
-/** Plano B: busca no catálogo (/products/search) e pega o anúncio com desconto de cada produto. */
+/** Preço "de" e "por" de um anúncio pelo sale_price (null se não estiver em promoção). */
+async function promocaoDoAnuncio(id, diag) {
+  try {
+    const sp = await pegar(`/items/${id}/sale_price?context=channel_marketplace`);
+    return sp?.regular_amount && sp.amount && sp.regular_amount > sp.amount ? { de: sp.regular_amount, por: sp.amount } : null;
+  } catch (erro) {
+    diag.erros.add(`preço HTTP ${erro.status ?? '?'}`);
+    return null;
+  }
+}
+
+/**
+ * Plano B: busca no catálogo (/products/search). Para cada produto, procura um anúncio
+ * em promoção: pela lista de anúncios do produto, pelo "buy box" (o anúncio principal)
+ * e, se o preço "de" não vier, pelo sale_price.
+ */
 async function buscaCatalogo(palavra, diag) {
-  const json = await pegar(`/products/search?status=active&site_id=MLB&q=${encodeURIComponent(palavra)}&limit=12`);
-  diag.catalogo = (json.results ?? []).length;
+  const json = await pegar(`/products/search?status=active&site_id=MLB&q=${encodeURIComponent(palavra)}&limit=15`);
+  const produtos = json.results ?? [];
+  diag.catalogo = produtos.length;
+  diag.anuncios = 0;
   const ofertas = [];
-  for (const produto of json.results ?? []) {
-    let anuncios;
+  await Promise.all(produtos.map(async (produto) => {
+    let candidatos = [];
     try {
-      anuncios = await pegar(`/products/${produto.id}/items?limit=10`);
+      const anuncios = await pegar(`/products/${produto.id}/items?limit=10`);
+      candidatos = (anuncios.results ?? []).map((a) => ({ id: a.item_id, preco: a.price, de: a.original_price, frete: a.shipping, loja: a.official_store_id }));
     } catch (erro) {
-      diag.erroCatalogo = erro.message;
-      continue; // produto sem anúncio ativo
+      diag.erros.add(`anúncios HTTP ${erro.status ?? '?'}`);
     }
-    const melhor = (anuncios.results ?? [])
-      .filter((a) => a.original_price && a.original_price > a.price)
-      .sort((a, b) => a.price - b.price)[0];
-    if (!melhor) continue;
+    if (!candidatos.length) {
+      // Sem a lista de anúncios: usa o anúncio principal do produto (buy box).
+      try {
+        const detalhe = produto.buy_box_winner ? produto : await pegar(`/products/${produto.id}`);
+        const b = detalhe.buy_box_winner;
+        if (b?.item_id) candidatos = [{ id: b.item_id, preco: b.price, de: b.original_price, frete: b.shipping, loja: b.official_store_id }];
+        if (!produto.pictures && detalhe.pictures) produto.pictures = detalhe.pictures;
+      } catch (erro) {
+        diag.erros.add(`produto HTTP ${erro.status ?? '?'}`);
+      }
+    }
+    diag.anuncios += candidatos.length;
+    let melhor = candidatos.filter((c) => c.de && c.de > c.preco).sort((a, b) => a.preco - b.preco)[0];
+    if (!melhor && candidatos.length) {
+      const maisBarato = [...candidatos].sort((a, b) => a.preco - b.preco)[0];
+      const promo = await promocaoDoAnuncio(maisBarato.id, diag);
+      if (promo) melhor = { ...maisBarato, preco: promo.por, de: promo.de };
+    }
+    if (!melhor) return;
     ofertas.push(
       montarOferta({
-        id: melhor.item_id,
+        id: melhor.id,
         titulo: produto.name,
         marca: atributo(produto.attributes, 'BRAND'),
-        preco: melhor.price,
-        precoOriginal: melhor.original_price,
-        frete: melhor.shipping,
-        lojaOficial: melhor.official_store_id,
+        preco: melhor.preco,
+        precoOriginal: melhor.de,
+        frete: melhor.frete,
+        lojaOficial: melhor.loja,
         produto: `https://www.mercadolivre.com.br/p/${produto.id}`,
         imagem: produto.pictures?.[0]?.url,
       }),
     );
-  }
+  }));
   return ofertas;
 }
 
@@ -189,7 +221,7 @@ export async function buscarPorPalavra(palavra) {
   // O ML não tem "destaques" sem palavra: usa uma categoria popular qualquer.
   if (!palavra) palavra = categoriaAleatoria();
   if (!configurada()) throw new Error('Conecte sua conta do Mercado Livre (ou cole um access token).');
-  const diag = { encontrados: 0, comDesconto: 0, catalogo: 0 };
+  const diag = { encontrados: 0, comDesconto: 0, catalogo: 0, anuncios: 0, erros: new Set() };
   let bloqueado = false;
   let ofertas = [];
   try {
@@ -211,7 +243,7 @@ export async function buscarPorPalavra(palavra) {
   }
   if (!ofertas.length) {
     ofertas.aviso = bloqueado
-      ? `A busca comum do ML está bloqueada para o seu app (HTTP 403) e o catálogo não trouxe nada com desconto para "${palavra}".`
+      ? `A busca comum do ML está bloqueada para o seu app (HTTP 403). No catálogo, "${palavra}" trouxe ${diag.catalogo} produtos e ${diag.anuncios} anúncios, mas nenhum com desconto${diag.erros.size ? ` (erros: ${[...diag.erros].join(', ')})` : ''}.`
       : diag.encontrados
         ? `O Mercado Livre achou ${diag.encontrados} produtos para "${palavra}", mas nenhum com desconto agora. Tente outra palavra no teste.`
         : `O Mercado Livre não achou produtos para "${palavra}".`;
