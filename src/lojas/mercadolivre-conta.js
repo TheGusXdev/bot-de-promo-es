@@ -70,3 +70,25 @@ export async function tokenAtual({ forcarRenovacao = false } = {}) {
   }
   return config.mercadoLivre.accessToken;
 }
+
+/**
+ * Token "do app" (client_credentials): não depende da sua conta. Algumas partes da
+ * API (ex.: anúncios de um produto do catálogo) respondem 403 com o token da conta e
+ * funcionam com o do app. Fica só na memória, nunca substitui o token da conta.
+ */
+let tokenApp = { valor: '', expiraEm: 0 };
+export async function tokenDoApp({ forcar = false } = {}) {
+  if (!forcar && tokenApp.valor && Date.now() < tokenApp.expiraEm - 5 * 60 * 1000) return tokenApp.valor;
+  const { appId, secret } = config.mercadoLivre;
+  if (!appId || !secret) return '';
+  const resp = await fetch(`${API}/oauth/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: appId, client_secret: secret }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const json = await resp.json().catch(() => ({}));
+  if (!resp.ok || !json.access_token) return '';
+  tokenApp = { valor: json.access_token, expiraEm: Date.now() + (Number(json.expires_in) || 21600) * 1000 };
+  return tokenApp.valor;
+}

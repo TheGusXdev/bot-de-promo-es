@@ -1,6 +1,6 @@
 import { config } from '../config.js';
 import { categoriaAleatoria } from '../bot/categorias.js';
-import { tokenAtual } from './mercadolivre-conta.js';
+import { tokenAtual, tokenDoApp } from './mercadolivre-conta.js';
 
 /**
  * Mercado Livre.
@@ -38,6 +38,14 @@ async function pegar(caminho, { renovou = false } = {}) {
   }
   if (resp.status === 401) {
     throw new Error('Token do Mercado Livre inválido ou vencido. Na aba Lojas e afiliados, clique em "Conectar minha conta do ML" de novo.');
+  }
+  // 403 com o token da conta: tenta de novo com o token do app (às vezes ele é liberado).
+  if (resp.status === 403) {
+    const doApp = await tokenDoApp().catch(() => '');
+    if (doApp && doApp !== token) {
+      const outra = await fetch(`${API}${caminho}`, { headers: { Authorization: `Bearer ${doApp}` }, signal: AbortSignal.timeout(20000) });
+      if (outra.ok) return outra.json();
+    }
   }
   const erro = new Error(`Mercado Livre respondeu HTTP ${resp.status}`);
   erro.status = resp.status;
@@ -243,7 +251,7 @@ export async function buscarPorPalavra(palavra) {
   }
   if (!ofertas.length) {
     ofertas.aviso = bloqueado
-      ? `A busca comum do ML está bloqueada para o seu app (HTTP 403). No catálogo, "${palavra}" trouxe ${diag.catalogo} produtos e ${diag.anuncios} anúncios, mas nenhum com desconto${diag.erros.size ? ` (erros: ${[...diag.erros].join(', ')})` : ''}.`
+      ? `A busca comum do ML está bloqueada para o seu app (HTTP 403). No catálogo, "${palavra}" trouxe ${diag.catalogo} produtos e ${diag.anuncios} anúncios, mas nenhum com desconto${diag.erros.size ? ` (erros: ${[...diag.erros].join(', ')})` : ''}.${[...diag.erros].some((e) => e.includes('403')) ? ' O ML não libera os preços dos anúncios para o seu app, nem com o token do app. É preciso pedir a liberação ao suporte do Mercado Livre para desenvolvedores.' : ''}`
       : diag.encontrados
         ? `O Mercado Livre achou ${diag.encontrados} produtos para "${palavra}", mas nenhum com desconto agora. Tente outra palavra no teste.`
         : `O Mercado Livre não achou produtos para "${palavra}".`;
