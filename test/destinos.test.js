@@ -34,7 +34,10 @@ test('temas: cada oferta vai só para os destinos que combinam', () => {
   const airfryer = { id: 'mercadolivre:3', titulo: 'Fritadeira Elétrica 4L', termo: 'air fryer', desconto: 10 };
   assert.ok(temasDaOferta(notebook).includes('informatica'));
   assert.ok(temasDaOferta(camiseta).includes('moda'));
-  assert.ok(temasDaOferta(airfryer).includes('casa'));
+  assert.ok(temasDaOferta(airfryer).includes('eletrodomesticos'));
+  assert.deepEqual(temasDaOferta({ titulo: 'Jogo de Panelas Tramontina 10 peças' }), ['casa'], '"jogo de panelas" não é Games');
+  assert.deepEqual(temasDaOferta({ titulo: 'Controle Remoto Universal' }), []);
+  assert.ok(temasDaOferta({ titulo: 'Controle PS5 DualSense' }).includes('games'));
 
   const info = { temas: ['informatica'] };
   const roupa = { temas: ['moda'] };
@@ -44,7 +47,7 @@ test('temas: cada oferta vai só para os destinos que combinam', () => {
   assert.equal(combinaComDestino(camiseta, {}), true, 'sem tema recebe de tudo');
   assert.equal(combinaComDestino(camiseta, { palavras: ['camiseta'] }), true);
   assert.equal(combinaComDestino(notebook, { lojas: ['aliexpress'] }), false);
-  assert.equal(combinaComDestino(airfryer, { temas: ['casa'], descontoMinimo: 20 }), false);
+  assert.equal(combinaComDestino(airfryer, { temas: ['eletrodomesticos'], descontoMinimo: 20 }), false);
 });
 
 test('temas: a busca ganha os termos dos destinos', () => {

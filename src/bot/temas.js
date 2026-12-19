@@ -25,12 +25,20 @@ export const TEMAS = {
   games: {
     nome: 'Games',
     termos: ['video game', 'controle ps5', 'jogo nintendo switch'],
-    palavras: ['playstation', 'ps4', 'ps5', 'xbox', 'nintendo', 'switch', 'video game', 'videogame', 'controle', 'joystick', 'jogo', 'game'],
+    palavras: ['playstation', 'ps4', 'ps5', 'xbox', 'nintendo', 'switch', 'video game', 'videogame', 'controle', 'joystick', 'jogo', 'game', 'gamepad', 'steam deck', 'volante gamer', 'cartao psn', 'gift card', 'retro', 'console'],
+    // "jogo de panelas" e "controle remoto" não são games.
+    excluir: ['jogo de panela', 'jogo de cama', 'jogo de lencol', 'jogo de toalha', 'jogo de copo', 'jogo de taca', 'jogo de faca', 'jogo de chave', 'jogo de soquete', 'jogo de banheiro', 'jogo de jantar', 'jogo americano', 'jogo de talheres', 'jogo de xicara', 'controle remoto', 'controle de acesso', 'game of thrones'],
   },
   casa: {
     nome: 'Casa e cozinha',
-    termos: ['air fryer', 'cafeteira', 'jogo de panelas', 'aspirador', 'organizador'],
-    palavras: ['air fryer', 'fritadeira', 'cafeteira', 'liquidificador', 'panela', 'frigideira', 'aspirador', 'ventilador', 'micro-ondas', 'microondas', 'geladeira', 'fogao', 'jogo de cama', 'lencol', 'toalha', 'travesseiro', 'edredom', 'organizador', 'luminaria', 'cortina', 'tapete', 'potes', 'garrafa termica', 'faqueiro', 'mixer', 'batedeira', 'sanduicheira', 'chaleira', 'umidificador'],
+    termos: ['jogo de panelas', 'organizador', 'jogo de cama', 'utensilios de cozinha', 'decoracao'],
+    palavras: ['panela', 'frigideira', 'jogo de cama', 'lencol', 'toalha', 'travesseiro', 'edredom', 'cobertor', 'manta', 'organizador', 'luminaria', 'cortina', 'tapete', 'potes', 'pote hermetico', 'garrafa termica', 'faqueiro', 'talheres', 'copo', 'caneca', 'prato', 'tabua', 'escorredor', 'lixeira', 'cabide', 'espelho', 'quadro', 'vaso', 'almofada', 'decoracao', 'jardim', 'mangueira', 'vela aromatica', 'difusor', 'utensilio', 'assadeira', 'forma de bolo', 'porta tempero'],
+  },
+  eletrodomesticos: {
+    nome: 'Eletrodomésticos',
+    termos: ['air fryer', 'cafeteira', 'aspirador robo', 'micro-ondas', 'ventilador', 'liquidificador'],
+    palavras: ['air fryer', 'fritadeira', 'cafeteira', 'nespresso', 'dolce gusto', 'liquidificador', 'aspirador', 'robo aspirador', 'ventilador', 'climatizador', 'ar condicionado', 'aquecedor', 'micro-ondas', 'microondas', 'geladeira', 'refrigerador', 'freezer', 'frigobar', 'fogao', 'cooktop', 'forno eletrico', 'lava-loucas', 'lava loucas', 'maquina de lavar', 'lavadora de roupas', 'secadora', 'ferro de passar', 'vaporizador', 'mixer', 'batedeira', 'processador de alimentos', 'sanduicheira', 'grill', 'chaleira', 'umidificador', 'purificador', 'bebedouro', 'panela eletrica', 'panela de pressao eletrica', 'torradeira', 'espremedor'],
+    excluir: ['processador intel', 'processador amd', 'processador ryzen'],
   },
   moda: {
     nome: 'Moda e roupas',
@@ -40,7 +48,8 @@ export const TEMAS = {
   beleza: {
     nome: 'Beleza e perfumes',
     termos: ['perfume', 'maquiagem', 'skincare', 'secador de cabelo'],
-    palavras: ['perfume', 'colonia', 'maquiagem', 'batom', 'base', 'rimel', 'skincare', 'hidratante', 'protetor solar', 'serum', 'shampoo', 'condicionador', 'secador', 'chapinha', 'prancha', 'barbeador', 'aparador', 'escova', 'creme', 'desodorante', 'esmalte'],
+    excluir: ['base para notebook', 'base refrigerada', 'base para monitor', 'base de carregamento', 'escova de dente eletrica para cachorro'],
+    palavras: ['perfume', 'colonia', 'maquiagem', 'batom', 'base liquida', 'base matte', 'corretivo', 'po compacto', 'paleta de sombra', 'gloss', 'delineador', 'rimel', 'mascara de cilios', 'pincel de maquiagem', 'kit de maquiagem', 'secador de cabelo', 'escova secadora', 'modelador', 'babyliss', 'oleo capilar', 'mascara capilar', 'tonico', 'sabonete facial', 'vitamina c facial', 'acido hialuronico', 'retinol', 'skincare', 'hidratante', 'protetor solar', 'serum', 'shampoo', 'condicionador', 'secador', 'chapinha', 'prancha', 'barbeador', 'aparador', 'escova', 'creme', 'desodorante', 'esmalte'],
   },
   esportes: {
     nome: 'Esporte e saúde',
@@ -51,6 +60,16 @@ export const TEMAS = {
     nome: 'Bebês e brinquedos',
     termos: ['brinquedo', 'lego', 'fralda', 'carrinho de bebe'],
     palavras: ['brinquedo', 'lego', 'boneca', 'bebe', 'fralda', 'carrinho de bebe', 'mamadeira', 'chupeta', 'infantil', 'crianca', 'pelucia', 'quebra-cabeca', 'hot wheels'],
+  },
+  mercado: {
+    nome: 'Mercado e bebidas',
+    termos: ['cafe em capsula', 'chocolate', 'cerveja', 'vinho', 'produtos de limpeza'],
+    palavras: ['cafe em capsula', 'capsula de cafe', 'cafe em graos', 'cafe torrado', 'chocolate', 'bombom', 'biscoito', 'cerveja', 'vinho', 'whisky', 'vodka', 'gin', 'energetico', 'refrigerante', 'agua mineral', 'azeite', 'arroz', 'feijao', 'leite', 'achocolatado', 'papel higienico', 'sabao', 'detergente', 'amaciante', 'desinfetante', 'limpeza', 'multiuso', 'esponja', 'saco de lixo', 'papel toalha'],
+  },
+  viagem: {
+    nome: 'Viagem e malas',
+    termos: ['mala de viagem', 'mochila de viagem', 'travesseiro de pescoco'],
+    palavras: ['mala', 'mala de bordo', 'mochila de viagem', 'necessaire', 'travesseiro de pescoco', 'organizador de mala', 'cadeado de mala', 'adaptador de tomada', 'balanca de mala', 'pochete'],
   },
   pet: {
     nome: 'Pet',
@@ -96,7 +115,12 @@ export function temasDaOferta(oferta) {
   const titulo = normalizar(oferta?.titulo);
   const termo = normalizar(oferta?.termo);
   return Object.entries(TEMAS)
-    .filter(([, tema]) => (termo && tema.termos.some((t) => normalizar(t) === termo)) || tema.palavras.some((p) => contem(titulo, p)))
+    .filter(([, tema]) => {
+      // Tira o que parece mas não é (ex.: "jogo de panelas" não é Games).
+      let limpo = titulo;
+      for (const e of tema.excluir ?? []) limpo = ` ${limpo} `.replaceAll(` ${normalizar(e)}`, ' ').trim();
+      return (termo && tema.termos.some((t) => normalizar(t) === termo)) || tema.palavras.some((p) => contem(limpo, p));
+    })
     .map(([chave]) => chave);
 }
 

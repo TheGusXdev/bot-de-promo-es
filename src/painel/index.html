@@ -125,8 +125,13 @@
   .tag.teste { background: var(--amarelo-claro); color: var(--amarelo); }
   .modos.desativado { opacity: .45; pointer-events: none; }
   .tag.tema { background: var(--cinza-claro); color: var(--texto); text-transform: none; font-weight: 600; }
-  .filtro-fila { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
-  .filtro-fila .chip.ativo { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .lado-envio button { display: flex; justify-content: space-between; gap: 8px; }
+  .lado-envio button .n { font-weight: 700; }
+  .lado-envio button.vazio-tema { opacity: .45; }
+  .lado-envio .escolha-fila { border: 1px solid var(--borda) !important; background: var(--card) !important; color: var(--texto) !important; font-weight: 700; }
+  .lado-envio .lista-filas { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px 8px; }
+  .filtro-ativo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; font-size: 13px; }
+  .tag.tema { cursor: pointer; }
   .vai-para { font-size: 13px; color: var(--suave); margin: 2px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .lista-home .dest { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--borda); }
   .lista-home .dest:last-child { border-bottom: 0; }
@@ -720,12 +725,15 @@
 
   <!-- ======================= ABA FILA DE ENVIO ======================= -->
   <section class="aba larga" id="aba-envio">
+   <div class="config">
+    <aside class="submenu lado-envio" id="ladoEnvio"></aside>
     <div class="card">
       <div class="loja-cab"><h2>📤 Fila de envio</h2><span class="pilula" id="statusEnvio"></span></div>
       <p class="dica" style="margin-top:0">As ofertas escolhidas pelo bot esperam aqui e saem para o canal uma de cada vez, com <b id="intervaloEnvio"></b> entre um post e outro (<a href="#config/busca">mudar</a>). Arraste pelo ⠿ para mudar a ordem, edite o texto ou exclua o que não quiser. Ofertas com mais de 24 h saem sozinhas.</p>
-      <div class="filtro-fila" id="filtroEnvio"></div>
+      <div class="filtro-ativo" id="filtroAtivoEnvio" hidden></div>
       <div id="listaEnvio"></div>
     </div>
+   </div>
   </section>
 
   <!-- ======================= ABA FILA DO ML ======================= -->
@@ -1628,14 +1636,19 @@ $('resultadoProdutos').addEventListener('click', async (ev) => {
 
 // ---------- fila de envio ----------
 let envioRenderizado = '';
-let filtroEnvio = 'todas'; // fila inteligente: 'todas' ou o id de um canal/grupo
+let filaDestino = 'geral'; // fila inteligente: 'geral' ou o id de um canal/grupo
+let filaTema = null;        // nome do tema escolhido (ou 'Outros'), null = todos
+let menuFilasAberto = false;
 let editandoEnvio = null; // id do item com o texto aberto para edição
 let arrastando = null;
 
 document.addEventListener('click', (ev) => {
-  const b = ev.target.closest('[data-filtro-envio]');
-  if (!b) return;
-  filtroEnvio = b.dataset.filtroEnvio;
+  const alvo = ev.target.closest('[data-abrir-filas],[data-fila],[data-tema-fila],[data-limpar-fila]');
+  if (!alvo || !alvo.closest('#aba-envio')) return;
+  if (alvo.dataset.abrirFilas !== undefined) menuFilasAberto = !menuFilasAberto;
+  if (alvo.dataset.fila !== undefined) { filaDestino = alvo.dataset.fila; menuFilasAberto = false; }
+  if (alvo.dataset.temaFila !== undefined) filaTema = alvo.dataset.temaFila || (alvo.tagName === 'SPAN' ? filaTema : null);
+  if (alvo.dataset.limparFila !== undefined) { filaDestino = 'geral'; filaTema = null; }
   envioRenderizado = '';
   renderEnvio(estado);
 });
@@ -1658,24 +1671,41 @@ function renderEnvio(e) {
   // Não redesenha enquanto você arrasta ou edita, para não perder o que está fazendo.
   if (arrastando || editandoEnvio) return;
   const ativos = e.destinosAtivos || [];
-  if (filtroEnvio !== 'todas' && filtroEnvio !== 'nenhum' && !ativos.some((d) => d.id === filtroEnvio)) filtroEnvio = 'todas';
+  if (filaDestino !== 'geral' && filaDestino !== 'nenhum' && !ativos.some((d) => d.id === filaDestino)) filaDestino = 'geral';
+  const icone = (d) => iconeDestino(d).split(' ')[0];
+  const nomeDestino = (id) => { const d = ativos.find((x) => x.id === id); return d ? `${icone(d)} ${esc(d.nome)}` : ''; };
+  const temasDoItem = (i) => (i.temas || []).length ? i.temas : ['Outros'];
+  const daFila = (i) => filaDestino === 'geral' || (filaDestino === 'nenhum' ? !(i.destinos || []).length : (i.destinos || []).includes(filaDestino));
+  const visivel = (i) => daFila(i) && (!filaTema || temasDoItem(i).includes(filaTema));
+  // Numeração: na fila de um canal/grupo, conta só as ofertas que vão para ele.
+  const posicao = new Map();
+  let k = 0;
+  for (const i of itens) if (daFila(i)) posicao.set(i.id, ++k);
+  // Lateral: escolher a fila e filtrar por tema.
   const semDestino = itens.filter((i) => !(i.destinos || []).length).length;
-  const chips = [['todas', `Todas (${itens.length})`],
-    ...ativos.map((d) => [d.id, `${iconeDestino(d).split(' ')[0]} ${d.nome} (${itens.filter((i) => (i.destinos || []).includes(d.id)).length})`]),
-    ...(semDestino ? [['nenhum', `⚠️ Sem destino (${semDestino})`]] : [])];
-  $('filtroEnvio').innerHTML = ativos.length > 1 || semDestino
-    ? chips.map(([id, t]) => `<button class="chip ${filtroEnvio === id ? 'ativo' : ''}" data-filtro-envio="${esc(id)}">${esc(t)}</button>`).join('')
-    : '';
-  const nomeDestino = (id) => { const d = ativos.find((x) => x.id === id); return d ? `${iconeDestino(d).split(' ')[0]} ${esc(d.nome)}` : ''; };
-  const visivel = (i) => filtroEnvio === 'todas' || (filtroEnvio === 'nenhum' ? !(i.destinos || []).length : (i.destinos || []).includes(filtroEnvio));
-  const chave = JSON.stringify([filtroEnvio, ativos.map((d) => d.id + d.nome), itens.map((i) => [i.id, i.texto, i.destinos])]);
+  const daFilaAtual = itens.filter(daFila);
+  const nomeFila = filaDestino === 'geral' ? '📋 Fila geral' : filaDestino === 'nenhum' ? '⚠️ Sem destino' : nomeDestino(filaDestino);
+  const opcoesFila = [['geral', '📋 Fila geral', itens.length], ...ativos.map((d) => [d.id, `${icone(d)} ${esc(d.nome)}`, itens.filter((i) => (i.destinos || []).includes(d.id)).length]),
+    ...(semDestino ? [['nenhum', '⚠️ Sem destino', semDestino]] : [])];
+  const nomesTemas = [...(e.temas || []).map((t) => t.nome), 'Outros'];
+  const contaTema = (nome) => daFilaAtual.filter((i) => temasDoItem(i).includes(nome)).length;
+  $('ladoEnvio').innerHTML = `<div class="grupo-menu">Fila</div>
+    <button class="escolha-fila" data-abrir-filas>${nomeFila} <span>▾</span></button>
+    ${menuFilasAberto ? `<div class="lista-filas">${opcoesFila.map(([id, t, n]) => `<button data-fila="${esc(id)}" class="${filaDestino === id ? 'ativa' : ''}"><span>${t}</span><span class="n">${n}</span></button>`).join('')}</div>` : ''}
+    <div class="grupo-menu">Temas</div>
+    <button data-tema-fila="" class="${!filaTema ? 'ativa' : ''}"><span>Todos</span><span class="n">${daFilaAtual.length}</span></button>
+    ${nomesTemas.map((nome) => { const n = contaTema(nome); return `<button data-tema-fila="${esc(nome)}" class="${filaTema === nome ? 'ativa' : ''} ${n ? '' : 'vazio-tema'}"><span>${esc(nome)}</span><span class="n">${n}</span></button>`; }).join('')}`;
+  const filtros = [filaDestino !== 'geral' ? `Fila de ${nomeFila}` : '', filaTema ? `Tema: <b>${esc(filaTema)}</b>` : ''].filter(Boolean);
+  $('filtroAtivoEnvio').hidden = !filtros.length;
+  $('filtroAtivoEnvio').innerHTML = filtros.length ? `<span>Mostrando: ${filtros.join(' · ')} (${itens.filter(visivel).length} de ${itens.length})</span><button class="mini" data-limpar-fila>✕ Limpar filtro</button>` : '';
+  const chave = JSON.stringify([filaDestino, filaTema, ativos.map((d) => d.id + d.nome), itens.map((i) => [i.id, i.texto, i.destinos, i.temas])]);
   if (chave === envioRenderizado) return;
   envioRenderizado = chave;
 
   $('listaEnvio').innerHTML = itens.length ? itens.map((i, n) => `
     <div class="item-envio" draggable="true" data-envio="${esc(i.id)}" ${visivel(i) ? '' : 'hidden'}>
       <div class="alca" title="Arraste para mudar a ordem">⠿</div>
-      <div class="pos">${n + 1}º</div>
+      <div class="pos" title="${filaDestino === 'geral' ? 'Posição na fila geral' : `Posição na fila de ${esc(nomeFila)} (na geral: ${n + 1}º)`}">${posicao.get(i.id) ?? n + 1}º</div>
       ${urlSegura(i.imagem) ? `<img src="${esc(i.imagem)}" alt="" loading="lazy">` : '<div class="sem-foto"></div>'}
       <div>
         <div class="linha topo" style="font-size:13px;color:var(--suave)"><span>${esc(i.loja)}</span>
@@ -1683,7 +1713,7 @@ function renderEnvio(e) {
           ${i.editado ? '<span class="tag teste">texto editado</span>' : ''}</div>
         <div class="titulo">${esc(i.titulo)}</div>
         <div class="produto" style="border:0;padding:0"><div class="preco">${i.precoOriginal ? `<s>${reais(i.precoOriginal)}</s>` : ''}${reais(i.preco)}</div></div>
-        <div class="vai-para">${(i.temas || []).map((t) => `<span class="tag tema">${esc(t)}</span>`).join('')}
+        <div class="vai-para">${temasDoItem(i).map((t) => `<span class="tag tema" data-tema-fila="${esc(t)}" title="Ver só ${esc(t)}">${esc(t)}</span>`).join('')}
           ${(i.destinos || []).length ? `<span>Vai para: ${i.destinos.map(nomeDestino).filter(Boolean).join(', ')}</span>` : '<span style="color:var(--vermelho)">⚠️ Nenhum canal ou grupo combina com esta oferta</span>'}</div>
         <div class="acoes-envio">
           <button data-envio-acao="topo" ${n === 0 ? 'disabled' : ''} title="Passar para o primeiro lugar">⏫ Primeiro</button>
@@ -1696,7 +1726,7 @@ function renderEnvio(e) {
         <details><summary>Ver mensagem <button class="mini" data-envio-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></summary><div class="zap">${zap(i.texto)}</div></details>
       </div>
     </div>`).join('')
-    + (itens.length && !itens.some(visivel) ? '<div class="vazio">Nenhuma oferta na fila para este canal/grupo agora.</div>' : '')
+    + (itens.length && !itens.some(visivel) ? '<div class="vazio">Nenhuma oferta com esse filtro na fila agora.</div>' : '')
     : `<div class="vazio">Nada esperando. Quando o bot achar ofertas boas, elas aparecem aqui antes de ir para o canal.${b.ligado ? '' : ' Clique em "Buscar ofertas agora".'}</div>`;
 }
 
@@ -2314,7 +2344,7 @@ function renderDestinos() {
       <div class="dica" style="margin:6px 0 0">Recebe: <b>${esc(resumo)}</b>${d.tipo === 'whatsapp' && (estado.numeros || []).length ? ` · posta pelo <b>${esc(d.principal || !d.numero || d.numero === 'principal' ? (estado.config.numeroPrincipalNome || 'Número principal') : (estado.numeros.find((n) => n.id === d.numero)?.nome || 'número removido'))}</b>` : ''}</div>
       ${d.tipo === 'telegram' && !estado.config.telegramSalvo ? '<div class="dica" style="margin:4px 0 0;color:var(--vermelho)">Salve o token do bot do Telegram (embaixo) para este destino funcionar.</div>' : ''}
       <details ${d.aberto ? 'open' : ''} data-acao="abrir"><summary>Escolher temas e filtros</summary>
-        <div class="chips">${temas.map((t) => `<label class="chip escolha"><input type="checkbox" data-tema="${esc(t.chave)}" ${d.temas.includes(t.chave) ? 'checked' : ''}> ${esc(t.nome)}</label>`).join('')}</div>
+        <div class="chips"><label class="chip escolha"><input type="checkbox" data-tema="__tudo" ${!d.temas.length ? 'checked' : ''}> 🌐 Tudo</label>${temas.map((t) => `<label class="chip escolha"><input type="checkbox" data-tema="${esc(t.chave)}" ${d.temas.includes(t.chave) ? 'checked' : ''}> ${esc(t.nome)}</label>`).join('')}</div>
         <label>Palavras próprias (opcional, separe por vírgula)</label>
         <input type="text" data-campo="palavras" value="${esc(d.palavras.join(', '))}" placeholder="ex.: iphone, air fryer, lego">
         <div class="grade2">
@@ -2344,7 +2374,9 @@ $('listaDestinos').addEventListener('change', (ev) => {
   if (!box) return;
   const d = destinosEdit[Number(box.dataset.i)];
   const el = ev.target;
-  if (el.dataset.tema) {
+  if (el.dataset.tema === '__tudo') {
+    d.temas = []; // "Tudo": recebe de todos os temas
+  } else if (el.dataset.tema) {
     d.temas = el.checked ? [...new Set([...d.temas, el.dataset.tema])] : d.temas.filter((t) => t !== el.dataset.tema);
   } else if (el.dataset.loja) {
     const marcadas = [...box.querySelectorAll('[data-loja]')].filter((x) => x.checked).map((x) => x.dataset.loja);
