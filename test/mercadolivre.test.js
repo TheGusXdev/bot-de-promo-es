@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { config } from '../src/config.js';
+import { buscarPorPalavra } from '../src/lojas/mercadolivre.js';
+
+function simularML(rotas) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const caminho = String(url).replace('https://api.mercadolibre.com', '');
+    for (const [prefixo, resposta] of rotas) {
+      if (caminho.startsWith(prefixo)) {
+        const [status, corpo] = typeof resposta === 'function' ? resposta(caminho) : resposta;
+        return new Response(JSON.stringify(corpo), { status });
+      }
+    }
+    return new Response('{}', { status: 404 });
+  };
+  return () => { globalThis.fetch = real; };
+}
+
+const anuncio = (id, preco, original) => ({ id, title: `Fone ${id}`, price: preco, original_price: original, permalink: `https://produto.mercadolivre.com.br/${id}`, thumbnail: `http://http2.mlstatic.com/${id}-I.jpg` });
+
+test('ML: acha o desconto pelo sale_price quando a busca não traz o preço "de"', async () => {
+  Object.assign(config.mercadoLivre, { accessToken: 'tok', refreshToken: '', modo: 'automatico', mattWord: 'w', mattTool: '1' });
+  const desfazer = simularML([
+    ['/sites/MLB/search', [200, { results: [anuncio('MLB1', 80, null), anuncio('MLB2', 50, 100), anuncio('MLB3', 30, null)] }]],
+    ['/items/MLB1/sale_price', [200, { amount: 80, regular_amount: 120 }]],
+    ['/items/MLB3/sale_price', [200, { amount: 30, regular_amount: null }]],
+  ]);
+  try {
+    const ofertas = await buscarPorPalavra('fone');
+    assert.deepEqual(ofertas.map((o) => o.id).sort(), ['ml:MLB1', 'ml:MLB2']);
+    const o1 = ofertas.find((o) => o.id === 'ml:MLB1');
+    assert.equal(o1.desconto, 33);
+    assert.match(o1.link, /matt_word=w/);
+    assert.match(o1.imagem, /^https:.*-O\.jpg$/);
+  } finally {
+    desfazer();
+  }
+});
+
+test('ML: sem desconto, explica o porquê', async () => {
+  Object.assign(config.mercadoLivre, { accessToken: 'tok', refreshToken: '' });
+  const desfazer = simularML([
+    ['/sites/MLB/search', [200, { results: [anuncio('MLB9', 80, null)] }]],
+    ['/items/MLB9/sale_price', [200, { amount: 80, regular_amount: 80 }]],
+    ['/products/search', [200, { results: [] }]],
+  ]);
+  try {
+    const ofertas = await buscarPorPalavra('fone');
+    assert.equal(ofertas.length, 0);
+    assert.match(ofertas.aviso, /achou 1 produtos .* nenhum com desconto/);
+  } finally {
+    desfazer();
+  }
+});
+
+test('ML: busca bloqueada (403) usa o catálogo', async () => {
+  Object.assign(config.mercadoLivre, { accessToken: 'tok', refreshToken: '' });
+  const desfazer = simularML([
+    ['/sites/MLB/search', [403, {}]],
+    ['/products/search', [200, { results: [{ id: 'MLB-P1', name: 'Fone P1', pictures: [{ url: 'https://x/p1.jpg' }] }] }]],
+    ['/products/MLB-P1/items', [200, { results: [{ item_id: 'MLB77', price: 40, original_price: 80 }] }]],
+  ]);
+  try {
+    const ofertas = await buscarPorPalavra('fone');
+    assert.equal(ofertas[0].id, 'ml:MLB77');
+    assert.equal(ofertas[0].desconto, 50);
+  } finally {
+    desfazer();
+  }
+});

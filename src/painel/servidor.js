@@ -294,6 +294,7 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
         segundos: ((Date.now() - inicio) / 1000).toFixed(1),
         total: ofertas.length,
         passam: passam.size,
+        aviso: ofertas.aviso,
         ofertas: ofertas
           .sort((a, b) => (passam.has(b.id) - passam.has(a.id)) || b.desconto - a.desconto)
           .slice(0, 12)

@@ -92,38 +92,72 @@ function montarOferta({ id, titulo, marca, preco, precoOriginal, parcelas, frete
   };
 }
 
-/** Busca comum do ML (/sites/MLB/search). Desde 2025 o ML bloqueia (403) para muitos apps. */
-async function buscaComum(palavra) {
+/** Oferta da busca comum (ou do multiget de anúncios) com o preço "de" já descoberto. */
+function ofertaDoAnuncio(p, precoOriginal) {
+  const i = p.installments;
+  return montarOferta({
+    id: p.id,
+    titulo: p.title,
+    marca: atributo(p.attributes, 'BRAND'),
+    preco: p.price,
+    precoOriginal,
+    parcelas: i?.quantity > 1 ? { quantidade: i.quantity, valor: i.amount, semJuros: i.rate === 0 } : undefined,
+    frete: p.shipping,
+    lojaOficial: p.official_store_id,
+    produto: p.permalink,
+    imagem: (p.thumbnail || '').replace(/^http:/, 'https:').replace(/-I\.(jpg|webp)$/, '-O.$1'),
+  });
+}
+
+/**
+ * Preço "de" de anúncios que vieram da busca sem ele. Hoje o ML muitas vezes não
+ * manda o original_price na busca: pergunta o preço de cada um (/items/{id}/sale_price,
+ * que traz o regular_amount = preço sem a promoção).
+ */
+async function precosOriginais(ids) {
+  const mapa = new Map();
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const sp = await pegar(`/items/${id}/sale_price?context=channel_marketplace`);
+      if (sp?.regular_amount && sp.amount && sp.regular_amount > sp.amount) mapa.set(id, { de: sp.regular_amount, por: sp.amount });
+    } catch {
+      /* sem preço promocional: fica de fora */
+    }
+  }));
+  return mapa;
+}
+
+/** Busca comum do ML (/sites/MLB/search). Desde 2025 o ML bloqueia (403) para alguns apps. */
+async function buscaComum(palavra, diag) {
   const json = await pegar(`/sites/MLB/search?q=${encodeURIComponent(palavra)}&limit=30`);
-  return (json.results ?? [])
-    .filter((p) => p.original_price && p.original_price > p.price)
-    .map((p) => {
-      const i = p.installments;
-      return montarOferta({
-        id: p.id,
-        titulo: p.title,
-        marca: atributo(p.attributes, 'BRAND'),
-        preco: p.price,
-        precoOriginal: p.original_price,
-        parcelas: i?.quantity > 1 ? { quantidade: i.quantity, valor: i.amount, semJuros: i.rate === 0 } : undefined,
-        frete: p.shipping,
-        lojaOficial: p.official_store_id,
-        produto: p.permalink,
-        imagem: p.thumbnail,
-      });
-    });
+  const resultados = json.results ?? [];
+  diag.encontrados = resultados.length;
+  const ofertas = resultados.filter((p) => p.original_price && p.original_price > p.price).map((p) => ofertaDoAnuncio(p, p.original_price));
+  // Veio produto, mas sem o preço "de": descobre o preço sem promoção dos primeiros.
+  const semPreco = resultados.filter((p) => !p.original_price).slice(0, 15);
+  if (semPreco.length) {
+    const precos = await precosOriginais(semPreco.map((p) => p.id));
+    for (const p of semPreco) {
+      const pr = precos.get(p.id);
+      if (pr) ofertas.push(ofertaDoAnuncio({ ...p, price: pr.por }, pr.de));
+    }
+  }
+  diag.comDesconto = ofertas.length;
+  return ofertas;
 }
 
 /** Plano B: busca no catálogo (/products/search) e pega o anúncio com desconto de cada produto. */
-async function buscaCatalogo(palavra) {
+async function buscaCatalogo(palavra, diag) {
   const json = await pegar(`/products/search?status=active&site_id=MLB&q=${encodeURIComponent(palavra)}&limit=12`);
+  diag.catalogo = (json.results ?? []).length;
   const ofertas = [];
   for (const produto of json.results ?? []) {
     let anuncios;
     try {
-      anuncios = await pegar(`/products/${produto.id}/items?discount=5-100&limit=10`);
-    } catch {
-      continue; // produto sem anúncio ativo com desconto
+      anuncios = await pegar(`/products/${produto.id}/items?limit=10`);
+    } catch (erro) {
+      diag.erroCatalogo = erro.message;
+      continue; // produto sem anúncio ativo
     }
     const melhor = (anuncios.results ?? [])
       .filter((a) => a.original_price && a.original_price > a.price)
@@ -146,22 +180,41 @@ async function buscaCatalogo(palavra) {
   return ofertas;
 }
 
+/**
+ * Busca ofertas com desconto. Tenta a busca comum e, se ela for bloqueada ou não
+ * trouxer nada com desconto, o catálogo. Quando não acha nada, a lista vem com
+ * `aviso` explicando o porquê (o painel mostra no teste da loja).
+ */
 export async function buscarPorPalavra(palavra) {
   // O ML não tem "destaques" sem palavra: usa uma categoria popular qualquer.
   if (!palavra) palavra = categoriaAleatoria();
   if (!configurada()) throw new Error('Conecte sua conta do Mercado Livre (ou cole um access token).');
+  const diag = { encontrados: 0, comDesconto: 0, catalogo: 0 };
+  let bloqueado = false;
+  let ofertas = [];
   try {
-    return await buscaComum(palavra);
+    ofertas = await buscaComum(palavra, diag);
   } catch (erro) {
     if (erro.status !== 403) throw erro;
-    // Busca comum bloqueada para o app: usa o catálogo
+    bloqueado = true;
+  }
+  if (!ofertas.length) {
     try {
-      return await buscaCatalogo(palavra);
+      ofertas = await buscaCatalogo(palavra, diag);
     } catch (erro2) {
-      if (erro2.status === 403) {
-        throw new Error('O Mercado Livre bloqueou a busca para o seu app (HTTP 403), tanto na busca comum quanto no catálogo. Me mande um print que a gente vê outro caminho.');
+      if (erro2.status === 403 && bloqueado) {
+        throw new Error('O Mercado Livre bloqueou a busca para o seu app (HTTP 403), tanto na busca comum quanto no catálogo. No app do ML (developers.mercadolivre.com.br), confira se ele está ativo e com os escopos read e offline_access, e conecte a conta de novo.');
       }
-      throw erro2;
+      if (!bloqueado) diag.erroCatalogo = erro2.message;
+      else throw erro2;
     }
   }
+  if (!ofertas.length) {
+    ofertas.aviso = bloqueado
+      ? `A busca comum do ML está bloqueada para o seu app (HTTP 403) e o catálogo não trouxe nada com desconto para "${palavra}".`
+      : diag.encontrados
+        ? `O Mercado Livre achou ${diag.encontrados} produtos para "${palavra}", mas nenhum com desconto agora. Tente outra palavra no teste.`
+        : `O Mercado Livre não achou produtos para "${palavra}".`;
+  }
+  return ofertas;
 }
