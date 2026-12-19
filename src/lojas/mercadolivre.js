@@ -47,9 +47,15 @@ async function pegar(caminho, { renovou = false } = {}) {
       if (outra.ok) return outra.json();
     }
   }
-  const erro = new Error(`Mercado Livre respondeu HTTP ${resp.status}`);
-  erro.status = resp.status;
-  if (!resp.ok) throw erro;
+  if (!resp.ok) {
+    // Guarda o motivo que o ML mandou (ex.: "access_denied", "Invalid scopes"), para mostrar no painel.
+    const corpo = await resp.json().catch(() => ({}));
+    const motivo = [corpo.error, corpo.message].filter(Boolean).join(': ');
+    const erro = new Error(`Mercado Livre respondeu HTTP ${resp.status}${motivo ? ` (${motivo})` : ''}`);
+    erro.status = resp.status;
+    erro.detalhe = `${caminho.split('?')[0].replace(/ML[A-Z]-?[A-Z0-9]+/g, '{id}')} → HTTP ${resp.status}${motivo ? ` ${motivo}` : ''}`;
+    throw erro;
+  }
   return resp.json();
 }
 
@@ -160,7 +166,7 @@ async function promocaoDoAnuncio(id, diag) {
     const sp = await pegar(`/items/${id}/sale_price?context=channel_marketplace`);
     return sp?.regular_amount && sp.amount && sp.regular_amount > sp.amount ? { de: sp.regular_amount, por: sp.amount } : null;
   } catch (erro) {
-    diag.erros.add(`preço HTTP ${erro.status ?? '?'}`);
+    diag.erros.add(erro.detalhe ?? `preço: ${erro.message}`);
     return null;
   }
 }
@@ -182,7 +188,7 @@ async function buscaCatalogo(palavra, diag) {
       const anuncios = await pegar(`/products/${produto.id}/items?limit=10`);
       candidatos = (anuncios.results ?? []).map((a) => ({ id: a.item_id, preco: a.price, de: a.original_price, frete: a.shipping, loja: a.official_store_id }));
     } catch (erro) {
-      diag.erros.add(`anúncios HTTP ${erro.status ?? '?'}`);
+      diag.erros.add(erro.detalhe ?? `anúncios: ${erro.message}`);
     }
     if (!candidatos.length) {
       // Sem a lista de anúncios: usa o anúncio principal do produto (buy box).
@@ -192,7 +198,7 @@ async function buscaCatalogo(palavra, diag) {
         if (b?.item_id) candidatos = [{ id: b.item_id, preco: b.price, de: b.original_price, frete: b.shipping, loja: b.official_store_id }];
         if (!produto.pictures && detalhe.pictures) produto.pictures = detalhe.pictures;
       } catch (erro) {
-        diag.erros.add(`produto HTTP ${erro.status ?? '?'}`);
+        diag.erros.add(erro.detalhe ?? `produto: ${erro.message}`);
       }
     }
     diag.anuncios += candidatos.length;
@@ -237,13 +243,15 @@ export async function buscarPorPalavra(palavra) {
   } catch (erro) {
     if (erro.status !== 403) throw erro;
     bloqueado = true;
+    diag.erroBusca = erro.detalhe;
   }
   if (!ofertas.length) {
     try {
       ofertas = await buscaCatalogo(palavra, diag);
     } catch (erro2) {
       if (erro2.status === 403 && bloqueado) {
-        throw new Error('O Mercado Livre bloqueou a busca para o seu app (HTTP 403), tanto na busca comum quanto no catálogo. No app do ML (developers.mercadolivre.com.br), confira se ele está ativo e com os escopos read e offline_access, e conecte a conta de novo.');
+        throw new Error(`O Mercado Livre bloqueou a busca para o seu app (HTTP 403), tanto na busca comum quanto no catálogo (${[diag.erroBusca, erro2.detalhe].filter(Boolean).join('; ')}).`
+          + ' No app do ML (developers.mercadolivre.com.br), confira se ele está ativo e com os escopos read e offline_access, e conecte a conta de novo.');
       }
       if (!bloqueado) diag.erroCatalogo = erro2.message;
       else throw erro2;
@@ -251,7 +259,7 @@ export async function buscarPorPalavra(palavra) {
   }
   if (!ofertas.length) {
     ofertas.aviso = bloqueado
-      ? `A busca comum do ML está bloqueada para o seu app (HTTP 403). No catálogo, "${palavra}" trouxe ${diag.catalogo} produtos e ${diag.anuncios} anúncios, mas nenhum com desconto${diag.erros.size ? ` (erros: ${[...diag.erros].join(', ')})` : ''}.${[...diag.erros].some((e) => e.includes('403')) ? ' O ML não libera os preços dos anúncios para o seu app, nem com o token do app. É preciso pedir a liberação ao suporte do Mercado Livre para desenvolvedores.' : ''}`
+      ? `A busca comum do ML está bloqueada para o seu app (${diag.erroBusca ?? 'HTTP 403'}). No catálogo, "${palavra}" trouxe ${diag.catalogo} produtos e ${diag.anuncios} anúncios, mas nenhum com desconto${diag.erros.size ? ` (erros: ${[...diag.erros].join('; ')})` : ''}.${[...diag.erros].some((e) => e.includes('403')) ? ' O ML não libera os preços dos anúncios para o seu app, nem com o token do app. É preciso pedir a liberação ao suporte do Mercado Livre para desenvolvedores.' : ''}`
       : diag.encontrados
         ? `O Mercado Livre achou ${diag.encontrados} produtos para "${palavra}", mas nenhum com desconto agora. Tente outra palavra no teste.`
         : `O Mercado Livre não achou produtos para "${palavra}".`;
