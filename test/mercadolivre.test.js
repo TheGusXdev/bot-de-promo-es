@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config.js';
-import { buscarPorPalavra } from '../src/lojas/mercadolivre.js';
+import { buscarPorPalavra, lerLinkDoML, ofertaColada } from '../src/lojas/mercadolivre.js';
 
 function simularML(rotas) {
   const real = globalThis.fetch;
@@ -128,4 +128,45 @@ test('ML: o aviso mostra o endpoint e o motivo exato do 403', async () => {
   } finally {
     desfazer();
   }
+});
+
+test('ML colado: link curto segue o redirecionamento e pega nome, foto e preço pelo catálogo', async () => {
+  Object.assign(config.mercadoLivre, { accessToken: 'tok', refreshToken: '', appId: '', secret: '', modo: 'fila' });
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.startsWith('https://mercadolivre.com/sec/')) return new Response('', { status: 301, headers: { location: 'https://www.mercadolivre.com.br/cafeteira-oster/p/MLB555?pdp_filters=item_id:MLB777' } });
+    if (u.startsWith('https://www.mercadolivre.com.br/')) return new Response('<html>', { status: 200 });
+    if (u.includes('/products/MLB555')) return new Response(JSON.stringify({ name: 'Cafeteira Oster', pictures: [{ url: 'https://x/c.jpg' }], buy_box_winner: null }), { status: 200 });
+    if (u.includes('/items/MLB777/sale_price')) return new Response(JSON.stringify({ amount: 129.9, regular_amount: 199.9 }), { status: 200 });
+    return new Response('{}', { status: 403 });
+  };
+  try {
+    const info = await lerLinkDoML('https://mercadolivre.com/sec/abc123');
+    assert.equal(info.titulo, 'Cafeteira Oster');
+    assert.equal(info.imagem, 'https://x/c.jpg');
+    assert.equal(info.preco, 129.9);
+    assert.equal(info.precoOriginal, 199.9);
+    const oferta = ofertaColada({ ...info, preco: '129,90', precoOriginal: '199,90' });
+    assert.equal(oferta.id, 'ml:MLB777');
+    assert.equal(oferta.link, 'https://mercadolivre.com/sec/abc123');
+    assert.equal(oferta.desconto, 35);
+    assert.equal(oferta.precisaLinkAfiliado, false);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test('ML colado: sem API, tira o nome do endereço e valida os preços', async () => {
+  Object.assign(config.mercadoLivre, { accessToken: '', refreshToken: '', mattWord: '', mattTool: '' });
+  const info = await lerLinkDoML('https://produto.mercadolivre.com.br/MLB-3456789012-furadeira-bosch-650w-_JM');
+  assert.equal(info.anuncio, 'MLB3456789012');
+  assert.equal(info.titulo, 'Furadeira bosch 650w');
+  assert.throws(() => ofertaColada({ ...info, preco: '' }), /preço/);
+  assert.throws(() => ofertaColada({ ...info, preco: '100', precoOriginal: '90' }), /maior/);
+  await assert.rejects(lerLinkDoML('https://exemplo.com/x'), /não é do Mercado Livre/);
+  assert.throws(() => ofertaColada({ ...info, preco: '100' }), /não é de afiliado/);
+  config.mercadoLivre.mattWord = 'meu';
+  assert.match(ofertaColada({ ...info, preco: '100' }).link, /matt_word=meu/);
+  config.mercadoLivre.mattWord = '';
 });
