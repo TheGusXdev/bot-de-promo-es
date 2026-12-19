@@ -104,6 +104,10 @@ export const config = {
   marcaTamanho: numero(process.env.MARCA_TAMANHO, 42),
   buscaModo: process.env.BUSCA_MODO?.trim() === 'palavras' ? 'palavras' : 'tudo',
   palavrasChave: lista(process.env.PALAVRAS_CHAVE, 'fone bluetooth'),
+  // Busca inteligente: busca só os temas dos seus canais e grupos (ignora "de tudo"/"só o que eu escolher").
+  buscaInteligente: booleano(process.env.BUSCA_INTELIGENTE, false),
+  // "Só o que eu escolher": categorias (temas) marcadas, além das palavras-chave.
+  buscaTemas: lista(process.env.BUSCA_TEMAS),
 
   shopee: {
     appId: process.env.SHOPEE_APP_ID?.trim() || '',
@@ -166,6 +170,8 @@ const CAMPOS = {
   marcaPosicao: ['MARCA_POSICAO', 'texto'],
   marcaTamanho: ['MARCA_TAMANHO', 'numero'],
   palavrasChave: ['PALAVRAS_CHAVE', 'lista'],
+  buscaInteligente: ['BUSCA_INTELIGENTE', 'booleano'],
+  buscaTemas: ['BUSCA_TEMAS', 'lista'],
   chamadas: ['CHAMADAS', 'linhas'],
   rodape: ['RODAPE', 'texto'],
   shopeeAppId: ['SHOPEE_APP_ID', 'texto', 'shopee', 'appId'],
@@ -261,6 +267,8 @@ export function configPublica() {
     lojasTestadas: config.lojasTestadas,
     buscaModo: config.buscaModo,
     palavrasChave: config.palavrasChave,
+    buscaInteligente: config.buscaInteligente,
+    buscaTemas: config.buscaTemas,
     chamadas: config.chamadas,
     horarioAtivo: config.horarioAtivo,
     horarioInicio: config.horarioInicio,

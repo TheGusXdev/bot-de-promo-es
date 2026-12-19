@@ -1,24 +1,31 @@
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { termosDeTudo, CATEGORIAS } from '../src/bot/categorias.js';
-import { filtrarOfertas } from '../src/bot/filtro.js';
+import { config } from '../src/config.js';
+import { termosDaRodada } from '../src/bot/motor.js';
+import { TEMAS } from '../src/bot/temas.js';
 
-test('Busca de tudo: destaques + categorias diferentes a cada rodada', () => {
-  const r1 = termosDeTudo(0);
-  const r2 = termosDeTudo(1);
-  assert.equal(r1[0], '');
-  assert.equal(r1.length, 5);
-  assert.ok(r1.slice(1).every((t) => CATEGORIAS.includes(t)));
-  assert.notDeepEqual(r1.slice(1), r2.slice(1));
+const destino = (temas) => ({ filtro: { temas, palavras: [] } });
+
+test('busca inteligente: só os temas dos canais e grupos', () => {
+  Object.assign(config, { buscaInteligente: true, buscaModo: 'tudo' });
+  const termos = termosDaRodada([destino(['games']), destino(['beleza'])], 0);
+  const permitidos = [...TEMAS.games.termos, ...TEMAS.beleza.termos];
+  assert.ok(termos.length > 0);
+  assert.ok(termos.every((t) => permitidos.includes(t)), termos.join(', '));
 });
 
-test('Filtro alterna entre lojas e categorias', () => {
-  const o = (id, termo, desconto) => ({ id, termo, desconto, titulo: id, link: 'https://x', preco: 10 });
-  const ofertas = [
-    o('shopee:1', 'celular', 90), o('shopee:2', 'celular', 80), o('shopee:3', 'celular', 70),
-    o('aliexpress:1', 'pet', 30), o('mercadolivre:1', 'tenis', 25),
-  ];
-  const cfg = { descontoMinimo: 0, precoMaximo: 0, naoRepetirHoras: 1, maxPorRodada: 3 };
-  const ids = filtrarOfertas(ofertas, cfg, null).map((x) => x.id.split(':')[0]);
-  assert.deepEqual(ids.sort(), ['aliexpress', 'mercadolivre', 'shopee']);
+test('busca inteligente: destino que recebe de tudo faz buscar de tudo', () => {
+  Object.assign(config, { buscaInteligente: true, buscaModo: 'tudo' });
+  const avisos = [];
+  const termos = termosDaRodada([destino(['games']), destino([])], 0, (t) => avisos.push(t));
+  assert.ok(termos.length > 3);
+  assert.match(avisos[0], /de tudo/);
+});
+
+test('só o que eu escolher: categorias marcadas + palavras-chave', () => {
+  Object.assign(config, { buscaInteligente: false, buscaModo: 'palavras', palavrasChave: ['lego star wars'], buscaTemas: ['pet'] });
+  const termos = termosDaRodada([destino([])], 0);
+  assert.ok(termos.includes('lego star wars'));
+  assert.ok(termos.some((t) => TEMAS.pet.termos.includes(t)));
+  Object.assign(config, { buscaModo: 'tudo', palavrasChave: [], buscaTemas: [] });
 });
