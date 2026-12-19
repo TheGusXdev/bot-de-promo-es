@@ -19,6 +19,34 @@ const MAX_MENSAGENS = 300;
 const MAX_LOG = 200;
 
 /**
+ * O que pesquisar nesta rodada.
+ * - Busca inteligente: só os temas dos canais e grupos (se algum recebe "de tudo", busca de tudo).
+ * - "De tudo": categorias variadas + temas dos destinos.
+ * - "Só o que eu escolher": categorias marcadas + palavras-chave.
+ */
+export function termosDaRodada(listaDestinos, rodada, avisar = () => {}) {
+  const filtros = listaDestinos.map((d) => d.filtro);
+  const temTema = (f) => f?.temas?.length || f?.palavras?.length;
+  const recebeTudo = filtros.some((f) => !temTema(f));
+  const dosDestinos = termosDosDestinos(filtros);
+  if (config.buscaInteligente) {
+    if (dosDestinos.length && !recebeTudo) return girar(dosDestinos, rodada, 6);
+    avisar(dosDestinos.length
+      ? '🧠 Busca inteligente: algum canal ou grupo recebe "de tudo", então a busca também é de tudo.'
+      : '🧠 Busca inteligente: nenhum canal ou grupo tem tema escolhido, então a busca é de tudo.');
+    return [...new Set([...termosDeTudo(rodada), ...girar(dosDestinos, rodada, 3)])];
+  }
+  if (config.buscaModo === 'palavras') {
+    const dasCategorias = termosDosDestinos([{ temas: config.buscaTemas ?? [] }]);
+    const termos = [...new Set([...config.palavrasChave, ...girar(dasCategorias, rodada, 6)])];
+    return termos.length ? termos : termosDeTudo(rodada);
+  }
+  const extras = girar(dosDestinos, rodada, recebeTudo ? 3 : 5);
+  const temTemaAlgum = filtros.some(temTema);
+  return [...new Set([...(temTemaAlgum && !recebeTudo ? [''] : termosDeTudo(rodada)), ...extras])];
+}
+
+/**
  * O "motor" do bot: faz as rodadas (buscar → filtrar → escrever → publicar),
  * guarda o histórico de mensagens e pode ser ligado/pausado pelo painel.
  */
@@ -139,14 +167,9 @@ export class Bot {
 
       this.registrarLog('Buscando promoções...');
       const rodadaAtual = this.contadorRodadas++;
-      const base = config.buscaModo === 'palavras' ? config.palavrasChave : termosDeTudo(rodadaAtual);
-      // Destinos com tema (ex.: um canal só de Informática): busca também ofertas desses temas.
       const listaDestinos = destinos();
-      const temTema = listaDestinos.some((d) => d.filtro?.temas?.length || d.filtro?.palavras?.length);
-      const recebeTudo = listaDestinos.some((d) => !d.filtro?.temas?.length && !d.filtro?.palavras?.length);
-      const extras = girar(termosDosDestinos(listaDestinos.map((d) => d.filtro)), rodadaAtual, recebeTudo ? 3 : 5);
-      const termos = [...new Set([...(temTema && !recebeTudo ? (config.buscaModo === 'palavras' ? [] : ['']) : base), ...extras])];
-      if (config.buscaModo !== 'palavras' || extras.length) this.registrarLog(`Buscando: ${termos.map((t) => t || 'destaques').join(', ')}.`);
+      const termos = termosDaRodada(listaDestinos, rodadaAtual, (t) => this.registrarLog(t));
+      this.registrarLog(`Buscando: ${termos.map((t) => t || 'destaques').join(', ')}.`);
       const ofertas = await buscarTodasAsOfertas(fontes, termos, (texto) => this.registrarLog(texto, 'erro'));
       // Guarda o menor preço de tudo o que viu e cria os selos automáticos.
       for (const oferta of ofertas) {

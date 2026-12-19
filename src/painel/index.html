@@ -123,6 +123,7 @@
   .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; }
   .tag.enviada, .tag.passa { background: var(--verde-claro); color: var(--verde); }
   .tag.teste { background: var(--amarelo-claro); color: var(--amarelo); }
+  .modos.desativado { opacity: .45; pointer-events: none; }
   .tag.tema { background: var(--cinza-claro); color: var(--texto); text-transform: none; font-weight: 600; }
   .filtro-fila { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
   .filtro-fila .chip.ativo { background: var(--verde); border-color: var(--verde); color: #fff; }
@@ -476,13 +477,21 @@
       <div class="card">
         <h2>🔎 O que buscar</h2>
         <form id="formBusca">
-          <div class="modos">
+          <div class="linha" style="justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--borda);border-radius:10px;margin-bottom:12px;flex-wrap:nowrap">
+            <div><b>🧠 Busca inteligente</b><div class="dica" style="margin:2px 0 0">Busca só os temas dos seus canais e grupos. Ex.: canal A é de Games e o grupo B é de Beleza: o bot só procura games e beleza.</div><div class="dica" id="resumoInteligente" style="margin:4px 0 0"></div></div>
+            <label class="chave" title="Ligar ou desligar a busca inteligente"><input type="checkbox" id="chkInteligente"><span class="trilho"></span><span id="textoInteligente">OFF</span></label>
+          </div>
+          <div class="modos" id="modosBusca">
             <label><input type="radio" name="buscaModo" value="tudo"> <span><b>De tudo</b> (recomendado): a cada rodada o bot passa por categorias diferentes (celular, casa, beleza, moda, pet...) e pega também os mais vendidos de cada loja.</span></label>
-            <label><input type="radio" name="buscaModo" value="palavras"> <span><b>Só o que eu escolher</b>: busca apenas as palavras-chave abaixo.</span></label>
+            <label><input type="radio" name="buscaModo" value="palavras"> <span><b>Só o que eu escolher</b>: marque as categorias abaixo (e, se quiser, palavras próprias em "Outros").</span></label>
           </div>
           <div id="campoPalavras">
-            <label for="cfgPalavras">Palavras-chave (separe por vírgula)</label>
-            <input type="text" id="cfgPalavras" placeholder="fone bluetooth, air fryer">
+            <label>Categorias</label>
+            <div class="chips" id="chipsBuscaTemas"></div>
+            <div id="campoOutros" hidden>
+              <label for="cfgPalavras">Outros: palavras-chave (separe por vírgula)</label>
+              <input type="text" id="cfgPalavras" placeholder="fone bluetooth, air fryer">
+            </div>
           </div>
           <h3 class="sub-titulo">Filtros</h3>
           <div class="grade2">
@@ -908,6 +917,9 @@ function renderWhats(w) {
 // ---------- formulários (preenchidos uma vez, para não apagar o que você digita) ----------
 function preencherForms(c) {
   $('cfgPalavras').value = c.palavrasChave.join(', ');
+  buscaTemasEdit = [...(c.buscaTemas || [])];
+  outrosAberto = c.palavrasChave.length > 0;
+  renderBuscaTemas();
   document.querySelectorAll('input[name=buscaModo]').forEach((el) => (el.checked = el.value === c.buscaModo));
   modoBusca();
   $('cfgDesconto').value = c.descontoMinimo;
@@ -980,6 +992,7 @@ function render(e) {
   passo('passo2', lib.canal, 2);
   passo('passo3', lib.loja, 3);
   renderHome(e);
+  renderInteligente(e);
   renderWhats(w);
 
   // lojas
@@ -1251,15 +1264,56 @@ $('chkInicializacao').addEventListener('change', (e) => {
     .then(() => { if (estado) e.target.checked = estado.automacao.inicializacao.ligado; });
 });
 
+// Busca: "Só o que eu escolher" com categorias (temas) + "Outros" (palavras-chave).
+let buscaTemasEdit = [];
+let outrosAberto = false;
+function renderBuscaTemas() {
+  const temas = estado?.temas || [];
+  $('chipsBuscaTemas').innerHTML = temas.map((t) => `<label class="chip escolha"><input type="checkbox" data-busca-tema="${esc(t.chave)}" ${buscaTemasEdit.includes(t.chave) ? 'checked' : ''}> ${esc(t.nome)}</label>`).join('')
+    + `<label class="chip escolha"><input type="checkbox" id="chkOutros" ${outrosAberto ? 'checked' : ''}> ➕ Outros</label>`;
+  $('campoOutros').hidden = !outrosAberto;
+}
+$('chipsBuscaTemas').addEventListener('change', (ev) => {
+  if (ev.target.id === 'chkOutros') { outrosAberto = ev.target.checked; $('campoOutros').hidden = !outrosAberto; if (outrosAberto) $('cfgPalavras').focus(); return; }
+  const chave = ev.target.dataset.buscaTema;
+  if (!chave) return;
+  buscaTemasEdit = ev.target.checked ? [...new Set([...buscaTemasEdit, chave])] : buscaTemasEdit.filter((t) => t !== chave);
+});
+function renderInteligente(e) {
+  const c = e.config;
+  const ligado = Boolean(c.buscaInteligente);
+  $('chkInteligente').checked = ligado;
+  $('textoInteligente').textContent = ligado ? 'ON' : 'OFF';
+  $('modosBusca').classList.toggle('desativado', ligado);
+  document.querySelectorAll('input[name=buscaModo]').forEach((el) => { el.disabled = ligado; });
+  const nomes = new Set();
+  let tudo = false;
+  const filtros = [...(c.canalJid ? [c.canalFiltro || {}] : []), ...(c.destinos || []).filter((d) => d.ativo !== false && (d.tipo !== 'telegram' || c.telegramAtivo))];
+  for (const f of filtros) {
+    if (!f.temas?.length && !f.palavras?.length) tudo = true;
+    for (const t of f.temas || []) nomes.add((e.temas || []).find((x) => x.chave === t)?.nome || t);
+    for (const p of f.palavras || []) nomes.add(p);
+  }
+  $('resumoInteligente').innerHTML = !ligado ? ''
+    : tudo || !nomes.size ? '⚠️ Algum canal ou grupo recebe "de tudo" (ou não tem tema), então a busca continua sendo de tudo. Escolha temas em Canais e grupos.'
+    : `Vai buscar: <b>${[...nomes].map(esc).join(', ')}</b>`;
+  modoBusca();
+}
+$('chkInteligente').addEventListener('change', (ev) => {
+  const ligar = ev.target.checked;
+  acao(ev.target, () => api('/api/config', { buscaInteligente: ligar }), ligar ? '🧠 Busca inteligente ligada: só os temas dos seus canais e grupos.' : 'Busca inteligente desligada.');
+});
 function modoBusca() {
-  $('campoPalavras').hidden = document.querySelector('input[name=buscaModo]:checked')?.value !== 'palavras';
+  const inteligente = Boolean(estado?.config.buscaInteligente);
+  $('campoPalavras').hidden = inteligente || document.querySelector('input[name=buscaModo]:checked')?.value !== 'palavras';
 }
 document.querySelectorAll('input[name=buscaModo]').forEach((el) => el.addEventListener('change', modoBusca));
 $('formBusca').addEventListener('submit', (ev) => {
   ev.preventDefault();
   acao(ev.submitter, () => api('/api/config', {
     buscaModo: document.querySelector('input[name=buscaModo]:checked')?.value || 'tudo',
-    palavrasChave: $('cfgPalavras').value,
+    palavrasChave: outrosAberto ? $('cfgPalavras').value : '',
+    buscaTemas: buscaTemasEdit,
     descontoMinimo: $('cfgDesconto').value,
     precoMaximo: $('cfgPreco').value,
     intervaloMinutos: $('cfgIntervalo').value,
