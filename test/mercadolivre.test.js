@@ -70,3 +70,22 @@ test('ML: busca bloqueada (403) usa o catálogo', async () => {
     desfazer();
   }
 });
+
+test('ML: catálogo sem preço "de" usa o anúncio principal e o sale_price', async () => {
+  Object.assign(config.mercadoLivre, { accessToken: 'tok', refreshToken: '' });
+  const desfazer = simularML([
+    ['/sites/MLB/search', [403, {}]],
+    ['/products/search', [200, { results: [{ id: 'MLB-P2', name: 'Furadeira P2' }] }]],
+    ['/products/MLB-P2/items', [403, {}]],
+    ['/products/MLB-P2', [200, { buy_box_winner: { item_id: 'MLB88', price: 150 }, pictures: [{ url: 'https://x/p2.jpg' }] }]],
+    ['/items/MLB88/sale_price', [200, { amount: 150, regular_amount: 200 }]],
+  ]);
+  try {
+    const ofertas = await buscarPorPalavra('furadeira');
+    assert.equal(ofertas[0].id, 'ml:MLB88');
+    assert.equal(ofertas[0].desconto, 25);
+    assert.equal(ofertas[0].imagem, 'https://x/p2.jpg');
+  } finally {
+    desfazer();
+  }
+});
