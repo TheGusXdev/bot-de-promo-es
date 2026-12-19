@@ -123,6 +123,12 @@
   .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; }
   .tag.enviada, .tag.passa { background: var(--verde-claro); color: var(--verde); }
   .tag.teste { background: var(--amarelo-claro); color: var(--amarelo); }
+  .tag.tema { background: var(--cinza-claro); color: var(--texto); text-transform: none; font-weight: 600; }
+  .filtro-fila { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+  .filtro-fila .chip.ativo { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .vai-para { font-size: 13px; color: var(--suave); margin: 2px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .lista-home .dest { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--borda); }
+  .lista-home .dest:last-child { border-bottom: 0; }
   .tag.erro, .tag.fora { background: var(--vermelho-claro); color: var(--vermelho); }
   .vazio { color: var(--suave); font-size: 14px; padding: 8px 0; }
   .log { font: 12.5px/1.5 ui-monospace, monospace; max-height: 70vh; overflow: auto; }
@@ -309,20 +315,9 @@
       </div>
 
       <div class="card">
-        <h2><span class="passo" id="passo2">2</span> Canal</h2>
-        <div id="canalAtual" class="vazio">Nenhum canal escolhido.</div>
-        <div id="canalForm">
-          <label for="linkCanal">Link do canal</label>
-          <input type="text" id="linkCanal" placeholder="https://whatsapp.com/channel/0029Va...">
-          <p class="dica">No WhatsApp: abra o canal › nome do canal › Compartilhar › Copiar link. O número conectado precisa ser dono ou admin do canal.</p>
-        </div>
-        <div class="linha" style="margin-top:8px">
-          <button id="btnCanal" class="principal">Salvar canal</button>
-          <button id="btnTrocarCanal" hidden>Trocar canal</button>
-          <button id="btnTeste">Enviar teste</button>
-        </div>
-        <p class="dica" id="resumoDestinos" style="margin-bottom:0"></p>
-        <button data-ir="config/destinos" style="margin-top:6px">📣 Canais, grupos e Telegram</button>
+        <h2><span class="passo" id="passo2">2</span> Canais e grupos</h2>
+        <div id="listaHome" class="lista-home"></div>
+        <button data-ir="config/destinos" id="btnConfigDestinos" style="margin-top:10px">📣 Configurar canais e grupos</button>
       </div>
 
       <div class="card">
@@ -512,9 +507,14 @@
         <p class="dica" style="margin-top:0">O número do bot precisa estar no grupo (e, se o grupo só deixa admins mandarem mensagem, ser admin). Clique em "Adicionar grupos" e marque os grupos da lista.</p>
         <div id="listaGrupos"></div>
         <button id="btnAddGrupo" style="margin-top:8px">＋ Adicionar grupos</button>
-        <h3 class="sub-titulo">✈️ Telegram</h3>
-        <div id="listaTelegram"></div>
-        <button id="btnAddTelegram" style="margin-top:8px">＋ Adicionar Telegram</button>
+        <div class="linha" style="justify-content:space-between;margin-top:18px">
+          <h3 class="sub-titulo" style="margin:0">✈️ Telegram</h3>
+          <label class="chave" title="Ligar ou desligar o Telegram"><input type="checkbox" id="chkTelegram"><span class="trilho"></span><span id="textoTelegram">OFF</span></label>
+        </div>
+        <div id="secaoTelegram">
+          <div id="listaTelegram"></div>
+          <button id="btnAddTelegram" style="margin-top:8px">＋ Adicionar Telegram</button>
+        </div>
         </div>
         <div class="linha" style="margin-top:16px">
           <button class="principal" id="btnSalvarDestinos">Salvar destinos</button>
@@ -522,7 +522,7 @@
         </div>
         <p class="dica">Dica anti-bloqueio: entre um destino e outro o bot espera alguns segundos. Muitos grupos com o mesmo número aumentam o risco de o WhatsApp bloquear: comece com poucos.</p>
       </div>
-      <div class="card" style="margin-top:16px">
+      <div class="card" style="margin-top:16px" id="cardTelegram">
         <h2>✈️ Telegram</h2>
         <details class="ajuda"><summary>Como criar o bot do Telegram?</summary>
         <ol class="dica" style="padding-left:18px">
@@ -714,6 +714,7 @@
     <div class="card">
       <div class="loja-cab"><h2>📤 Fila de envio</h2><span class="pilula" id="statusEnvio"></span></div>
       <p class="dica" style="margin-top:0">As ofertas escolhidas pelo bot esperam aqui e saem para o canal uma de cada vez, com <b id="intervaloEnvio"></b> entre um post e outro (<a href="#config/busca">mudar</a>). Arraste pelo ⠿ para mudar a ordem, edite o texto ou exclua o que não quiser. Ofertas com mais de 24 h saem sozinhas.</p>
+      <div class="filtro-fila" id="filtroEnvio"></div>
       <div id="listaEnvio"></div>
     </div>
   </section>
@@ -784,7 +785,6 @@ const urlSegura = (u) => /^https?:\/\//i.test(u || '') ? u : '';
 let estado = null;
 let formsCarregados = false;
 let whatsRenderizado = '';
-let trocandoCanal = false;
 
 // ---------- abas ----------
 // Endereços: #inicio, #fila, #config/lojas, #config/busca, #config/mensagens, #config/automatico
@@ -979,15 +979,7 @@ function render(e) {
   passo('passo1', lib.numero, 1);
   passo('passo2', lib.canal, 2);
   passo('passo3', lib.loja, 3);
-  $('canalAtual').innerHTML = c.canalJid ? `Publicando em: <b>${esc(c.canalNome || c.canalJid)}</b>` : 'Nenhum canal escolhido.';
-  $('canalAtual').className = c.canalJid ? '' : 'vazio';
-  $('btnCanal').disabled = !lib.numero;
-  // Com canal escolhido, o formulário fica escondido até clicar em "Trocar canal".
-  const mostrarFormCanal = !c.canalJid || trocandoCanal;
-  $('canalForm').hidden = !mostrarFormCanal;
-  $('btnCanal').hidden = !mostrarFormCanal;
-  $('btnTrocarCanal').hidden = mostrarFormCanal;
-  $('btnTeste').disabled = !lib.numero || !c.canalJid;
+  renderHome(e);
   renderWhats(w);
 
   // lojas
@@ -1200,14 +1192,6 @@ $('btnRodar').addEventListener('click', (e) => {
   const nomes = lojas.map((l) => NOMES_LOJA[l]).join(', ');
   acao(e.target, () => api('/api/bot/rodar', { lojas }), lojas.length ? `Buscando em ${nomes}...` : 'Buscando promoções...');
 });
-$('btnCanal').addEventListener('click', (e) => acao(e.target, async () => {
-  const canal = await api('/api/canal', { link: $('linkCanal').value });
-  $('linkCanal').value = '';
-  trocandoCanal = false;
-  aviso(`Canal "${canal.nome}" salvo!`);
-}));
-$('btnTrocarCanal').addEventListener('click', () => { trocandoCanal = true; render(estado); $('linkCanal').focus(); });
-$('btnTeste').addEventListener('click', (e) => acao(e.target, () => api('/api/canal/teste', {}), 'Mensagem de teste enviada. Confira o canal!'));
 $('chkProducao').addEventListener('change', async (e) => {
   const producao = e.target.checked;
   e.target.checked = !producao; // só muda de verdade depois de confirmar
@@ -1590,9 +1574,17 @@ $('resultadoProdutos').addEventListener('click', async (ev) => {
 
 // ---------- fila de envio ----------
 let envioRenderizado = '';
+let filtroEnvio = 'todas'; // fila inteligente: 'todas' ou o id de um canal/grupo
 let editandoEnvio = null; // id do item com o texto aberto para edição
 let arrastando = null;
 
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-filtro-envio]');
+  if (!b) return;
+  filtroEnvio = b.dataset.filtroEnvio;
+  envioRenderizado = '';
+  renderEnvio(estado);
+});
 function renderEnvio(e) {
   const itens = e.programadas, envio = e.envio, c = e.config, b = e.bot;
   $('badgeEnvio').hidden = !itens.length;
@@ -1611,12 +1603,23 @@ function renderEnvio(e) {
 
   // Não redesenha enquanto você arrasta ou edita, para não perder o que está fazendo.
   if (arrastando || editandoEnvio) return;
-  const chave = JSON.stringify(itens.map((i) => [i.id, i.texto]));
+  const ativos = e.destinosAtivos || [];
+  if (filtroEnvio !== 'todas' && filtroEnvio !== 'nenhum' && !ativos.some((d) => d.id === filtroEnvio)) filtroEnvio = 'todas';
+  const semDestino = itens.filter((i) => !(i.destinos || []).length).length;
+  const chips = [['todas', `Todas (${itens.length})`],
+    ...ativos.map((d) => [d.id, `${iconeDestino(d).split(' ')[0]} ${d.nome} (${itens.filter((i) => (i.destinos || []).includes(d.id)).length})`]),
+    ...(semDestino ? [['nenhum', `⚠️ Sem destino (${semDestino})`]] : [])];
+  $('filtroEnvio').innerHTML = ativos.length > 1 || semDestino
+    ? chips.map(([id, t]) => `<button class="chip ${filtroEnvio === id ? 'ativo' : ''}" data-filtro-envio="${esc(id)}">${esc(t)}</button>`).join('')
+    : '';
+  const nomeDestino = (id) => { const d = ativos.find((x) => x.id === id); return d ? `${iconeDestino(d).split(' ')[0]} ${esc(d.nome)}` : ''; };
+  const visivel = (i) => filtroEnvio === 'todas' || (filtroEnvio === 'nenhum' ? !(i.destinos || []).length : (i.destinos || []).includes(filtroEnvio));
+  const chave = JSON.stringify([filtroEnvio, ativos.map((d) => d.id + d.nome), itens.map((i) => [i.id, i.texto, i.destinos])]);
   if (chave === envioRenderizado) return;
   envioRenderizado = chave;
 
   $('listaEnvio').innerHTML = itens.length ? itens.map((i, n) => `
-    <div class="item-envio" draggable="true" data-envio="${esc(i.id)}">
+    <div class="item-envio" draggable="true" data-envio="${esc(i.id)}" ${visivel(i) ? '' : 'hidden'}>
       <div class="alca" title="Arraste para mudar a ordem">⠿</div>
       <div class="pos">${n + 1}º</div>
       ${urlSegura(i.imagem) ? `<img src="${esc(i.imagem)}" alt="" loading="lazy">` : '<div class="sem-foto"></div>'}
@@ -1626,6 +1629,8 @@ function renderEnvio(e) {
           ${i.editado ? '<span class="tag teste">texto editado</span>' : ''}</div>
         <div class="titulo">${esc(i.titulo)}</div>
         <div class="produto" style="border:0;padding:0"><div class="preco">${i.precoOriginal ? `<s>${reais(i.precoOriginal)}</s>` : ''}${reais(i.preco)}</div></div>
+        <div class="vai-para">${(i.temas || []).map((t) => `<span class="tag tema">${esc(t)}</span>`).join('')}
+          ${(i.destinos || []).length ? `<span>Vai para: ${i.destinos.map(nomeDestino).filter(Boolean).join(', ')}</span>` : '<span style="color:var(--vermelho)">⚠️ Nenhum canal ou grupo combina com esta oferta</span>'}</div>
         <div class="acoes-envio">
           <button data-envio-acao="topo" ${n === 0 ? 'disabled' : ''} title="Passar para o primeiro lugar">⏫ Primeiro</button>
           <button data-envio-acao="cima" ${n === 0 ? 'disabled' : ''} title="Subir uma posição">⬆</button>
@@ -1637,6 +1642,7 @@ function renderEnvio(e) {
         <details><summary>Ver mensagem <button class="mini" data-envio-acao="trocar-chamada" title="Sorteia outra frase para o começo da mensagem">🔄 Trocar chamada</button></summary><div class="zap">${zap(i.texto)}</div></details>
       </div>
     </div>`).join('')
+    + (itens.length && !itens.some(visivel) ? '<div class="vazio">Nenhuma oferta na fila para este canal/grupo agora.</div>' : '')
     : `<div class="vazio">Nada esperando. Quando o bot achar ofertas boas, elas aparecem aqui antes de ir para o canal.${b.ligado ? '' : ' Clique em "Buscar ofertas agora".'}</div>`;
 }
 
@@ -2417,12 +2423,42 @@ $('btnSalvarTelegram').addEventListener('click', (e) => acao(e.target, async () 
   $('telegramToken').value = '';
 }, 'Token do Telegram salvo e conferido!'));
 
+// Início: lista os canais e grupos cadastrados (ligados e desligados).
+function renderHome(e) {
+  const c = e.config;
+  const temas = e.temas || [];
+  const lista = [];
+  if (c.canalJid) lista.push({ tipo: 'whatsapp', id: c.canalJid, nome: c.canalNome || 'Canal principal', ativo: true, filtro: c.canalFiltro || {}, principal: true });
+  for (const d of c.destinos || []) {
+    if (!d?.id || (d.tipo === 'whatsapp' && d.id === c.canalJid)) continue;
+    if (d.tipo === 'telegram' && !c.telegramAtivo) continue;
+    lista.push({ ...d, filtro: d });
+  }
+  const html = lista.map((d) => {
+    const f = d.filtro || {};
+    const recebe = (f.temas?.length || f.palavras?.length)
+      ? [...(f.temas || []).map((t) => temas.find((x) => x.chave === t)?.nome || t), ...(f.palavras || [])].join(', ')
+      : 'de tudo';
+    return `<div class="dest"><div>${iconeDestino(d).split(' ')[0]} <b>${esc(d.nome)}</b><div class="dica" style="margin:0">Recebe: ${esc(recebe)}</div></div>
+      <span class="pilula ${d.ativo !== false ? 'verde' : ''}">${d.ativo !== false ? 'Ligado' : 'Desligado'}</span></div>`;
+  }).join('');
+  $('listaHome').innerHTML = html || '<div class="vazio">Nenhum canal ou grupo cadastrado ainda.</div>';
+  $('btnConfigDestinos').className = html ? '' : 'principal';
+}
+
+$('chkTelegram').addEventListener('change', (ev) => {
+  const ligar = ev.target.checked;
+  acao(ev.target, () => api('/api/telegram/ativo', { ligar }), ligar ? 'Telegram ligado.' : 'Telegram desligado: ele some daqui e o bot não posta lá.');
+});
+
 function renderResumoDestinos(c) {
   const extras = (c.destinos || []).filter((d) => d.ativo !== false && (d.tipo !== 'telegram' || c.telegramSalvo));
   const temaCanal = c.canalFiltro?.temas?.length || c.canalFiltro?.palavras?.length;
-  $('resumoDestinos').textContent = extras.length
-    ? `E também em ${extras.length} outro(s) destino(s): ${extras.map((d) => d.nome).join(', ')}.`
-    : temaCanal ? 'O canal principal recebe só os temas escolhidos.' : '';
+  void extras; void temaCanal;
+  $('chkTelegram').checked = Boolean(c.telegramAtivo);
+  $('textoTelegram').textContent = c.telegramAtivo ? 'ON' : 'OFF';
+  $('secaoTelegram').hidden = !c.telegramAtivo;
+  $('cardTelegram').hidden = !c.telegramAtivo;
   $('statusTelegram').textContent = c.telegramSalvo ? '✅ Token salvo. Deixe vazio para manter.' : '';
   $('telegramToken').placeholder = c.telegramSalvo ? '•••••• salvo (deixe vazio para manter)' : '123456789:ABC...';
 }

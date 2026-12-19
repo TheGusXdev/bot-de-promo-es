@@ -29,7 +29,7 @@ export function destinos() {
   for (const d of Array.isArray(config.destinos) ? config.destinos : []) {
     if (!d?.id || d.ativo === false) continue;
     if (d.tipo === 'whatsapp' && d.id === config.canalJid) continue;
-    if (d.tipo === 'telegram' && !config.telegramToken) continue;
+    if (d.tipo === 'telegram' && (!config.telegramToken || !config.telegramAtivo)) continue;
     if (!['whatsapp', 'telegram'].includes(d.tipo)) continue;
     lista.push({ tipo: d.tipo, id: d.id, nome: d.nome || d.id, filtro: d, marca: d.marca !== false, numero: d.tipo === 'whatsapp' ? d.numero || PRINCIPAL : undefined });
   }

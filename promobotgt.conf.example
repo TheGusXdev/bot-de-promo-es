@@ -58,6 +58,8 @@ HORARIO_FIM=
 CANAL_FILTRO=
 DESTINOS=
 TELEGRAM_TOKEN=
+# Liga (true) ou desliga (false) o Telegram. Desligado, ele some do painel.
+TELEGRAM_ATIVO=
 
 # ---------- Marca na foto ----------
 MARCA_ATIVA=

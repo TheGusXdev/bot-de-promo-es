@@ -93,6 +93,8 @@ export const config = {
   numeroPrincipalNome: process.env.NUMERO_PRINCIPAL_NOME?.trim() || '',
   // Telegram: token do seu bot (do @BotFather)
   telegramToken: process.env.TELEGRAM_TOKEN?.trim() || '',
+  // Liga/desliga o Telegram inteiro. Desligado: some do painel e não posta lá.
+  telegramAtivo: booleano(process.env.TELEGRAM_ATIVO, Boolean(process.env.TELEGRAM_TOKEN?.trim())),
   // Marca na foto (opcional): selo com sua logo e seu @ num canto da foto
   marcaAtiva: booleano(process.env.MARCA_ATIVA, false),
   marcaTexto: process.env.MARCA_TEXTO?.trim() || '',
@@ -158,6 +160,7 @@ const CAMPOS = {
   numeros: ['NUMEROS', 'json'],
   numeroPrincipalNome: ['NUMERO_PRINCIPAL_NOME', 'texto'],
   telegramToken: ['TELEGRAM_TOKEN', 'texto'],
+  telegramAtivo: ['TELEGRAM_ATIVO', 'booleano'],
   marcaAtiva: ['MARCA_ATIVA', 'booleano'],
   marcaTexto: ['MARCA_TEXTO', 'texto'],
   marcaPosicao: ['MARCA_POSICAO', 'texto'],
@@ -265,6 +268,7 @@ export function configPublica() {
     canalFiltro: config.canalFiltro,
     destinos: config.destinos,
     telegramSalvo: Boolean(config.telegramToken),
+    telegramAtivo: config.telegramAtivo,
     mlConectado: Boolean(config.mercadoLivre.accessToken || config.mercadoLivre.refreshToken),
     numeroPrincipalNome: config.numeroPrincipalNome,
     marcaAtiva: config.marcaAtiva,
