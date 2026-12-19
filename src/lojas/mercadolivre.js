@@ -266,3 +266,126 @@ export async function buscarPorPalavra(palavra) {
   }
   return ofertas;
 }
+
+// ---------- Oferta colada à mão (enquanto a busca da API estiver bloqueada) ----------
+
+const ehDoML = (url) => /(^|\.)mercadoli(vre|bre)\.com(\.br)?$/.test(url.hostname);
+
+/** Segue os redirecionamentos de um link curto (mercadolivre.com/sec/...) só lendo o endereço final. */
+async function enderecoFinal(link) {
+  let atual = link;
+  for (let i = 0; i < 6; i++) {
+    let resp;
+    try {
+      resp = await fetch(atual, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'Mozilla/5.0' } });
+    } catch {
+      return atual;
+    }
+    const destino = resp.headers.get('location');
+    if (resp.status < 300 || resp.status >= 400 || !destino) return atual;
+    atual = new URL(destino, atual).toString();
+  }
+  return atual;
+}
+
+/** Tira do endereço o código do produto do catálogo (/p/MLB123) e o do anúncio (MLB-123 ou item_id:MLB123). */
+export function idsDoEndereco(endereco) {
+  const catalogo = endereco.match(/\/p\/(MLB\d+)/i)?.[1]?.toUpperCase();
+  const anuncio =
+    endereco.match(/item_id[:=](MLB\d+)/i)?.[1]?.toUpperCase() ??
+    endereco.match(/\/(MLB)-?(\d{6,})/i)?.slice(1, 3).join('').toUpperCase();
+  return { catalogo, anuncio };
+}
+
+/** Título a partir do endereço (produto.mercadolivre.com.br/MLB-123-furadeira-bosch-_JM). */
+function tituloDoEndereco(endereco) {
+  try {
+    const caminho = decodeURIComponent(new URL(endereco).pathname);
+    const pedaco = caminho.match(/MLB-?\d+-(.+?)(-_JM)?$/i)?.[1] ?? caminho.split('/').filter(Boolean).find((p) => /[a-z]-[a-z]/i.test(p) && !/^p$/i.test(p));
+    if (!pedaco) return '';
+    const texto = pedaco.replace(/-_JM$/i, '').replace(/[-_]+/g, ' ').trim();
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Lê um link do ML colado no painel: nome e foto pelo catálogo (essa parte da API funciona)
+ * e, se o ML deixar, o preço. O que não der para descobrir, você preenche no painel.
+ */
+export async function lerLinkDoML(link) {
+  let url;
+  try {
+    url = new URL(String(link || '').trim());
+  } catch {
+    throw new Error('Cole o link completo, começando com https://');
+  }
+  if (!ehDoML(url)) throw new Error('Esse link não é do Mercado Livre.');
+  const curto = /\/sec\//.test(url.pathname) || url.hostname === 'mercadolivre.com' || url.hostname === 'mercadolibre.com';
+  const endereco = curto ? await enderecoFinal(url.toString()) : url.toString();
+  const { catalogo, anuncio } = idsDoEndereco(endereco);
+  const info = { link: url.toString(), endereco, catalogo, anuncio, titulo: tituloDoEndereco(endereco), imagem: '', marca: '', preco: null, precoOriginal: null };
+  if (configurada() && catalogo) {
+    try {
+      const p = await pegar(`/products/${catalogo}`);
+      info.titulo = p.name || info.titulo;
+      info.imagem = p.pictures?.[0]?.url || '';
+      info.marca = atributo(p.attributes, 'BRAND') || '';
+      const b = p.buy_box_winner;
+      if (b?.price) {
+        info.preco = b.price;
+        info.precoOriginal = b.original_price || null;
+        info.anuncio = info.anuncio || b.item_id;
+      }
+    } catch {
+      /* sem catálogo: fica com o que veio do endereço */
+    }
+  }
+  if (configurada() && info.anuncio && !info.precoOriginal) {
+    try {
+      const s = await pegar(`/items/${info.anuncio}/sale_price?context=channel_marketplace`);
+      if (s?.amount) {
+        info.preco = s.amount;
+        if (s.regular_amount > s.amount) info.precoOriginal = s.regular_amount;
+      }
+    } catch {
+      /* preço bloqueado: você digita */
+    }
+  }
+  return info;
+}
+
+/** Monta a oferta com os dados confirmados no painel. O link colado já é o seu link de afiliado. */
+export function ofertaColada({ link, endereco, catalogo, anuncio, titulo, marca, preco, precoOriginal, imagem, freteGratis }) {
+  const por = Number(String(preco ?? '').replace(',', '.'));
+  const de = Number(String(precoOriginal ?? '').replace(',', '.')) || null;
+  if (!String(titulo || '').trim()) throw new Error('Preencha o nome do produto.');
+  if (!(por > 0)) throw new Error('Preencha o preço (por quanto está saindo).');
+  if (de && de <= por) throw new Error('O preço "de" precisa ser maior que o preço atual.');
+  const url = new URL(validarLinkAfiliado(link));
+  // Link de produto (não é do Gerador): no modo automático, coloca seus parâmetros de afiliado.
+  const doGerador = /\/sec\//.test(url.pathname);
+  if (!doGerador && !config.mercadoLivre.mattWord && !config.mercadoLivre.mattTool) {
+    throw new Error('Esse link não é de afiliado. Use o link do Gerador de links (mercadolivre.com/sec/...) ou preencha o matt_word em Configurar lojas › Mercado Livre.');
+  }
+  const final = doGerador ? url.toString() : linkAfiliadoAutomatico(url.toString());
+  const id = anuncio || catalogo || `manual${Date.now()}`;
+  return {
+    id: `ml:${id}`,
+    loja: 'Mercado Livre',
+    titulo: String(titulo).trim(),
+    marca: marca || undefined,
+    preco: por,
+    precoOriginal: de || por,
+    desconto: de ? Math.round((1 - por / de) * 100) : 0,
+    freteGratis: Boolean(freteGratis),
+    full: false,
+    lojaOficial: false,
+    precisaLinkAfiliado: false,
+    produto: endereco || url.toString(),
+    link: final,
+    imagem: imagem || undefined,
+    manual: true,
+  };
+}

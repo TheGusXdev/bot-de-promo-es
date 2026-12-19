@@ -264,6 +264,7 @@ export function configPublica() {
     canalFiltro: config.canalFiltro,
     destinos: config.destinos,
     telegramSalvo: Boolean(config.telegramToken),
+    mlConectado: Boolean(config.mercadoLivre.accessToken || config.mercadoLivre.refreshToken),
     numeroPrincipalNome: config.numeroPrincipalNome,
     marcaAtiva: config.marcaAtiva,
     marcaTexto: config.marcaTexto,

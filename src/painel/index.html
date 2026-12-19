@@ -106,6 +106,7 @@
   .resumo { display: flex; gap: 12px; flex-wrap: wrap; }
   .numero-grande { font-size: 22px; font-weight: 700; }
   .rotulo { font-size: 12px; color: var(--suave); }
+  label.campo input { display: block; width: 100%; margin-top: 4px; font-weight: 400; font-size: 15px; box-sizing: border-box; }
   .resumo > div { background: var(--cinza-claro); border-radius: 8px; padding: 8px 12px; min-width: 120px; }
   .checklist { list-style: none; padding: 0; margin: 0 0 12px; }
   .checklist li { padding: 4px 0; display: flex; gap: 8px; }
@@ -283,7 +284,7 @@
     <button data-aba="inicio" class="ativa">🏠 Início</button>
     <button data-aba="produtos">🔎 Produtos</button>
     <button data-aba="envio">📤 Fila de envio <span class="contador verde" id="badgeEnvio" hidden></span></button>
-    <button data-aba="fila" id="navFila">🕓 Aprovar ML <span class="contador" id="badgeFila" hidden></span></button>
+    <button data-aba="fila" id="navFila">🛒 Mercado Livre <span class="contador" id="badgeFila" hidden></span></button>
     <button data-aba="config">⚙️ Configurações</button>
   </nav>
 </header>
@@ -709,6 +710,33 @@
 
   <!-- ======================= ABA FILA DO ML ======================= -->
   <section class="aba larga" id="aba-fila">
+    <div class="card" style="margin-bottom:16px">
+      <h2>➕ Postar oferta do ML pelo link</h2>
+      <p class="dica" style="margin-top:0">Achou uma oferta boa no Mercado Livre? Gere o seu link no <a href="https://www.mercadolivre.com.br/l/afiliados-gerar-link" target="_blank" rel="noopener">Gerador de links</a> do afiliado, cole aqui e clique em <b>Ler link</b>. O bot pega o nome e a foto sozinho (quando o ML deixa). Confira o preço e clique em <b>Pôr na fila</b>: a oferta vai para o começo da Fila de envio.</p>
+      <div class="linha">
+        <input type="text" id="mlLink" placeholder="https://mercadolivre.com/sec/..." style="flex:1;min-width:260px">
+        <button id="btnMlLer" class="principal">Ler link</button>
+      </div>
+      <div id="mlManual" hidden style="margin-top:14px">
+        <div class="item-fila" style="border-top:0;padding-top:0">
+          <div id="mlFoto"></div>
+          <div>
+            <label class="campo">Nome do produto<input type="text" id="mlTitulo" placeholder="Ex.: Cafeteira Elétrica Oster 1,2 L"></label>
+            <div class="linha" style="gap:12px;align-items:flex-end">
+              <label class="campo" style="flex:1;min-width:140px">Preço agora (R$)<input type="text" id="mlPreco" inputmode="decimal" placeholder="Ex.: 129,90"></label>
+              <label class="campo" style="flex:1;min-width:140px">Preço "de" (R$, opcional)<input type="text" id="mlPrecoDe" inputmode="decimal" placeholder="Ex.: 199,90"></label>
+            </div>
+            <label class="campo">Link da foto (opcional)<input type="text" id="mlImagem" placeholder="https://http2.mlstatic.com/..."></label>
+            <label class="linha" style="gap:8px;margin:6px 0 10px;font-weight:500"><input type="checkbox" id="mlFrete"> Frete grátis</label>
+            <p class="dica" id="mlDica" style="margin:0 0 10px"></p>
+            <div class="linha">
+              <button id="btnMlAdicionar" class="principal">Pôr na fila de envio</button>
+              <button id="btnMlLimpar">Limpar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="card">
       <h2>🕓 Aprovar ofertas do Mercado Livre</h2>
       <p class="dica" style="margin-top:0">O bot achou estas ofertas. Para cada uma: <b>1)</b> clique em "Copiar link do produto", <b>2)</b> abra o Gerador de links no seu painel de afiliado do ML (<a href="https://www.mercadolivre.com.br/l/afiliados-gerar-link" target="_blank" rel="noopener">como usar</a>) e gere o seu link, <b>3)</b> cole aqui e clique em "Aprovar". A oferta aprovada vai para o começo da Fila de envio. Ofertas com mais de 24 h saem da fila sozinhas (o preço pode ter mudado).</p>
@@ -1101,6 +1129,45 @@ $('menuRodar').addEventListener('change', (e) => {
   textoBotaoRodar();
 });
 document.addEventListener('click', () => { $('menuRodar').hidden = true; });
+// ---------- Oferta do ML colada à mão ----------
+let mlLido = null;
+const precoTexto = (n) => (n ? String(n).replace('.', ',') : '');
+function mostrarFotoMl() {
+  const u = $('mlImagem').value.trim();
+  $('mlFoto').innerHTML = urlSegura(u) ? `<img src="${esc(u)}" alt="" style="width:120px;border-radius:8px">` : '<div class="dica">sem foto</div>';
+}
+$('mlImagem').addEventListener('input', mostrarFotoMl);
+$('btnMlLer').addEventListener('click', (e) => acao(e.target, async () => {
+  const info = await api('/api/ml/ler-link', { link: $('mlLink').value });
+  mlLido = info;
+  $('mlTitulo').value = info.titulo || '';
+  $('mlPreco').value = precoTexto(info.preco);
+  $('mlPrecoDe').value = precoTexto(info.precoOriginal);
+  $('mlImagem').value = info.imagem || '';
+  $('mlFrete').checked = false;
+  const falta = [!info.titulo && 'o nome', !info.imagem && 'a foto', !info.preco && 'o preço'].filter(Boolean);
+  $('mlDica').textContent = falta.length
+    ? `O ML não deixou ler ${falta.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Preencha à mão (abra o link no navegador para ver).`
+    : 'Confira os dados antes de pôr na fila.';
+  $('mlManual').hidden = false;
+  mostrarFotoMl();
+}));
+$('btnMlAdicionar').addEventListener('click', (e) => acao(e.target, async () => {
+  await api('/api/ml/adicionar', {
+    ...(mlLido ?? {}),
+    link: mlLido?.link ?? $('mlLink').value,
+    titulo: $('mlTitulo').value,
+    preco: $('mlPreco').value,
+    precoOriginal: $('mlPrecoDe').value,
+    imagem: $('mlImagem').value.trim(),
+    freteGratis: $('mlFrete').checked,
+  });
+  mlLido = null;
+  $('mlLink').value = '';
+  $('mlManual').hidden = true;
+}, 'Oferta na fila de envio! Ela é a primeira da fila.'));
+$('btnMlLimpar').addEventListener('click', () => { mlLido = null; $('mlLink').value = ''; $('mlManual').hidden = true; });
+
 $('btnRodar').addEventListener('click', (e) => {
   const lojas = lojasEscolhidasRodar();
   const nomes = lojas.map((l) => NOMES_LOJA[l]).join(', ');
@@ -1273,7 +1340,7 @@ document.querySelectorAll('input[name=mlModo]').forEach((el) => el.addEventListe
 let filaRenderizada = '';
 function renderFila(fila) {
   // A aba da fila só aparece quando o Mercado Livre está em uso (ou tem algo nela).
-  $('navFila').hidden = !fila.length && !estado?.config.fontes.includes('mercadolivre');
+  $('navFila').hidden = !fila.length && !estado?.config.fontes.includes('mercadolivre') && !estado?.config.mlConectado;
   $('badgeFila').hidden = !fila.length;
   $('badgeFila').textContent = fila.length;
   // Só redesenha quando a lista muda, para não apagar o link que você está colando.

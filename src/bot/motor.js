@@ -195,6 +195,19 @@ export class Bot {
     return { texto };
   }
 
+  /** Oferta colada à mão no painel (Mercado Livre): vai para o começo da fila de envio. */
+  adicionarManual(oferta) {
+    sortearChamada(oferta, opcoesMensagem().chamadas);
+    const menorPrecoAnterior = this.historico.registrarPreco(oferta.id, oferta.preco);
+    oferta.avisos = gerarSelos(oferta, { menorPrecoAnterior });
+    const texto = formatarMensagem(oferta, opcoesMensagem());
+    this.fila.remover(oferta.id);
+    this.programadas.remover(oferta.id);
+    if (!this.programadas.adicionar(oferta, texto, { noComeco: true })) throw new Error('A fila de envio está cheia. Envie ou apague algumas ofertas antes.');
+    this.registrarLog(`➕ Oferta do ML colada, primeira da fila de envio: ${oferta.titulo}`);
+    return { texto };
+  }
+
   /** Sorteia a espera até o próximo post, entre o mínimo e o máximo escolhidos (minutos). */
   sortearEspera() {
     const min = Math.max(0.5, Number(config.esperaMinMinutos) || 2);

@@ -12,7 +12,7 @@ import { exec } from 'node:child_process';
 import { confPessoal, caminhosDoConf, destinosDoConf } from '../sistema/conf-pessoal.js';
 import { buscarOfertas as ofertasDeExemplo } from '../lojas/exemplo.js';
 import { LOJAS, testarLoja } from '../lojas/index.js';
-import { validarLinkAfiliado } from '../lojas/mercadolivre.js';
+import { validarLinkAfiliado, lerLinkDoML, ofertaColada } from '../lojas/mercadolivre.js';
 import { linkAutorizacao, concluirConexao } from '../lojas/mercadolivre-conta.js';
 import { gerarSelos } from '../bot/selos.js';
 import { filtrarOfertas } from '../bot/filtro.js';
@@ -420,6 +420,10 @@ export function iniciarPainel({ bot, whatsapp, porta }) {
     'POST /api/programadas/enviar-agora': async ({ id }) => bot.enviarAgora(id),
 
     'POST /api/fila/descartar': async ({ id }) => bot.descartarDaFila(id),
+
+    // ---------- Oferta do ML colada à mão ----------
+    'POST /api/ml/ler-link': async ({ link }) => lerLinkDoML(link),
+    'POST /api/ml/adicionar': async (dados) => bot.adicionarManual(ofertaColada(dados ?? {})),
 
     // ---------- Liberar envio de verdade ----------
     'POST /api/liberar': async () => {
