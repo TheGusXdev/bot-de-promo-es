@@ -128,9 +128,13 @@
   .log { font: 12.5px/1.5 ui-monospace, monospace; max-height: 70vh; overflow: auto; }
   .log .erro { color: var(--vermelho); }
   .log time { color: var(--suave); margin-right: 8px; }
-  .lojas { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; }
+  .lojas { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; align-items: start; }
   .loja-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .loja-cab h2 { margin: 0; }
+  .lojas .loja-cab h2 { cursor: pointer; user-select: none; }
+  .lojas .loja-cab h2::before { content: '▾'; display: inline-block; width: 18px; color: var(--suave); font-size: 14px; transition: transform .15s; }
+  .lojas .card.fechada .loja-cab h2::before { transform: rotate(-90deg); }
+  .lojas .card.fechada > :not(.loja-cab) { display: none; }
   .usar { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; margin: 12px 0 0; }
   .usar input { width: 18px; height: 18px; }
   .resultado { margin-top: 20px; }
@@ -737,7 +741,7 @@
         </div>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="cardAprovarMl" hidden>
       <h2>🕓 Aprovar ofertas do Mercado Livre</h2>
       <p class="dica" style="margin-top:0">O bot achou estas ofertas. Para cada uma: <b>1)</b> clique em "Copiar link do produto", <b>2)</b> abra o Gerador de links no seu painel de afiliado do ML (<a href="https://www.mercadolivre.com.br/l/afiliados-gerar-link" target="_blank" rel="noopener">como usar</a>) e gere o seu link, <b>3)</b> cole aqui e clique em "Aprovar". A oferta aprovada vai para o começo da Fila de envio. Ofertas com mais de 24 h saem da fila sozinhas (o preço pode ter mudado).</p>
       <div id="listaFila"></div>
@@ -1168,6 +1172,23 @@ $('btnMlAdicionar').addEventListener('click', (e) => acao(e.target, async () => 
 }, 'Oferta na fila de envio! Ela é a primeira da fila.'));
 $('btnMlLimpar').addEventListener('click', () => { mlLido = null; $('mlLink').value = ''; $('mlManual').hidden = true; });
 
+// Configurar lojas: clique no nome da loja para minimizar/abrir (fica salvo).
+(function () {
+  const fechadas = new Set(JSON.parse(localStorage.getItem('lojasFechadas') || '[]'));
+  document.querySelectorAll('.lojas > .card').forEach((card) => {
+    const h2 = card.querySelector('.loja-cab h2');
+    if (!h2) return;
+    const nome = h2.textContent.trim();
+    h2.title = 'Clique para minimizar ou abrir';
+    card.classList.toggle('fechada', fechadas.has(nome));
+    h2.addEventListener('click', () => {
+      card.classList.toggle('fechada');
+      if (card.classList.contains('fechada')) fechadas.add(nome); else fechadas.delete(nome);
+      localStorage.setItem('lojasFechadas', JSON.stringify([...fechadas]));
+    });
+  });
+})();
+
 $('btnRodar').addEventListener('click', (e) => {
   const lojas = lojasEscolhidasRodar();
   const nomes = lojas.map((l) => NOMES_LOJA[l]).join(', ');
@@ -1342,6 +1363,7 @@ function renderFila(fila) {
   // A aba da fila só aparece quando o Mercado Livre está em uso (ou tem algo nela).
   $('navFila').hidden = !fila.length && !estado?.config.fontes.includes('mercadolivre') && !estado?.config.mlConectado;
   $('badgeFila').hidden = !fila.length;
+  $('cardAprovarMl').hidden = !fila.length; // por enquanto só aparece se tiver oferta esperando
   $('badgeFila').textContent = fila.length;
   // Só redesenha quando a lista muda, para não apagar o link que você está colando.
   const chave = fila.map((i) => i.id).join(',');
