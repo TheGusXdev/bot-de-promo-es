@@ -68,7 +68,7 @@ Deixe o computador ligado e o PromoBotGT aberto (o ícone perto do relógio). El
 ### Extras (opcionais)
 
 - **Horário de postar** (Configurações › Gerenciamento de posts): ex.: só das 08:00 às 23:00. Fora dele a fila espera.
-- **Gerenciar canais** (Configurações › Gerenciar canais): poste em mais canais e grupos do WhatsApp e no Telegram. Cada destino pode receber só alguns temas (ex.: um canal só de Informática, outro só de Roupas). Sem tema, recebe de tudo.
+- **Canais e grupos** (Configurações › Canais e grupos): divulgue em canais e grupos do WhatsApp e no Telegram, cada tipo na sua parte da tela. Cada destino pode receber só alguns temas (ex.: um canal só de Informática, outro só de Roupas). Sem tema, recebe de tudo.
 - **Vários números** (Configurações › Gerenciar números): conecte até 5 números extras, cada um com o próprio QR Code e um nome, e escolha por qual número cada canal ou grupo recebe. Os envios ficam divididos. Mais números não evitam bloqueio: poste com calma em cada um.
 - **Telegram**: crie um bot no [@BotFather](https://t.me/BotFather), cole o token em Onde postar, coloque o bot como administrador do canal e adicione o @ do canal.
 - **Marca na foto** (Configurações › Gerenciamento de posts): ligue a chave, envie a sua logo e escreva o seu @. O bot coloca um selo num canto da foto de cada oferta. A logo fica salva (também na sua pasta de usuário, como `promobotgt-logo.png`).

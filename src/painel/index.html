@@ -322,7 +322,7 @@
           <button id="btnTeste">Enviar teste</button>
         </div>
         <p class="dica" id="resumoDestinos" style="margin-bottom:0"></p>
-        <button data-ir="config/destinos" style="margin-top:6px">📣 Mais canais, grupos e Telegram</button>
+        <button data-ir="config/destinos" style="margin-top:6px">📣 Canais, grupos e Telegram</button>
       </div>
 
       <div class="card">
@@ -374,7 +374,7 @@
     <div class="config">
       <aside class="submenu">
         <div class="grupo-menu">Onde postar</div>
-        <button data-sub="destinos">📣 Gerenciar canais</button>
+        <button data-sub="destinos">📣 Canais e grupos</button>
         <button data-sub="numeros">📱 Gerenciar números</button>
         <button data-sub="posts">🗓️ Gerenciamento de posts</button>
         <div class="grupo-menu">Configurações</div>
@@ -502,13 +502,19 @@
         </div>
         <div class="sub" id="sub-destinos">
       <div class="card">
-        <h2>📣 Gerenciar canais</h2>
-        <p class="dica" style="margin-top:0">Poste em mais de um canal ou grupo do WhatsApp, e no Telegram. Cada destino pode receber <b>só os temas que você escolher</b> (ex.: um canal só de Informática, outro só de Roupas). Sem tema marcado, o destino recebe de tudo. O bot também passa a buscar ofertas dos temas escolhidos.</p>
-        <div id="listaDestinos"></div>
-        <div class="linha" style="margin-top:14px;gap:6px">
-          <button id="btnAddCanal">＋ Canal do WhatsApp</button>
-          <button id="btnAddGrupo">＋ Grupo do WhatsApp</button>
-          <button id="btnAddTelegram">＋ Telegram</button>
+        <h2>📣 Canais e grupos</h2>
+        <p class="dica" style="margin-top:0">Divulgue em canais e grupos do WhatsApp, e no Telegram. Cada destino pode receber <b>só os temas que você escolher</b> (ex.: um canal só de Informática, outro só de Roupas). Sem tema marcado, o destino recebe de tudo. O bot também passa a buscar ofertas dos temas escolhidos.</p>
+        <div id="listaDestinos">
+        <h3 class="sub-titulo">📢 Canais do WhatsApp</h3>
+        <div id="listaCanais"></div>
+        <button id="btnAddCanal" style="margin-top:8px">＋ Adicionar canal</button>
+        <h3 class="sub-titulo">👥 Grupos do WhatsApp</h3>
+        <p class="dica" style="margin-top:0">O número do bot precisa estar no grupo (e, se o grupo só deixa admins mandarem mensagem, ser admin). Clique em "Adicionar grupos" e marque os grupos da lista.</p>
+        <div id="listaGrupos"></div>
+        <button id="btnAddGrupo" style="margin-top:8px">＋ Adicionar grupos</button>
+        <h3 class="sub-titulo">✈️ Telegram</h3>
+        <div id="listaTelegram"></div>
+        <button id="btnAddTelegram" style="margin-top:8px">＋ Adicionar Telegram</button>
         </div>
         <div class="linha" style="margin-top:16px">
           <button class="principal" id="btnSalvarDestinos">Salvar destinos</button>
@@ -2232,7 +2238,7 @@ function iconeDestino(d) {
 function renderDestinos() {
   if (!destinosEdit || !estado) return;
   const temas = estado.temas || [];
-  $('listaDestinos').innerHTML = destinosEdit.length ? destinosEdit.map((d, i) => {
+  const cartao = (d, i) => {
     const resumo = d.temas.length || d.palavras.length
       ? [...d.temas.map((t) => temas.find((x) => x.chave === t)?.nome || t), ...d.palavras].join(', ')
       : 'de tudo';
@@ -2261,7 +2267,15 @@ function renderDestinos() {
         <label class="usar"><input type="checkbox" data-campo="marca" ${d.marca !== false ? 'checked' : ''}> Usar a marca na foto neste destino</label>
       </details>
     </div>`;
-  }).join('') : '<div class="vazio">Nenhum destino ainda. Escolha o canal principal no Início ou adicione abaixo.</div>';
+  };
+  const tipoDe = (d) => (d.tipo === 'telegram' ? 'telegram' : d.id.endsWith('@g.us') ? 'grupo' : 'canal');
+  const lista = (tipo, vazio) => {
+    const html = destinosEdit.map((d, i) => (tipoDe(d) === tipo ? cartao(d, i) : '')).join('');
+    return html || `<div class="vazio" style="padding:10px 0">${vazio}</div>`;
+  };
+  $('listaCanais').innerHTML = lista('canal', 'Nenhum canal ainda. Escolha o canal principal no Início ou adicione aqui.');
+  $('listaGrupos').innerHTML = lista('grupo', 'Nenhum grupo ainda.');
+  $('listaTelegram').innerHTML = lista('telegram', 'Nenhum canal ou grupo do Telegram ainda.');
   $('avisoDestinos').textContent = destinosMudou ? 'Você tem mudanças sem salvar.' : '';
 }
 
