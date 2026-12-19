@@ -108,3 +108,24 @@ test('ML: anúncios bloqueados para a conta (403) tentam o token do app', async 
     Object.assign(config.mercadoLivre, { appId: '', secret: '' });
   }
 });
+
+test('ML: o aviso mostra o endpoint e o motivo exato do 403', async () => {
+  Object.assign(config.mercadoLivre, { accessToken: 'tok', refreshToken: '', appId: '', secret: '' });
+  const negado = [403, { error: 'access_denied', message: 'access to the requested resource is forbidden' }];
+  const desfazer = simularML([
+    ['/sites/MLB/search', negado],
+    ['/products/search', [200, { results: [{ id: 'MLB123', name: 'Relógio' }, { id: 'MLB456', name: 'Relógio 2' }] }]],
+    ['/products/MLB123/items', negado],
+    ['/products/MLB456/items', negado],
+    ['/products/', [200, { buy_box_winner: null }]],
+  ]);
+  try {
+    const ofertas = await buscarPorPalavra('smartwatch');
+    assert.equal(ofertas.length, 0);
+    assert.match(ofertas.aviso, /\/sites\/MLB\/search → HTTP 403 access_denied: access to the requested resource is forbidden/);
+    assert.match(ofertas.aviso, /\/products\/\{id\}\/items → HTTP 403 access_denied/);
+    assert.equal(ofertas.aviso.match(/products\/\{id\}\/items/g).length, 1);
+  } finally {
+    desfazer();
+  }
+});
