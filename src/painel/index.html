@@ -676,7 +676,7 @@
           </label>
         </div>
         <div class="linha" style="justify-content:space-between;margin-top:14px">
-          <div><b>Desconectar o WhatsApp ao encerrar</b><div class="dica" style="margin:2px 0 0">O número sai de "Aparelhos conectados" no celular. Na próxima vez, é só ler o QR Code de novo.</div></div>
+          <div><b>Desconectar o WhatsApp ao encerrar</b><div class="dica" style="margin:2px 0 0">Desligado (padrão): o WhatsApp continua conectado depois de fechar o bot e, ao abrir de novo, não pede o QR Code. Ligado: o número sai de "Aparelhos conectados" no celular e, na próxima vez, é preciso ler o QR Code de novo.</div></div>
           <label class="chave" title="Ligar ou desligar">
             <input type="checkbox" id="chkDesconectar"><span class="trilho"></span><span id="textoChaveDesc">OFF</span>
           </label>
@@ -1242,7 +1242,7 @@ $('chkDesconectar').addEventListener('change', (e) => {
 });
 $('linkEncerrar').addEventListener('click', (ev) => { ev.preventDefault(); $('btnEncerrar').click(); });
 $('btnEncerrar').addEventListener('click', async () => {
-  const marcado = estado?.config.desconectarAoFechar ?? true;
+  const marcado = estado?.config.desconectarAoFechar ?? false;
   const ok = await confirmar({
     titulo: 'Deseja encerrar o PromoBotGT?',
     html: `<p>O bot para de buscar e de postar até você abrir o <b>iniciar.bat</b> de novo.</p>
