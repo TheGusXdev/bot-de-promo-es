@@ -239,10 +239,10 @@ $script:icone.add_MouseDoubleClick({ Start-Process (Endereco-Painel) })
 $script:icone.add_BalloonTipClicked({ Start-Process (Endereco-Painel) })
 $itemAtualizar.add_Click({ Procurar-Atualizacao $true })
 $itemEncerrar.add_Click({
-  $texto = "Deseja encerrar o PromoBotGT?`n`nSim: encerrar e desconectar o WhatsApp`nNão: encerrar e manter o WhatsApp conectado`nCancelar: continuar rodando"
+  $texto = "Deseja encerrar o PromoBotGT?`n`nSim: encerrar e manter o WhatsApp conectado (abre sem QR Code)`nNão: encerrar e desconectar o WhatsApp`nCancelar: continuar rodando"
   $resp = Perguntar $texto 'YesNoCancel' 'Question'
   if ($resp -eq 'Cancel') { return }
-  Parar-Bot ($resp -eq 'Yes')
+  Parar-Bot ($resp -eq 'No')
   Fechar
 })
 

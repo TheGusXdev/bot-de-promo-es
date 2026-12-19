@@ -69,7 +69,8 @@ export const config = {
   configVersao: numero(process.env.CONFIG_VERSAO, 1),
   precoMaximo: numero(process.env.PRECO_MAXIMO, 0),
   naoRepetirHoras: numero(process.env.NAO_REPETIR_HORAS, 72),
-  desconectarAoFechar: booleano(process.env.DESCONECTAR_AO_FECHAR, true),
+  // Padrão: o WhatsApp continua conectado depois de fechar (abre sem pedir o QR Code de novo).
+  desconectarAoFechar: booleano(process.env.DESCONECTAR_AO_FECHAR, false),
 
   fontes: lista(process.env.FONTES, 'exemplo'),
   // Lojas que passaram no teste do painel (só depois disso dá para liberar o envio)
