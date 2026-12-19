@@ -1175,7 +1175,7 @@ async function salvarEVerificar(loja, botao) {
     const r = await api('/api/lojas/testar', { loja, palavra: '', ligar: campos.usar });
     caixa.innerHTML = r.total > 0
       ? `<div class="status ok">✅ Funcionando! ${esc(NOMES_LOJA[loja])} respondeu com ${r.total} produtos em ${r.segundos}s.${campos.usar ? '' : ' Marque "Usar nas buscas" para o bot usar esta loja.'}</div>`
-      : `<div class="status erro">⚠️ As chaves foram aceitas, mas não veio nenhum produto agora. Tente de novo daqui a pouco.</div>`;
+      : `<div class="status erro">⚠️ As chaves foram aceitas, mas não veio nenhum produto agora. ${esc(r.aviso || 'Tente de novo daqui a pouco.')}</div>`;
   } catch (erro) {
     caixa.innerHTML = `<div class="status erro">❌ Não funcionou: ${esc(erro.message)}</div>`;
   } finally {
